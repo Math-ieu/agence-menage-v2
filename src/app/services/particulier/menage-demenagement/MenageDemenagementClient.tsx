@@ -22,6 +22,8 @@ import serviceDemenagement from "@/assets/service-menage-demenagement.webp";
 import { createWhatsAppLink, formatBookingMessage, DESTINATION_PHONE_NUMBER, getConfirmationMessage } from "@/lib/whatsapp";
 import { sendBookingEmail } from "@/lib/email";
 import { calculateSurchargeMultiplier } from "@/lib/pricing";
+import { useJoursFeries } from "@/hooks/useJoursFeries";
+import { HolidayNotice } from "@/components/booking/HolidayNotice";
 import "@/styles/sticky-summary.css";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -69,6 +71,7 @@ const MenageDemenagementContent = () => {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [customerName, setCustomerName] = useState("");
     const [promoCode, setPromoCode] = useState<any>(null);
+    const { data: holidays = [] } = useJoursFeries();
     const router = useRouter();
 
     // Champs texte non-contrôlés (lus au submit) pour éviter de re-rendre tout
@@ -587,6 +590,7 @@ Options possibles : vitres extérieures/grandes baies, terrasse.`}
                                                 />
                                             </div>
                                         </div>
+                                        <HolidayNotice dateStr={formData.schedulingDate} holidays={holidays} />
                                     </div>
 
                                     <div>

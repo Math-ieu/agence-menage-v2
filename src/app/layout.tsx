@@ -3,6 +3,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import QueryProvider from "@/components/QueryProvider";
 import { Analytics } from "@vercel/analytics/react";
 import dynamic from "next/dynamic";
 import { getSiteConfigServer } from "@/lib/site-config";
@@ -75,19 +76,21 @@ export default async function RootLayout({
                 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
             </head>
             <body className="antialiased min-h-screen flex flex-col overflow-x-hidden" suppressHydrationWarning>
-                <SiteConfigProvider initialConfig={siteConfig}>
-                    <TrackingScripts />
-                    <TooltipProvider>
-                        <ScrollToTop />
-                        <WhatsAppSidebar />
-                        <div className="flex-1 w-full relative">
-                            {children}
-                        </div>
-                        <Toaster />
-                        <Sonner />
-                        <Analytics />
-                    </TooltipProvider>
-                </SiteConfigProvider>
+                <QueryProvider>
+                    <SiteConfigProvider initialConfig={siteConfig}>
+                        <TrackingScripts />
+                        <TooltipProvider>
+                            <ScrollToTop />
+                            <WhatsAppSidebar />
+                            <div className="flex-1 w-full relative">
+                                {children}
+                            </div>
+                            <Toaster />
+                            <Sonner />
+                            <Analytics />
+                        </TooltipProvider>
+                    </SiteConfigProvider>
+                </QueryProvider>
             </body>
         </html>
     );

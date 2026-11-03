@@ -19,6 +19,8 @@ import { toast } from "sonner";
 import PromoCodeInput from "@/components/PromoCodeInput";
 import { getConfirmationMessage } from "@/lib/whatsapp";
 import { sendBookingEmail } from "@/lib/email";
+import { useJoursFeries } from "@/hooks/useJoursFeries";
+import { HolidayNotice } from "@/components/booking/HolidayNotice";
 import "@/styles/sticky-summary.css";
 import { FREQUENCES } from "@/app/frequences";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -82,6 +84,7 @@ export default function GardeMaladeClient() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [customerName, setCustomerName] = useState("");
     const [promoCode, setPromoCode] = useState<any>(null);
+    const { data: holidays = [] } = useJoursFeries();
     const router = useRouter();
 
     // Champs texte non-contrôlés (lus au submit) pour éviter de re-rendre tout
@@ -617,6 +620,7 @@ Nos auxiliaires de vie assurent une présence 24h/24, 7j/7, selon les besoins en
                                                             />
                                                         </div>
                                                     </div>
+                                                    <HolidayNotice dateStr={formData.schedulingDate} holidays={holidays} />
 
                                                     <div className="pt-6 border-t border-dashed border-slate-300 flex flex-col items-center gap-4">
                                                         <Label className="text-sm font-bold text-slate-600">Nombre de jours</Label>

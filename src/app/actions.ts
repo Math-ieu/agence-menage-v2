@@ -221,11 +221,21 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
     const scheduling_time = data.schedulingType === 'fixed' || (!data.schedulingType && data.fixedTime) ? data.fixedTime : (data.schedulingTime === 'morning' ? 'Le matin' : data.schedulingTime === 'afternoon' ? "L'après midi" : data.schedulingTime);
 
     // Surcharge determination
+    let holidaysList: any[] = [];
+    try {
+      const { getJoursFeries } = await import('@/lib/api');
+      holidaysList = await getJoursFeries();
+    } catch {
+      holidaysList = [];
+    }
+
     const surchargeInfo = getSurchargeDetails(
       data.schedulingDate,
       data.schedulingType,
       data.fixedTime,
-      data.schedulingTime
+      data.schedulingTime,
+      holidaysList,
+      isSubscription
     );
     const surchargeLabel = data.surchargeLabel || surchargeInfo.label;
     let surchargeAmount = data.surchargeAmount;

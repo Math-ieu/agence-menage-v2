@@ -125,3 +125,36 @@ export async function validatePromoCode(code: string, segment?: string, service?
     return { valid: false, message: "Erreur de connexion au serveur." };
   }
 }
+
+export interface Holiday {
+  id: number;
+  type: string;
+  type_display?: string;
+  date: string;
+  annee: number;
+  jours_avant: number;
+  jours_apres: number;
+  actif: boolean;
+  majoration_pourcentage: number;
+  debut_suspension?: string;
+  fin_suspension?: string;
+}
+
+export async function getJoursFeries(annee?: number): Promise<Holiday[]> {
+  try {
+    const endpoint = `${API_URL}/api/public/jours-feries/${annee ? `?annee=${annee}` : ''}`;
+    const response = await fetch(endpoint, {
+      next: { revalidate: 300 },
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    const data = await response.json();
+    const list: Holiday[] = Array.isArray(data) ? data : data.results || [];
+    return list.filter((h) => h.actif !== false);
+  } catch (error) {
+    console.error('Fetch error during getJoursFeries:', error);
+    return [];
+  }
+}
+

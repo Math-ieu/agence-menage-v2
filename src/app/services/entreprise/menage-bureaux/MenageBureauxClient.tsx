@@ -19,6 +19,8 @@ import serviceBureaux from "@/assets/service-menage-bureaux.webp";
 import { getConfirmationMessage } from "@/lib/whatsapp";
 import { sendBookingEmail } from "@/lib/email";
 import { calculateSurchargeMultiplier, getSubscriptionDiscountRate, calculateTvaAndTotals } from "@/lib/pricing";
+import { useJoursFeries } from "@/hooks/useJoursFeries";
+import { HolidayNotice } from "@/components/booking/HolidayNotice";
 import PromoCodeInput from "@/components/PromoCodeInput";
 import "@/styles/sticky-summary.css";
 import { FREQUENCES } from "@/app/frequences";
@@ -74,6 +76,7 @@ export default function MenageBureauxClient() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [customerName, setCustomerName] = useState("");
     const [promoCode, setPromoCode] = useState<any>(null);
+    const { data: holidays = [] } = useJoursFeries();
     const router = useRouter();
 
     // Champs texte non-contrôlés (lus au submit) pour éviter de re-rendre tout
@@ -894,6 +897,7 @@ export default function MenageBureauxClient() {
                                                     />
                                                 </div>
                                             </div>
+                                            <HolidayNotice dateStr={formData.schedulingDate} holidays={holidays} />
                                         </div>
                                     )}
 

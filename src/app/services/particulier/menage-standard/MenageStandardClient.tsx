@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { SERVICE_COLORS } from "@/constants/service-colors";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Calendar } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ServiceHeroSection from "@/components/ServiceHeroSection";
@@ -23,6 +23,7 @@ import cleaningProduct from "@/assets/cleaning-product.webp";
 import { createWhatsAppLink, formatBookingMessage, DESTINATION_PHONE_NUMBER, getConfirmationMessage } from "@/lib/whatsapp";
 import { sendBookingEmail } from "@/lib/email";
 import { calculateSurchargeMultiplier, getSurchargeDetails, getSubscriptionDiscountRate } from "@/lib/pricing";
+import { useJoursFeries } from "@/hooks/useJoursFeries";
 import "@/styles/sticky-summary.css";
 import { FREQUENCES, visitsMap } from "@/app/frequences";
 import { SubscriptionScheduler, JourPassage, ProrataInfo } from "@/components/booking/SubscriptionScheduler";
@@ -109,6 +110,7 @@ export default function MenageStandardClient() {
         setProrataInfo(info);
     }, []);
 
+    const { data: holidays = [] } = useJoursFeries();
     const baseRate = 60;
 
     // Pricing Logic
@@ -117,11 +119,15 @@ export default function MenageStandardClient() {
     let discountRate = 0;
     let discountAmount = 0;
 
+    const isSubscription = formData.frequency === "subscription";
+
     const surchargeInfo = getSurchargeDetails(
         formData.schedulingDate,
         formData.schedulingType,
         formData.fixedTime,
-        formData.schedulingTime
+        formData.schedulingTime,
+        holidays,
+        isSubscription
     );
     const multiplier = surchargeInfo.multiplier;
 
@@ -932,11 +938,19 @@ Il comprend le :
                                                     />
                                                 </div>
                                             </div>
+                                            {surchargeInfo.isHoliday && (
+                                                <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2.5 text-left animate-in fade-in">
+                                                    <Calendar size={16} className="text-amber-700 shrink-0 mt-0.5" />
+                                                    <div>
+                                                        <strong className="font-bold">Jour férié — {surchargeInfo.holidayName} (+{surchargeInfo.holidaySurchargePercent}%) :</strong> applicable pour toute réservation sur cette date ({Math.round(baseServicePrice * (surchargeInfo.holidaySurchargePercent / 100))} MAD).
+                                                    </div>
+                                                </div>
+                                            )}
                                             {surchargeInfo.isEvening && (
                                                 <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2 text-left">
                                                     <span className="text-base leading-none">🌙</span>
                                                     <div>
-                                                        <strong className="font-bold">Majoration soirée (+50%) :</strong> applicable pour toute intervention à partir de 18h00 (+{Math.round(surchargeAmount)} MAD).
+                                                        <strong className="font-bold">Majoration soirée (+50%) :</strong> applicable pour toute intervention à partir de 18h00 ({Math.round(baseServicePrice * 0.5)} MAD).
                                                     </div>
                                                 </div>
                                             )}
