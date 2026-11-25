@@ -1,65 +1,160 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { validatePromoCode } from "@/lib/api";
+import { pushDataLayer } from "@/lib/v32-utils";
 import { Ticket, CheckCircle2, AlertCircle } from "lucide-react";
+
+export interface AppliedPromo {
+  id: number;
+  code: string;
+  name: string;
+  reduction: number;
+  reduction_type: 'pourcentage' | 'montant_fixe';
+  promo_type: 'simple' | 'bd';
+  campaign_id?: string;
+}
 
 interface PromoCodeInputProps {
   segment: 'particulier' | 'entreprise';
   service: string;
-  onApplyPromo: (promo: {
-    id: number;
-    code: string;
-    name: string;
-    reduction: number;
-    reduction_type: 'pourcentage' | 'montant_fixe';
-    promo_type: 'simple' | 'bd';
-  } | null) => void;
+  onApplyPromo: (promo: AppliedPromo | null) => void;
   getPhoneNumber?: () => string;
+  city?: string;
+  bookingMode?: string;
+  orderAmount?: number;
+  placement?: string;
+  campaignId?: string;
 }
 
-export default function PromoCodeInput({ segment, service, onApplyPromo, getPhoneNumber }: PromoCodeInputProps) {
+export default function PromoCodeInput({
+  segment,
+  service,
+  onApplyPromo,
+  getPhoneNumber,
+  city,
+  bookingMode,
+  orderAmount,
+  placement = "booking_form",
+  campaignId,
+}: PromoCodeInputProps) {
   const [hasPromo, setHasPromo] = useState<string>("no");
   const [code, setCode] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
-  const [appliedPromo, setAppliedPromo] = useState<any>(null);
+  const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
   const [errorMsg, setErrorMsg] = useState<string>("");
+  const urlCheckedRef = useRef<boolean>(false);
+  const requestIdRef = useRef<number>(0);
 
-  const handleVerify = async () => {
-    if (!code.trim()) {
+  const verifyPromo = useCallback(async (rawCode: string) => {
+    const cleaned = rawCode.trim();
+    if (!cleaned) {
       setErrorMsg("Veuillez saisir un code promo.");
       return;
     }
 
+    const reqId = ++requestIdRef.current;
     const phone = getPhoneNumber ? getPhoneNumber() : "";
 
     setLoading(true);
     setErrorMsg("");
     try {
-      const res = await validatePromoCode(code.trim(), segment, service, phone);
-      if (res.valid) {
-        setAppliedPromo(res);
-        onApplyPromo(res);
+      const res = await validatePromoCode(cleaned, segment, service, phone, {
+        city,
+        bookingMode,
+        orderAmount,
+      });
+
+      // Ignore stale responses if another verification or reset happened while in flight
+      if (reqId !== requestIdRef.current) return;
+
+      const resolvedCampaignId = res?.campaign_id || campaignId;
+      const baseTrack: Record<string, unknown> = {
+        promo_code: res?.code || cleaned,
+        service,
+        audience: segment,
+        placement,
+      };
+      if (city) baseTrack.city = city;
+      if (resolvedCampaignId) baseTrack.campaign_id = resolvedCampaignId;
+
+      if (res && res.valid) {
+        const promoPayload: AppliedPromo = {
+          id: res.id,
+          code: res.code,
+          name: res.name,
+          reduction: res.reduction,
+          reduction_type: res.reduction_type,
+          promo_type: res.promo_type,
+          ...(res.campaign_id ? { campaign_id: res.campaign_id } : {}),
+        };
+        setAppliedPromo(promoPayload);
+        onApplyPromo(promoPayload);
         setErrorMsg("");
+        pushDataLayer({
+          event: "promo_apply_success",
+          promo_id: promoPayload.id,
+          ...baseTrack,
+        });
       } else {
         setAppliedPromo(null);
         onApplyPromo(null);
-        setErrorMsg(res.message || "Code promo invalide.");
+        setErrorMsg(
+          res?.message ||
+            "Ce code promotionnel n'est pas valide ou n'est pas applicable à cette prestation."
+        );
+        pushDataLayer({
+          event: "promo_apply_rejected",
+          ...baseTrack,
+        });
       }
-    } catch (err) {
-      setErrorMsg("Erreur lors de la validation du code.");
+    } catch {
+      if (reqId !== requestIdRef.current) return;
+      setErrorMsg("Erreur lors de la validation du code. Veuillez réessayer.");
       setAppliedPromo(null);
       onApplyPromo(null);
+      const rejectTrack: Record<string, unknown> = {
+        event: "promo_apply_rejected",
+        promo_code: cleaned,
+        service,
+        audience: segment,
+        placement,
+      };
+      if (city) rejectTrack.city = city;
+      if (campaignId) rejectTrack.campaign_id = campaignId;
+      pushDataLayer(rejectTrack);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
+  }, [bookingMode, campaignId, city, getPhoneNumber, onApplyPromo, orderAmount, placement, segment, service]);
+
+  useEffect(() => {
+    if (urlCheckedRef.current || typeof window === "undefined") return;
+    urlCheckedRef.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const urlPromo = params.get("promo_code")?.trim();
+    if (urlPromo) {
+      const upper = urlPromo.toUpperCase();
+      setHasPromo("yes");
+      setCode(upper);
+      void verifyPromo(upper);
+    }
+  }, [verifyPromo]);
+
+  const handleVerify = () => {
+    void verifyPromo(code);
   };
 
   const handleReset = () => {
+    requestIdRef.current += 1;
+    setLoading(false);
     setHasPromo("no");
     setCode("");
     setAppliedPromo(null);
@@ -77,7 +172,7 @@ export default function PromoCodeInput({ segment, service, onApplyPromo, getPhon
       <div className="space-y-4">
         <div>
           <Label className="text-sm text-slate-600 mb-2 block font-medium">
-            Disposez-vous d'un code promo ?
+            Disposez-vous d&apos;un code promo ?
           </Label>
           <RadioGroup
             value={hasPromo}
@@ -108,6 +203,12 @@ export default function PromoCodeInput({ segment, service, onApplyPromo, getPhon
                   placeholder="Saisissez votre code promo (ex: OFFRE20)"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleVerify();
+                    }
+                  }}
                   className="flex-1 uppercase font-mono tracking-wider border-slate-200 focus:border-teal-500 focus:ring-teal-500"
                   disabled={loading}
                 />
@@ -125,7 +226,7 @@ export default function PromoCodeInput({ segment, service, onApplyPromo, getPhon
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 mt-0.5 flex-shrink-0" />
                 <div className="flex-1">
                   <p className="text-sm font-semibold text-emerald-900">
-                    Code promo "{appliedPromo.code}" appliqué !
+                    Code promo &quot;{appliedPromo.code}&quot; appliqué !
                   </p>
                   <p className="text-xs text-emerald-700 mt-0.5">
                     {appliedPromo.name} : -{appliedPromo.reduction_type === 'pourcentage' ? `${appliedPromo.reduction}%` : `${appliedPromo.reduction} MAD`}

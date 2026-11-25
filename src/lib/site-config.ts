@@ -1,3 +1,15 @@
+export interface ActivePromoBanner {
+  campaign_id: string;
+  label: string;
+  text: string;
+  code: string;
+  cta_label: string;
+  target_url: string;
+  audience?: 'all' | 'particulier' | 'entreprise';
+  cities?: string[];
+  services?: string[];
+}
+
 export interface SiteConfig {
   id?: string;
   phone_mobile_1: string;
@@ -19,6 +31,9 @@ export interface SiteConfig {
   instagram_url: string;
   tiktok_url: string;
   whatsapp_notification_numbers?: string[];
+  marrakech_status?: 'coming_soon' | 'active' | 'hidden';
+  marrakech_services?: Record<string, boolean>;
+  active_promo_banner?: ActivePromoBanner | null;
   updated_at?: string;
 }
 
@@ -28,7 +43,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   phone_mobile_2: "06 64 33 14 63",
   phone_mobile_2_intl: "+212664331463",
   phone_fixe: "05 22 20 02 39",
-  phone_fixe_intl: "+212522200177",
+  phone_fixe_intl: "+212522200239",
   whatsapp_number: "+212664331463",
   email_contact: "contact@agencemenage.ma",
   email_notifications: "notification@agencemenage.ma",
@@ -46,7 +61,10 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     "+212664267811",
     "+212664226790",
     "+212619900923"
-  ]
+  ],
+  marrakech_status: "coming_soon",
+  marrakech_services: {},
+  active_promo_banner: null,
 };
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');

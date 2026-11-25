@@ -173,6 +173,17 @@ export default function GrandMenageClient() {
         unitPricePerPassage = totalServicePrice;
     }
 
+    const calculatePrePromoTotal = () => {
+        let price = totalServicePrice;
+        if (formData.frequency === "oneshot") {
+            if (formData.additionalServices.produitsEtOutils) price += 90;
+            if (formData.additionalServices.torchonsEtSerpierres) price += 40;
+        }
+        return Math.round(price);
+    };
+
+    const prePromoOrderAmount = calculatePrePromoTotal();
+
     const calculateTotal = () => {
         let price = totalServicePrice;
         if (formData.frequency === "oneshot") {
@@ -1065,6 +1076,9 @@ Il comprend le :
                                     <PromoCodeInput
                                         segment="particulier"
                                         service="grand ménage"
+                                        city={formData.city}
+                                        bookingMode={formData.frequency === "subscription" ? "abonnement" : "ponctuel"}
+                                        orderAmount={prePromoOrderAmount}
                                         onApplyPromo={setPromoCode}
                                         getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
                                     />

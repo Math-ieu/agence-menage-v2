@@ -200,6 +200,8 @@ export default function MenageBureauxClient() {
         totalPriceHT = perVisitTotal + travelFeePerPassageHT;
     }
 
+    const prePromoOrderAmount = Math.round(totalPriceHT * 1.20);
+
     if (promoCode) {
         if (promoCode.reduction_type === 'pourcentage') {
             totalPriceHT = totalPriceHT * (1 - promoCode.reduction / 100);
@@ -996,6 +998,9 @@ export default function MenageBureauxClient() {
                                     <PromoCodeInput
                                         segment="entreprise"
                                         service="ménage bureaux"
+                                        city={formData.city}
+                                        bookingMode={formData.frequency === "subscription" ? "abonnement" : "ponctuel"}
+                                        orderAmount={prePromoOrderAmount}
                                         onApplyPromo={setPromoCode}
                                         getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
                                     />

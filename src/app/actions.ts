@@ -61,6 +61,165 @@ export async function sendContactEmail(formData: {
   }
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+const ALLOWED_B2B_ATTRIBUTION_KEYS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+  "gclid",
+  "landing_url",
+] as const;
+
+type B2BAttributionKey = (typeof ALLOWED_B2B_ATTRIBUTION_KEYS)[number];
+export type B2BAttribution = Partial<Record<B2BAttributionKey, string>>;
+
+/** Records a B2B contact lead in the back-office API (`ContactLead`) and sends an internal Resend notification email (without creating a Demande or sending B2C WhatsApp). */
+export async function sendB2BQuoteEmail(formData: {
+  entityName: string;
+  phoneNumber: string;
+  city: string;
+  service: string;
+  notes?: string;
+  attribution?: B2BAttribution;
+}) {
+  const cleanEntity = (formData.entityName || "").trim();
+  const cleanPhone = (formData.phoneNumber || "").trim();
+  const cleanCity = (formData.city || "").trim();
+  const cleanService = (formData.service || "").trim().replace(/[\r\n]+/g, " ");
+  const cleanNotes = (formData.notes || "").trim();
+
+  if (!cleanEntity || !cleanPhone || !cleanCity) {
+    return {
+      success: false,
+      leadId: null,
+      emailSent: false,
+      error: "Champs obligatoires manquants",
+    };
+  }
+
+  const cleanAttribution: B2BAttribution = {};
+  if (formData.attribution && typeof formData.attribution === "object") {
+    for (const key of ALLOWED_B2B_ATTRIBUTION_KEYS) {
+      const val = formData.attribution[key];
+      if (typeof val === "string") {
+        const trimmed = val.trim();
+        if (trimmed) {
+          cleanAttribution[key] = trimmed;
+        }
+      }
+    }
+  }
+
+  const subjectEntity = cleanEntity.replace(/[\r\n]+/g, " ");
+  const serviceLabel = cleanService || "Entretien de bureaux";
+
+  let leadId: number | null = null;
+  try {
+    const { createContactLead } = await import("@/lib/api");
+    const created = await createContactLead({
+      segment: "entreprise",
+      channel: "b2b_quote_modal",
+      entity_name: cleanEntity,
+      contact_name: cleanEntity,
+      phone: cleanPhone,
+      city: cleanCity,
+      service: serviceLabel,
+      notes: cleanNotes,
+      source_page: "home_v32_b2b_modal",
+      ...cleanAttribution,
+    });
+    leadId = typeof created?.id === "number" ? created.id : null;
+  } catch (apiErr) {
+    console.error("Erreur lors de l'enregistrement du lead B2B dans l'API:", apiErr);
+  }
+
+  if (leadId === null) {
+    return {
+      success: false,
+      leadId: null,
+      emailSent: false,
+      error: "Erreur lors de l'enregistrement du lead dans le back-office",
+    };
+  }
+
+  const safeLeadId = String(leadId).replace(/[\r\n]+/g, " ");
+  const campaignAttributionEntries = (
+    ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gclid"] as const
+  )
+    .filter((k) => Boolean(cleanAttribution[k]))
+    .map((k) => `${k}=${escapeHtml(cleanAttribution[k]!)}`);
+
+  let emailSent = false;
+  try {
+    const { error } = await resend.emails.send({
+      from: 'Agence Ménage <onboarding@resend.dev>',
+      to: ['notification@agencemenage.ma'],
+      subject: `Nouveau lead entreprise #${safeLeadId}: ${serviceLabel} - ${subjectEntity}`,
+      html: `
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #ddd; padding: 20px; color: #333;">
+  <div style="text-align: center; border-bottom: 2px solid #edba54; padding-bottom: 10px; margin-bottom: 20px;">
+    <h2 style="color: #edba54; margin: 0;">
+      ENTREPRISES
+    </h2>
+    <h3 style="color: #edba54; margin: 0;">
+      NOUVEAU LEAD DEPUIS LE SITE
+    </h3>
+  </div>
+  <div style="margin-bottom: 20px;">
+    <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Informations Client</h3>
+    <table style="width: 100%; border-collapse: collapse;">
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Référence lead :</strong></td><td>#${escapeHtml(safeLeadId)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Nom / entreprise:</strong></td><td>${escapeHtml(cleanEntity)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${escapeHtml(cleanPhone)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Ville / sites:</strong></td><td>${escapeHtml(cleanCity)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Service souhaité:</strong></td><td>${escapeHtml(serviceLabel)}</td></tr>
+    </table>
+  </div>
+  ${cleanNotes ? `
+  <div style="margin-bottom: 20px;">
+    <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Précisions</h3>
+    <p style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin: 0;">${escapeHtml(cleanNotes).replace(/\n/g, '<br>')}</p>
+  </div>
+  ` : ""}
+  ${campaignAttributionEntries.length > 0 ? `
+  <p style="font-size: 12px; color: #475569; background: #f8fafc; padding: 8px 10px; border-radius: 5px; margin: 0 0 12px 0;">
+    <strong>Origine / Attribution :</strong> ${campaignAttributionEntries.join(" · ")}
+  </p>
+  ` : ""}
+  <footer style="margin-top: 30px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid #eee; padding-top: 10px;">
+    Envoyé via le formulaire de devis entreprise - Agence Ménage
+  </footer>
+</div>
+      `,
+    });
+
+    if (error) {
+      console.error("Resend error:", error);
+    } else {
+      emailSent = true;
+    }
+  } catch (err) {
+    console.error("Resend email exception:", err);
+  }
+
+  return {
+    success: true,
+    leadId,
+    emailSent,
+    error: null,
+  };
+}
+
 export async function sendEmployeeEmail(formData: {
   firstName: string;
   lastName: string;
@@ -137,10 +296,12 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
     const optionalServices = [];
     const isBureaux = serviceName.toLowerCase().includes("bureaux");
     if (isBureaux) {
-      if (data.additionalServices?.produitsEtOutils) {
-        optionalServices.push("Ménage avec produits");
-      } else {
-        optionalServices.push("Ménage sans produits");
+      if (data.additionalServices && typeof data.additionalServices.produitsEtOutils === "boolean") {
+        if (data.additionalServices.produitsEtOutils) {
+          optionalServices.push("Ménage avec produits");
+        } else {
+          optionalServices.push("Ménage sans produits");
+        }
       }
     } else {
       if (data.additionalServices?.produitsEtOutils) {

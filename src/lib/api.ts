@@ -83,6 +83,49 @@ export async function createDemande(payload: DemandePayload) {
   }
 }
 
+export interface ContactLeadPayload {
+  segment?: 'entreprise' | 'particulier';
+  channel?: 'b2b_quote_modal' | 'contact_form' | 'other';
+  entity_name: string;
+  contact_name?: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  service?: string;
+  notes?: string;
+  source_page?: string;
+  landing_url?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  utm_term?: string;
+  gclid?: string;
+}
+
+export async function createContactLead(
+  payload: ContactLeadPayload
+): Promise<{ id: number; statut: string }> {
+  try {
+    const response = await fetch(`${API_URL}/api/public/leads/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`API Error HTTP ${response.status}:`, errorText);
+      throw new Error(`Erreur API: ${response.status} ${response.statusText}`);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Fetch error during createContactLead:', error);
+    throw error;
+  }
+}
+
 export async function getBlogPosts(): Promise<BlogPost[]> {
   try {
     const response = await fetch(`${API_URL}/api/public/blog/posts/`, {
@@ -110,12 +153,31 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
   }
 }
 
-export async function validatePromoCode(code: string, segment?: string, service?: string, phone?: string) {
+export interface ValidatePromoOptions {
+  city?: string;
+  bookingMode?: string;
+  orderAmount?: number;
+}
+
+export async function validatePromoCode(
+  code: string,
+  segment?: string,
+  service?: string,
+  phone?: string,
+  options?: ValidatePromoOptions
+) {
   try {
+    const body: Record<string, unknown> = { code, segment, service, phone };
+    if (options?.city) body.city = options.city;
+    if (options?.bookingMode) body.booking_mode = options.bookingMode;
+    if (typeof options?.orderAmount === 'number' && !Number.isNaN(options.orderAmount)) {
+      body.order_amount = options.orderAmount;
+    }
+
     const response = await fetch(`${API_URL}/api/public/promos/validate/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, segment, service, phone }),
+      body: JSON.stringify(body),
     });
 
     const data = await response.json();

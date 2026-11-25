@@ -169,7 +169,7 @@ export default function MenageStandardClient() {
         unitPricePerPassage = totalServicePrice;
     }
 
-    const calculateTotal = () => {
+    const calculatePrePromoTotal = () => {
         let price = (formData.frequency === "subscription" && prorataInfo?.prorataActive)
             ? prorataInfo.prorataAmount
             : ((formData.frequency === "subscription" && prorataInfo?.regularAmount)
@@ -178,6 +178,13 @@ export default function MenageStandardClient() {
 
         if (formData.additionalServices.produitsEtOutils) price += 90;
         if (formData.additionalServices.torchonsEtSerpierres) price += 40;
+        return Math.round(price);
+    };
+
+    const prePromoOrderAmount = calculatePrePromoTotal();
+
+    const calculateTotal = () => {
+        let price = prePromoOrderAmount;
 
         if (promoCode) {
             if (promoCode.reduction_type === 'pourcentage') {
@@ -1159,6 +1166,9 @@ Il comprend le :
                                     <PromoCodeInput
                                         segment="particulier"
                                         service="ménage standard"
+                                        city={formData.city}
+                                        bookingMode={formData.frequency === "subscription" ? "abonnement" : "ponctuel"}
+                                        orderAmount={prePromoOrderAmount}
                                         onApplyPromo={setPromoCode}
                                         getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
                                     />

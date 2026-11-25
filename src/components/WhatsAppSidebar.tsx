@@ -19,8 +19,13 @@ const WhatsAppSidebar = () => {
     const displayPhone = config.phone_mobile_2 || config.phone_mobile_1 || "06 64 33 14 63";
     const whatsappLink = createWhatsAppLink(targetPhone, "Bonjour, j'aimerais avoir plus d'informations sur vos services.");
 
+    const isHomePage = pathname === "/";
+
     return (
-        <div className="fixed right-6 bottom-6 z-[100] flex justify-end">
+        <div className={cn(
+            "fixed right-6 bottom-6 z-[100] justify-end",
+            isHomePage ? "hidden md:flex" : "flex"
+        )}>
             <a
                 href={whatsappLink}
                 id="wa-float"
