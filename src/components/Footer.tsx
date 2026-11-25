@@ -37,7 +37,6 @@ const bottomLinks = [
 const usefulLinks = [
   { href: "/", label: "Accueil" },
   { href: "/services/menage-airbnb", label: "Services AirBnB" },
-  { href: "/entreprise", label: "Services Entreprises" },
   { href: "/a-propos", label: "À propos" },
   { href: "/blog", label: "Notre Blog" },
   { href: "/espace-employe", label: "Espace employé" },
@@ -173,7 +172,7 @@ const Footer = () => {
 
           {/* Entreprises */}
           <div>
-            <Link href="/entreprise#services-entreprises" className="group inline-block">
+            <Link href="/#services-entreprises" className="group inline-block">
               <ColumnTitle>Services entreprises</ColumnTitle>
             </Link>
             <ul className="space-y-3">

@@ -117,7 +117,7 @@ const Header = () => {
               </a>
             ) : (
               <Link
-                href="/entreprise"
+                href="/?audience=pro#services"
                 className="text-[12px] lg:text-[13px] font-bold text-[#385d55] hover:text-[#007d6d] transition-colors whitespace-nowrap"
               >
                 Entreprises
@@ -220,13 +220,23 @@ const Header = () => {
               </Link>
             )}
 
-            <Link
-              href="/entreprise"
-              onClick={handleCloseMenu}
-              className="py-[9px] px-[8px] text-[13.5px] font-bold text-[#153d38] hover:text-[#007d6d] hover:bg-[#f3faf6] rounded-lg transition-colors"
-            >
-              Services entreprises
-            </Link>
+            {isHome ? (
+              <a
+                href="#services"
+                onClick={(e) => triggerAudienceOnHome(e, "pro")}
+                className="py-[9px] px-[8px] text-[13.5px] font-bold text-[#153d38] hover:text-[#007d6d] hover:bg-[#f3faf6] rounded-lg transition-colors"
+              >
+                Services entreprises
+              </a>
+            ) : (
+              <Link
+                href="/?audience=pro#services"
+                onClick={handleCloseMenu}
+                className="py-[9px] px-[8px] text-[13.5px] font-bold text-[#153d38] hover:text-[#007d6d] hover:bg-[#f3faf6] rounded-lg transition-colors"
+              >
+                Services entreprises
+              </Link>
+            )}
 
             <Link
               href="/services/menage-airbnb"

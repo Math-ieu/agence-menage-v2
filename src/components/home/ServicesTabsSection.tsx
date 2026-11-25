@@ -32,8 +32,9 @@ export default function ServicesTabsSection({
       id="services"
       className="py-[56px] md:py-[88px] bg-[#f7faf9] relative"
     >
-      {/* Anchor compatibility with existing Footer link /#services-particuliers */}
+      {/* Anchor compatibility with existing Footer links /#services-particuliers & /#services-entreprises */}
       <span id="services-particuliers" className="sr-only" aria-hidden="true" />
+      <span id="services-entreprises" className="sr-only" aria-hidden="true" />
 
       <div className="max-w-[1200px] mx-auto px-[18px] sm:px-[22px] lg:px-[36px]">
         {/* Section Head */}
@@ -413,12 +414,6 @@ export default function ServicesTabsSection({
             >
               Parlons de votre besoin →
             </button>
-            <Link
-              href="/entreprise"
-              className="text-[#007d6d] font-extrabold text-[12px] hover:underline ml-1 whitespace-nowrap"
-            >
-              Voir la page Entreprises →
-            </Link>
           </p>
         )}
       </div>

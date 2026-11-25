@@ -35,7 +35,7 @@ export default function HomeClient() {
     config.marrakech_status || "coming_soon"
   );
 
-  // Resolve dynamic Marrakech status from SiteConfig + safe non-prod URL preview (?marrakech=1|0|soon)
+  // Resolve dynamic Marrakech status & optional ?audience=pro / #services-entreprises deep link
   useEffect(() => {
     const params =
       typeof window !== "undefined"
@@ -46,6 +46,27 @@ export default function HomeClient() {
     setMarrakechStatus(
       resolveMarrakechStatus(config.marrakech_status, params, hostname)
     );
+
+    const syncAudienceFromUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      if (
+        sp.get("audience") === "pro" ||
+        window.location.hash === "#services-entreprises"
+      ) {
+        setAudience("pro");
+      } else if (
+        sp.get("audience") === "part" ||
+        window.location.hash === "#services-particuliers"
+      ) {
+        setAudience("part");
+      }
+    };
+
+    syncAudienceFromUrl();
+    window.addEventListener("hashchange", syncAudienceFromUrl);
+    return () => {
+      window.removeEventListener("hashchange", syncAudienceFromUrl);
+    };
   }, [config.marrakech_status]);
 
   // Listen to Header navigation clicks ("Particuliers" / "Entreprises")
