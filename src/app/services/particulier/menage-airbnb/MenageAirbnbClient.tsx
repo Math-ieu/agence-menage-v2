@@ -116,7 +116,7 @@ Moment souhaité pour le rappel : ${formMomentRappel}`
                 // Generate WhatsApp prepopulated link and open it
                 const msg = `Bonjour, je souhaite être rappelé pour le service Conciergerie Airbnb. Biens : ${formNbBiens}. Ville : ${formVille}. Services : ${servicesText}. Nom : ${formNom}.`;
                 const waLink = createWhatsAppLink(DESTINATION_PHONE_NUMBER, msg);
-                window.open(waLink, '_blank');
+                window.open(waLink, '_blank', 'noopener,noreferrer');
 
                 setShowConfirmation(true);
             } else {

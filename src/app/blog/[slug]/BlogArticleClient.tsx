@@ -12,6 +12,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ServicesShowcase from "@/components/ServicesShowcase";
 import ContactSection from "@/components/ContactSection";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 export default function BlogArticleClient({ initialPost }: { initialPost: any }) {
   const [showAllServices, setShowAllServices] = useState(false);
@@ -101,7 +102,7 @@ export default function BlogArticleClient({ initialPost }: { initialPost: any })
   const renderContent = (text: string) => {
     // Check if the content is HTML (from Tiptap) or plain text with Markdown-style formatting
     if (text.trim().startsWith("<")) {
-      return <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: text }} />;
+      return <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }} />;
     }
 
     return text.split("\n").map((line, i) => {

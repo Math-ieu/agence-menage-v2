@@ -327,22 +327,42 @@ export default function ContactClient() {
                                             </div>
                                         )}
 
-                                        <div className="bg-white p-2 rounded-2xl shadow-sm border border-slate-100 flex-1 min-h-[400px] overflow-hidden">
-                                            <iframe
-                                                src={
-                                                    activeMap === "casablanca"
-                                                        ? (config.bureau_casa_maps_url || config.bureau_rabat_maps_url)
-                                                        : (config.bureau_rabat_maps_url || config.bureau_casa_maps_url)
+                                        {(() => {
+                                            const mapCandidate =
+                                                activeMap === "casablanca"
+                                                    ? (config.bureau_casa_maps_url || config.bureau_rabat_maps_url)
+                                                    : (config.bureau_rabat_maps_url || config.bureau_casa_maps_url);
+                                            const isSafeMapUrl = (() => {
+                                                if (!mapCandidate) return false;
+                                                try {
+                                                    const parsed = new URL(mapCandidate);
+                                                    return (
+                                                        parsed.protocol === "https:" &&
+                                                        ["www.google.com", "maps.google.com", "google.com"].includes(parsed.hostname.toLowerCase()) &&
+                                                        parsed.pathname.startsWith("/maps")
+                                                    );
+                                                } catch {
+                                                    return false;
                                                 }
-                                                width="100%"
-                                                height="100%"
-                                                style={{ border: 0 }}
-                                                allowFullScreen
-                                                loading="lazy"
-                                                className="rounded-xl w-full h-full"
-                                                title={`Localisation Agence ${activeMap === "casablanca" ? (config.bureau_casa_label || "Casablanca") : (config.bureau_rabat_label || "Rabat")}`}
-                                            ></iframe>
-                                        </div>
+                                            })();
+                                            if (!isSafeMapUrl) return null;
+                                            return (
+                                                <div className="bg-white p-2 rounded-2xl shadow-sm border border-slate-100 flex-1 min-h-[400px] overflow-hidden">
+                                                    <iframe
+                                                        src={mapCandidate}
+                                                        width="100%"
+                                                        height="100%"
+                                                        style={{ border: 0 }}
+                                                        sandbox="allow-scripts allow-same-origin allow-popups"
+                                                        referrerPolicy="no-referrer-when-downgrade"
+                                                        allowFullScreen
+                                                        loading="lazy"
+                                                        className="rounded-xl w-full h-full"
+                                                        title={`Localisation Agence ${activeMap === "casablanca" ? (config.bureau_casa_label || "Casablanca") : (config.bureau_rabat_label || "Rabat")}`}
+                                                    ></iframe>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 )}
                             </div>

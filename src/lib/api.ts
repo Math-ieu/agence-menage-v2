@@ -141,14 +141,18 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
 }
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
+  const cleanSlug = (slug || '').trim();
+  if (!/^[a-z0-9-]+$/i.test(cleanSlug)) {
+    return null;
+  }
   try {
-    const response = await fetch(`${API_URL}/api/public/blog/posts/${slug}/`, {
+    const response = await fetch(`${API_URL}/api/public/blog/posts/${encodeURIComponent(cleanSlug)}/`, {
       next: { revalidate: 3600 },
     });
     if (!response.ok) return null;
     return await response.json();
   } catch (error) {
-    console.error(`Error fetching blog post ${slug}:`, error);
+    console.error(`Error fetching blog post ${cleanSlug}:`, error);
     return null;
   }
 }

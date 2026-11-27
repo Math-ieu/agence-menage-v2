@@ -9,6 +9,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         '/a-propos',
         '/contact',
         '/espace-employe',
+        '/mentions-legales',
+        '/politique-de-confidentialite',
         '/blog',
         '/services/particulier/menage-standard',
         '/services/particulier/grand-menage',

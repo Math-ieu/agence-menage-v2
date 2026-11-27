@@ -1,10 +1,147 @@
 "use server";
 
 import { Resend } from 'resend';
-import { AGENCY_NOTIFICATION_NUMBERS } from '@/lib/whatsapp';
+import { z } from 'zod';
+import { headers } from 'next/headers';
 import { getSurchargeDetails } from '@/lib/pricing';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+const RESEND_FROM = process.env.RESEND_FROM_EMAIL || 'Agence Ménage <onboarding@resend.dev>';
+const DEFAULT_AGENCY_NOTIFICATION_NUMBERS = [
+  '+212664331463',
+  '+212664267811',
+  '+212664226790',
+  '+212619900923',
+];
+const AGENCY_NOTIFICATION_NUMBERS = (process.env.AGENCY_NOTIFICATION_NUMBERS || '')
+  .split(',')
+  .map((n) => n.trim())
+  .filter(Boolean);
+const STAFF_WHATSAPP_NUMBERS =
+  AGENCY_NOTIFICATION_NUMBERS.length > 0
+    ? AGENCY_NOTIFICATION_NUMBERS
+    : DEFAULT_AGENCY_NOTIFICATION_NUMBERS;
+
+const rateLimitStore = new Map<string, number[]>();
+
+function checkRateLimit(bucket: string, key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  if (rateLimitStore.size > 5000) {
+    for (const [entryKey, timestamps] of rateLimitStore.entries()) {
+      if (!timestamps.some((t) => now - t < windowMs)) {
+        rateLimitStore.delete(entryKey);
+      }
+    }
+  }
+  const compositeKey = `${bucket}:${key}`;
+  const recent = (rateLimitStore.get(compositeKey) || []).filter((ts) => now - ts < windowMs);
+  if (recent.length >= maxRequests) {
+    rateLimitStore.set(compositeKey, recent);
+    return false;
+  }
+  recent.push(now);
+  rateLimitStore.set(compositeKey, recent);
+  return true;
+}
+
+async function getClientIp(): Promise<string> {
+  try {
+    const reqHeaders = await headers();
+    const forwarded = reqHeaders.get('x-forwarded-for');
+    if (forwarded) {
+      return forwarded.split(',')[0].trim() || 'unknown';
+    }
+    return reqHeaders.get('x-real-ip')?.trim() || 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+async function verifyTurnstileIfConfigured(token?: unknown): Promise<boolean> {
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (!secret) {
+    return true;
+  }
+  if (typeof token !== 'string' || !token.trim()) {
+    return false;
+  }
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret, response: token.trim() }),
+      cache: 'no-store',
+    });
+    if (!res.ok) return false;
+    const payload = await res.json();
+    return Boolean(payload?.success);
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeSubject(value: unknown): string {
+  return String(value ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function escapeText(value: unknown): string {
+  return escapeHtml(String(value ?? ''));
+}
+
+const optionalShortString = (maxLen: number) =>
+  z.string().trim().max(maxLen).optional().default('');
+
+const contactSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+  email: z.union([z.literal(''), z.string().trim().email().max(254)]).optional().default(''),
+  phoneNumber: z.string().trim().min(1).max(40),
+  whatsappNumber: optionalShortString(40),
+  message: z.string().trim().min(1).max(5000),
+  turnstileToken: z.string().trim().max(2048).optional(),
+});
+
+const b2bQuoteSchema = z.object({
+  entityName: z.string().trim().min(1).max(200),
+  phoneNumber: z.string().trim().min(1).max(40),
+  city: z.string().trim().min(1).max(120),
+  service: optionalShortString(200),
+  notes: optionalShortString(3000),
+  attribution: z.record(z.string(), z.unknown()).optional(),
+  turnstileToken: z.string().trim().max(2048).optional(),
+});
+
+const employeeSchema = z.object({
+  firstName: z.string().trim().min(1).max(120),
+  lastName: z.string().trim().min(1).max(120),
+  phoneNumber: z.string().trim().min(1).max(40),
+  whatsappNumber: optionalShortString(40),
+  position: z.string().trim().max(150),
+  experience: z.string().trim().max(150),
+  languages: z.array(z.string().trim().max(60)).max(20).optional().default([]),
+  nationality: z.string().trim().max(100),
+  neighborhood: z.string().trim().max(200),
+  city: z.string().trim().max(120),
+  turnstileToken: z.string().trim().max(2048).optional(),
+});
+
+const bookingMetaSchema = z.object({
+  serviceName: z.string().trim().min(1).max(200),
+  price: z.union([
+    z.number().finite().nonnegative().max(10_000_000),
+    z.string().trim().max(100),
+  ]),
+  isEntreprise: z.boolean().optional().default(false),
+  data: z.record(z.string(), z.unknown()),
+});
 
 export async function sendContactEmail(formData: {
   name: string;
@@ -12,13 +149,27 @@ export async function sendContactEmail(formData: {
   phoneNumber: string;
   whatsappNumber: string;
   message: string;
+  turnstileToken?: string;
 }) {
   try {
-    // Note: If you have a verified domain on Resend, change 'onboarding@resend.dev' to your domain email
+    const parsed = contactSchema.safeParse(formData);
+    if (!parsed.success) {
+      return { success: false, error: "Champs de contact invalides." };
+    }
+    const input = parsed.data;
+
+    const ip = await getClientIp();
+    if (!checkRateLimit('contact', ip, 10, 60 * 60 * 1000)) {
+      return { success: false, error: "Trop de requêtes. Veuillez patienter avant de réessayer." };
+    }
+    if (!(await verifyTurnstileIfConfigured(input.turnstileToken))) {
+      return { success: false, error: "Vérification anti-robot échouée." };
+    }
+
     const { data, error } = await resend.emails.send({
-      from: 'Agence Ménage <onboarding@resend.dev>',
-      to: ['notification@agencemenage.ma'], // Replace with actual recipient email
-      subject: `Nouveau message de contact: ${formData.name}`,
+      from: RESEND_FROM,
+      to: ['notification@agencemenage.ma'],
+      subject: sanitizeSubject(`Nouveau message de contact: ${input.name}`),
       html: `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #ddd; padding: 20px; color: #333;">
   <div style="text-align: center; border-bottom: 2px solid #edba54; padding-bottom: 10px; margin-bottom: 20px;">
@@ -32,15 +183,15 @@ export async function sendContactEmail(formData: {
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Informations Client</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nom:</strong></td><td>${formData.name}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${formData.phoneNumber}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>WhatsApp:</strong></td><td>${formData.whatsappNumber || "Non spécifié"}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>Email:</strong></td><td>${formData.email || "Non spécifié"}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nom:</strong></td><td>${escapeText(input.name)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${escapeText(input.phoneNumber)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>WhatsApp:</strong></td><td>${escapeText(input.whatsappNumber || "Non spécifié")}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Email:</strong></td><td>${escapeText(input.email || "Non spécifié")}</td></tr>
     </table>
   </div>
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Message</h3>
-    <p style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin: 0;">${formData.message.replace(/\n/g, '<br>')}</p>
+    <p style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin: 0;">${escapeText(input.message).replace(/\n/g, '<br>')}</p>
   </div>
   <footer style="margin-top: 30px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid #eee; padding-top: 10px;">
     Envoyé via le formulaire de contact - Agence Ménage
@@ -51,23 +202,14 @@ export async function sendContactEmail(formData: {
 
     if (error) {
       console.error("Resend error:", error);
-      return { success: false, error };
+      return { success: false, error: "Erreur lors de l'envoi du message." };
     }
 
     return { success: true, data };
   } catch (err) {
     console.error("Action error:", err);
-    return { success: false, error: err };
+    return { success: false, error: "Une erreur est survenue lors de l'envoi du message." };
   }
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }
 
 const ALLOWED_B2B_ATTRIBUTION_KEYS = [
@@ -91,12 +233,42 @@ export async function sendB2BQuoteEmail(formData: {
   service: string;
   notes?: string;
   attribution?: B2BAttribution;
+  turnstileToken?: string;
 }) {
-  const cleanEntity = (formData.entityName || "").trim();
-  const cleanPhone = (formData.phoneNumber || "").trim();
-  const cleanCity = (formData.city || "").trim();
-  const cleanService = (formData.service || "").trim().replace(/[\r\n]+/g, " ");
-  const cleanNotes = (formData.notes || "").trim();
+  const parsed = b2bQuoteSchema.safeParse(formData);
+  if (!parsed.success) {
+    return {
+      success: false,
+      leadId: null,
+      emailSent: false,
+      error: "Champs obligatoires manquants ou invalides",
+    };
+  }
+  const input = parsed.data;
+
+  const ip = await getClientIp();
+  if (!checkRateLimit('b2b', ip, 10, 60 * 60 * 1000)) {
+    return {
+      success: false,
+      leadId: null,
+      emailSent: false,
+      error: "Trop de requêtes. Veuillez patienter.",
+    };
+  }
+  if (!(await verifyTurnstileIfConfigured(input.turnstileToken))) {
+    return {
+      success: false,
+      leadId: null,
+      emailSent: false,
+      error: "Vérification anti-robot échouée.",
+    };
+  }
+
+  const cleanEntity = input.entityName;
+  const cleanPhone = input.phoneNumber;
+  const cleanCity = input.city;
+  const cleanService = sanitizeSubject(input.service);
+  const cleanNotes = input.notes;
 
   if (!cleanEntity || !cleanPhone || !cleanCity) {
     return {
@@ -162,9 +334,9 @@ export async function sendB2BQuoteEmail(formData: {
   let emailSent = false;
   try {
     const { error } = await resend.emails.send({
-      from: 'Agence Ménage <onboarding@resend.dev>',
+      from: RESEND_FROM,
       to: ['notification@agencemenage.ma'],
-      subject: `Nouveau lead entreprise #${safeLeadId}: ${serviceLabel} - ${subjectEntity}`,
+      subject: sanitizeSubject(`Nouveau lead entreprise #${safeLeadId}: ${serviceLabel} - ${subjectEntity}`),
       html: `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #ddd; padding: 20px; color: #333;">
   <div style="text-align: center; border-bottom: 2px solid #edba54; padding-bottom: 10px; margin-bottom: 20px;">
@@ -231,12 +403,27 @@ export async function sendEmployeeEmail(formData: {
   nationality: string;
   neighborhood: string;
   city: string;
+  turnstileToken?: string;
 }) {
   try {
+    const parsed = employeeSchema.safeParse(formData);
+    if (!parsed.success) {
+      return { success: false, error: "Champs de candidature invalides." };
+    }
+    const input = parsed.data;
+
+    const ip = await getClientIp();
+    if (!checkRateLimit('employee', ip, 10, 60 * 60 * 1000)) {
+      return { success: false, error: "Trop de requêtes. Veuillez patienter." };
+    }
+    if (!(await verifyTurnstileIfConfigured(input.turnstileToken))) {
+      return { success: false, error: "Vérification anti-robot échouée." };
+    }
+
     const { data, error } = await resend.emails.send({
-      from: 'Agence Ménage Recrutement <onboarding@resend.dev>',
+      from: RESEND_FROM,
       to: ['notification@agencemenage.ma'],
-      subject: `Nouvelle Candidature: ${formData.firstName} ${formData.lastName} - ${formData.position}`,
+      subject: sanitizeSubject(`Nouvelle Candidature: ${input.firstName} ${input.lastName} - ${input.position}`),
       html: `
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #ddd; padding: 20px; color: #333;">
   <div style="text-align: center; border-bottom: 2px solid #edba54; padding-bottom: 10px; margin-bottom: 20px;">
@@ -250,26 +437,26 @@ export async function sendEmployeeEmail(formData: {
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Informations Candidat</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nom:</strong></td><td>${formData.lastName}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>Prénom:</strong></td><td>${formData.firstName}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${formData.phoneNumber}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>WhatsApp:</strong></td><td>${formData.whatsappNumber || "Non spécifié"}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nom:</strong></td><td>${escapeText(input.lastName)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Prénom:</strong></td><td>${escapeText(input.firstName)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${escapeText(input.phoneNumber)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>WhatsApp:</strong></td><td>${escapeText(input.whatsappNumber || "Non spécifié")}</td></tr>
     </table>
   </div>
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Détails de la Candidature</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Poste souhaité:</strong></td><td>${formData.position}</td></tr>
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Expérience:</strong></td><td>${formData.experience}</td></tr>
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Langues:</strong></td><td>${formData.languages.join(", ")}</td></tr>
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nationalité:</strong></td><td>${formData.nationality}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Poste souhaité:</strong></td><td>${escapeText(input.position)}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Expérience:</strong></td><td>${escapeText(input.experience)}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Langues:</strong></td><td>${input.languages.map(escapeText).join(", ")}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nationalité:</strong></td><td>${escapeText(input.nationality)}</td></tr>
     </table>
   </div>
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Localisation</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Ville:</strong></td><td>${formData.city}</td></tr>
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Adresse:</strong></td><td>${formData.neighborhood}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Ville:</strong></td><td>${escapeText(input.city)}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Adresse:</strong></td><td>${escapeText(input.neighborhood)}</td></tr>
     </table>
   </div>
   <footer style="margin-top: 30px; font-size: 12px; color: #64748b; text-align: center; border-top: 1px solid #eee; padding-top: 10px;">
@@ -281,18 +468,74 @@ export async function sendEmployeeEmail(formData: {
 
     if (error) {
       console.error("Resend error:", error);
-      return { success: false, error };
+      return { success: false, error: "Erreur lors de l'envoi de la candidature." };
     }
 
     return { success: true, data };
   } catch (err) {
     console.error("Action error:", err);
-    return { success: false, error: err };
+    return { success: false, error: "Une erreur est survenue lors de l'envoi." };
   }
 }
 
-export async function sendBookingEmailResend(serviceName: string, data: any, price: string | number, isEntreprise: boolean = false) {
+export async function sendBookingEmailResend(serviceName: string, rawData: any, price: string | number, isEntreprise: boolean = false) {
   try {
+    const parsedMeta = bookingMetaSchema.safeParse({
+      serviceName,
+      price,
+      isEntreprise,
+      data: rawData && typeof rawData === 'object' ? rawData : {},
+    });
+    if (!parsedMeta.success) {
+      return { success: false, apiSuccess: false, emailSent: false, data: null, error: "Données de réservation invalides." };
+    }
+    const data: Record<string, any> = { ...parsedMeta.data.data };
+    serviceName = parsedMeta.data.serviceName;
+    isEntreprise = parsedMeta.data.isEntreprise;
+
+    const ip = await getClientIp();
+    const phoneKey = String(data.phoneNumber || '').replace(/\D/g, '');
+    if (!checkRateLimit('booking-ip', ip, 12, 60 * 60 * 1000) || (phoneKey && !checkRateLimit('booking-phone', phoneKey, 6, 60 * 60 * 1000))) {
+      return { success: false, apiSuccess: false, emailSent: false, data: null, error: "Trop de tentatives. Veuillez réessayer plus tard." };
+    }
+    if (!(await verifyTurnstileIfConfigured(data.turnstileToken))) {
+      return { success: false, apiSuccess: false, emailSent: false, data: null, error: "Vérification anti-robot échouée." };
+    }
+
+    if (typeof data.discountRate === 'number') {
+      data.discountRate = Math.min(100, Math.max(0, data.discountRate));
+    }
+    if (typeof data.discountAmount === 'number' && data.discountAmount < 0) {
+      data.discountAmount = 0;
+    }
+
+    const promoInput = String(data.promoCodeInput || data.promoCode || '').trim();
+    if (promoInput) {
+      try {
+        const { validatePromoCode } = await import('@/lib/api');
+        const promoCheck = await validatePromoCode(
+          promoInput,
+          isEntreprise ? 'entreprise' : 'particulier',
+          serviceName,
+          String(data.phoneNumber || ''),
+          {
+            city: String(data.city || ''),
+            bookingMode: data.frequency === 'subscription' || data.is_subscription === true ? 'abonnement' : 'oneshot',
+            orderAmount: typeof price === 'number' ? price : undefined,
+          }
+        );
+        if (!promoCheck?.valid) {
+          data.promoCodeId = null;
+          delete data.promoCodeInput;
+          delete data.promoCode;
+        } else if (typeof promoCheck.id === 'number') {
+          data.promoCodeId = promoCheck.id;
+        }
+      } catch {
+        data.promoCodeId = null;
+      }
+    }
+
     const optionalServices = [];
     const isBureaux = serviceName.toLowerCase().includes("bureaux");
     if (isBureaux) {
@@ -565,9 +808,9 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
     let resData = null;
 
     try {
-      const emailSubject = `Nouvelle Réservation: ${isSubscription ? '[ABONNEMENT] ' : ''}${serviceName} - ${client_name}`;
+      const emailSubject = sanitizeSubject(`Nouvelle Réservation: ${isSubscription ? '[ABONNEMENT] ' : ''}${serviceName} - ${client_name}`);
       const emailResult = await resend.emails.send({
-        from: 'Agence Ménage <onboarding@resend.dev>',
+        from: RESEND_FROM,
         to: ['notification@agencemenage.ma'],
         subject: emailSubject,
         html: `
@@ -594,11 +837,11 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
     <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
       <tr>
         <td style="padding: 5px 0; color: #166534; width: 42%;"><strong>Fréquence choisie :</strong></td>
-        <td style="padding: 5px 0; color: #0f172a; font-weight: bold;">${data.frequencyLabel || data.subFrequency || frequency}</td>
+        <td style="padding: 5px 0; color: #0f172a; font-weight: bold;">${escapeText(data.frequencyLabel || data.subFrequency || frequency)}</td>
       </tr>
       <tr>
         <td style="padding: 5px 0; color: #166534;"><strong>Date 1ère intervention :</strong></td>
-        <td style="padding: 5px 0; color: #0f172a; font-weight: bold;">${formattedDateWithDay}</td>
+        <td style="padding: 5px 0; color: #0f172a; font-weight: bold;">${escapeText(formattedDateWithDay)}</td>
       </tr>
       ${Array.isArray(data.jours_passage) && data.jours_passage.length > 0 ? `
       <tr>
@@ -607,8 +850,8 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
           <table style="width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid #dcfce7; border-radius: 6px; margin-top: 4px;">
             ${data.jours_passage.map((j: any) => `
               <tr style="border-bottom: 1px solid #f0fdf4;">
-                <td style="padding: 6px 10px; font-weight: bold; color: #15803d; text-transform: capitalize; width: 35%;">${j.jour}</td>
-                <td style="padding: 6px 10px; color: #334155;">De <strong>${j.heure_debut || '-'}</strong> à <strong>${j.heure_fin || '-'}</strong></td>
+                <td style="padding: 6px 10px; font-weight: bold; color: #15803d; text-transform: capitalize; width: 35%;">${escapeText(j.jour)}</td>
+                <td style="padding: 6px 10px; color: #334155;">De <strong>${escapeText(j.heure_debut || '-')}</strong> à <strong>${escapeText(j.heure_fin || '-')}</strong></td>
               </tr>
             `).join('')}
           </table>
@@ -620,7 +863,7 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
         <tr>
           <td style="padding: 5px 0; color: #166534;"><strong>Remise abonnement :</strong></td>
           <td style="padding: 5px 0; color: #15803d; font-weight: bold;">
-            -${data.discountAmount} MAD HT (-${data.discountRate}%)
+            -${escapeText(data.discountAmount)} MAD HT (-${escapeText(data.discountRate)}%)
           </td>
         </tr>
         ` : ""}
@@ -628,23 +871,23 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
         <tr style="border-top: 1px dashed #86efac;">
           <td style="padding: 8px 0 3px 0; color: #92400e;"><strong>Prorata 1er mois :</strong></td>
           <td style="padding: 8px 0 3px 0; color: #92400e; font-weight: bold;">
-            ${data.totalHT || data.montant_prorata} MAD HT (${data.totalTTC || Math.round((data.montant_prorata || 0) * 1.20)} MAD TTC)
+            ${escapeText(data.totalHT || data.montant_prorata)} MAD HT (${escapeText(data.totalTTC || Math.round((data.montant_prorata || 0) * 1.20))} MAD TTC)
             <span style="font-weight: normal; font-size: 12px; display: block; color: #78350f;">
-              (${data.nb_passages_mois_1} passage(s) restant(s) sur ${data.nb_passages_theoriques} ce mois)
+              (${escapeText(data.nb_passages_mois_1)} passage(s) restant(s) sur ${escapeText(data.nb_passages_theoriques)} ce mois)
             </span>
           </td>
         </tr>
         <tr>
           <td style="padding: 3px 0; color: #166534;"><strong>Tarif mensuel dès le 2ᵉ mois :</strong></td>
           <td style="padding: 3px 0; color: #15803d; font-weight: bold;">
-            ${data.tarif_mensuel_standard_ht || data.tarif_mensuel_standard} MAD HT / mois (${data.tarif_mensuel_standard_ttc || Math.round((data.tarif_mensuel_standard || 0) * 1.20)} MAD TTC / mois)
+            ${escapeText(data.tarif_mensuel_standard_ht || data.tarif_mensuel_standard)} MAD HT / mois (${escapeText(data.tarif_mensuel_standard_ttc || Math.round((data.tarif_mensuel_standard || 0) * 1.20))} MAD TTC / mois)
           </td>
         </tr>
         ` : `
         <tr style="border-top: 1px dashed #86efac;">
           <td style="padding: 8px 0 3px 0; color: #166534;"><strong>Tarif mensuel standard :</strong></td>
           <td style="padding: 8px 0 3px 0; color: #15803d; font-weight: bold;">
-            ${data.totalHT || data.tarif_mensuel_standard || price} MAD HT / mois (${data.totalTTC || (typeof price === 'number' ? `${price} MAD` : price)} MAD TTC / mois)
+            ${escapeText(data.totalHT || data.tarif_mensuel_standard || price)} MAD HT / mois (${escapeText(data.totalTTC || (typeof price === 'number' ? `${price} MAD` : price))} MAD TTC / mois)
           </td>
         </tr>
         `}
@@ -653,20 +896,20 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
         <tr style="border-top: 1px dashed #86efac;">
           <td style="padding: 8px 0 3px 0; color: #92400e;"><strong>Prorata 1er mois :</strong></td>
           <td style="padding: 8px 0 3px 0; color: #92400e; font-weight: bold;">
-            ${data.montant_prorata || price} MAD <span style="font-weight: normal; font-size: 12px;">(${data.nb_passages_mois_1} passage(s) restant(s) sur ${data.nb_passages_theoriques} ce mois)</span>
+            ${escapeText(data.montant_prorata || price)} MAD <span style="font-weight: normal; font-size: 12px;">(${escapeText(data.nb_passages_mois_1)} passage(s) restant(s) sur ${escapeText(data.nb_passages_theoriques)} ce mois)</span>
           </td>
         </tr>
         <tr>
           <td style="padding: 3px 0; color: #166534;"><strong>Tarif mensuel dès le 2ᵉ mois :</strong></td>
           <td style="padding: 3px 0; color: #15803d; font-weight: bold;">
-            ${data.tarif_mensuel_standard ? `${data.tarif_mensuel_standard} MAD / mois` : '-'}
+            ${data.tarif_mensuel_standard ? `${escapeText(data.tarif_mensuel_standard)} MAD / mois` : '-'}
           </td>
         </tr>
         ` : `
         <tr style="border-top: 1px dashed #86efac;">
           <td style="padding: 8px 0 3px 0; color: #166534;"><strong>Tarif mensuel standard :</strong></td>
           <td style="padding: 8px 0 3px 0; color: #15803d; font-weight: bold;">
-            ${typeof price === 'number' ? `${price} MAD / mois` : price}
+            ${escapeText(typeof price === 'number' ? `${price} MAD / mois` : price)}
           </td>
         </tr>
         `}
@@ -678,29 +921,29 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Informations Client</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nom:</strong></td><td>${client_name}</td></tr>
-      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${data.phoneNumber}</td></tr>
-      ${data.whatsappNumber ? `<tr><td style="padding: 5px 0;"><strong>WhatsApp:</strong></td><td>${data.whatsappNumber}</td></tr>` : ""}
-      ${data.email ? `<tr><td style="padding: 5px 0;"><strong>Email:</strong></td><td>${data.email}</td></tr>` : ""}
-      ${isEntreprise && data.entityName ? `<tr><td style="padding: 5px 0;"><strong>Entreprise:</strong></td><td>${data.entityName}</td></tr>` : ""}
-      ${isEntreprise && data.contactPerson && data.contactPerson !== client_name ? `<tr><td style="padding: 5px 0;"><strong>Contact person:</strong></td><td>${data.contactPerson}</td></tr>` : ""}
-      ${!isEntreprise && individual_name && individual_name !== client_name ? `<tr><td style="padding: 5px 0;"><strong>Nom:</strong></td><td>${individual_name}</td></tr>` : ""}
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Nom:</strong></td><td>${escapeText(client_name)}</td></tr>
+      <tr><td style="padding: 5px 0;"><strong>Téléphone:</strong></td><td>${escapeText(data.phoneNumber)}</td></tr>
+      ${data.whatsappNumber ? `<tr><td style="padding: 5px 0;"><strong>WhatsApp:</strong></td><td>${escapeText(data.whatsappNumber)}</td></tr>` : ""}
+      ${data.email ? `<tr><td style="padding: 5px 0;"><strong>Email:</strong></td><td>${escapeText(data.email)}</td></tr>` : ""}
+      ${isEntreprise && data.entityName ? `<tr><td style="padding: 5px 0;"><strong>Entreprise:</strong></td><td>${escapeText(data.entityName)}</td></tr>` : ""}
+      ${isEntreprise && data.contactPerson && data.contactPerson !== client_name ? `<tr><td style="padding: 5px 0;"><strong>Contact person:</strong></td><td>${escapeText(data.contactPerson)}</td></tr>` : ""}
+      ${!isEntreprise && individual_name && individual_name !== client_name ? `<tr><td style="padding: 5px 0;"><strong>Nom:</strong></td><td>${escapeText(individual_name)}</td></tr>` : ""}
     </table>
   </div>
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Détails de la Prestation</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      <tr><td style="padding: 5px 0; width: 40%;"><strong>Service:</strong></td><td>${serviceName}</td></tr>
+      <tr><td style="padding: 5px 0; width: 40%;"><strong>Service:</strong></td><td>${escapeText(serviceName)}</td></tr>
       ${serviceName.toLowerCase() === "ménage airbnb" ? `
-        <tr><td style="padding: 5px 0; width: 40%;"><strong>Nombre de biens:</strong></td><td>${data.nombre_biens || "-"}</td></tr>
-        <tr><td style="padding: 5px 0; width: 40%;"><strong>Logements concernés:</strong></td><td>${data.types_logement || "-"}</td></tr>
-        <tr><td style="padding: 5px 0; width: 40%;"><strong>Services d'intérêt:</strong></td><td>${data.services_interet || "-"}</td></tr>
-        <tr><td style="padding: 5px 0; width: 40%;"><strong>Moment de rappel:</strong></td><td>${data.moment_rappel || "-"}</td></tr>
+        <tr><td style="padding: 5px 0; width: 40%;"><strong>Nombre de biens:</strong></td><td>${escapeText(data.nombre_biens || "-")}</td></tr>
+        <tr><td style="padding: 5px 0; width: 40%;"><strong>Logements concernés:</strong></td><td>${escapeText(data.types_logement || "-")}</td></tr>
+        <tr><td style="padding: 5px 0; width: 40%;"><strong>Services d'intérêt:</strong></td><td>${escapeText(data.services_interet || "-")}</td></tr>
+        <tr><td style="padding: 5px 0; width: 40%;"><strong>Moment de rappel:</strong></td><td>${escapeText(data.moment_rappel || "-")}</td></tr>
       ` : ""}
-      ${data.serviceType ? `<tr><td style="padding: 5px 0;"><strong>Offre:</strong></td><td style="text-transform: capitalize;">${data.serviceType}</td></tr>` : ""}
-      ${data.structureType ? `<tr><td style="padding: 5px 0;"><strong>Structure:</strong></td><td style="text-transform: capitalize;">${data.structureType}</td></tr>` : ""}
-      ${data.propertyType && serviceName.toLowerCase() !== "ménage airbnb" ? `<tr><td style="padding: 5px 0;"><strong>Type de bien:</strong></td><td style="text-transform: capitalize;">${data.propertyType}</td></tr>` : ""}
-      ${data.sizeTier ? `<tr><td style="padding: 5px 0;"><strong>Type:</strong></td><td>${(() => {
+      ${data.serviceType ? `<tr><td style="padding: 5px 0;"><strong>Offre:</strong></td><td style="text-transform: capitalize;">${escapeText(data.serviceType)}</td></tr>` : ""}
+      ${data.structureType ? `<tr><td style="padding: 5px 0;"><strong>Structure:</strong></td><td style="text-transform: capitalize;">${escapeText(data.structureType)}</td></tr>` : ""}
+      ${data.propertyType && serviceName.toLowerCase() !== "ménage airbnb" ? `<tr><td style="padding: 5px 0;"><strong>Type de bien:</strong></td><td style="text-transform: capitalize;">${escapeText(data.propertyType)}</td></tr>` : ""}
+      ${data.sizeTier ? `<tr><td style="padding: 5px 0;"><strong>Type:</strong></td><td>${escapeText((() => {
         const sizeLabels: Record<string, string> = {
           studio: "Studio",
           "1chambre": "1 chambre",
@@ -710,12 +953,12 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
           villa: "Villa"
         };
         return sizeLabels[data.sizeTier] || data.sizeTier;
-      })()}</td></tr>` : ""}
-      ${!["nettoyage fin de chantier", "nettoyage fin de chantier (entreprise)", "ménage post-sinistre", "nettoyage d'urgence", "ménage airbnb"].includes(serviceName.toLowerCase()) ? `<tr><td style="padding: 5px 0;"><strong>Fréquence:</strong></td><td>${frequency}</td></tr>` : ""}
-      ${data.recommendedDuration && data.recommendedDuration > 0 ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Durée recommandée:</strong></td><td>${data.recommendedDuration}h</td></tr>` : ""}
-      ${data.duration && data.duration !== "-" ? `<tr><td style="padding: 5px 0;"><strong>Durée optée:</strong></td><td>${data.duration}h</td></tr>` : ""}
-      ${data.numberOfPeople ? `<tr><td style="padding: 5px 0;"><strong>Intervenants:</strong></td><td>${data.numberOfPeople}</td></tr>` : ""}
-      ${data.rooms ? `<tr><td style="padding: 5px 0;"><strong>Pièces:</strong></td><td style="text-transform: capitalize;">${(() => {
+      })())}</td></tr>` : ""}
+      ${!["nettoyage fin de chantier", "nettoyage fin de chantier (entreprise)", "ménage post-sinistre", "nettoyage d'urgence", "ménage airbnb"].includes(serviceName.toLowerCase()) ? `<tr><td style="padding: 5px 0;"><strong>Fréquence:</strong></td><td>${escapeText(frequency)}</td></tr>` : ""}
+      ${data.recommendedDuration && data.recommendedDuration > 0 ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Durée recommandée:</strong></td><td>${escapeText(data.recommendedDuration)}h</td></tr>` : ""}
+      ${data.duration && data.duration !== "-" ? `<tr><td style="padding: 5px 0;"><strong>Durée optée:</strong></td><td>${escapeText(data.duration)}h</td></tr>` : ""}
+      ${data.numberOfPeople ? `<tr><td style="padding: 5px 0;"><strong>Intervenants:</strong></td><td>${escapeText(data.numberOfPeople)}</td></tr>` : ""}
+      ${data.rooms ? `<tr><td style="padding: 5px 0;"><strong>Pièces:</strong></td><td style="text-transform: capitalize;">${escapeText((() => {
         const roomLabels: Record<string, string> = {
           cuisine: "Cuisine",
           suiteAvecBain: "Suite avec bain",
@@ -732,40 +975,40 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
           .filter(([_, v]) => (v as number) > 0)
           .map(([k, v]) => `${v} ${roomLabels[k] || k}`)
           .join(", ");
-      })()}</td></tr>` : ""}
-      ${optionalServices.length > 0 ? `<tr><td style="padding: 5px 0;"><strong>Services optionnels:</strong></td><td>${optionalServices.join(", ")}</td></tr>` : ""}
-      ${surchargeLabel ? `<tr><td style="padding: 5px 0; color: #b45309;"><strong>Majoration horaire:</strong></td><td style="padding: 5px 0; color: #b45309; font-weight: bold;">${surchargeLabel}${surchargeAmount ? ` (+${surchargeAmount} MAD)` : ''}</td></tr>` : ""}
-      ${data.frais_deplacement_total && data.frais_deplacement_total > 0 ? `<tr><td style="padding: 5px 0; color: #c2410c;"><strong>Frais de déplacement:</strong></td><td style="padding: 5px 0; color: #c2410c; font-weight: bold;">+${data.frais_deplacement_total} MAD (${data.city || "Zone périphérique"}${data.frais_deplacement_unitaire ? ` : ${data.frais_deplacement_unitaire} MAD / passage` : ''})</td></tr>` : ""}
-      ${formattedSurface ? `<tr><td style="padding: 5px 0;"><strong>Surface:</strong></td><td>${formattedSurface}</td></tr>` : ""}
+      })())}</td></tr>` : ""}
+      ${optionalServices.length > 0 ? `<tr><td style="padding: 5px 0;"><strong>Services optionnels:</strong></td><td>${optionalServices.map(escapeText).join(", ")}</td></tr>` : ""}
+      ${surchargeLabel ? `<tr><td style="padding: 5px 0; color: #b45309;"><strong>Majoration horaire:</strong></td><td style="padding: 5px 0; color: #b45309; font-weight: bold;">${escapeText(surchargeLabel)}${surchargeAmount ? ` (+${escapeText(surchargeAmount)} MAD)` : ''}</td></tr>` : ""}
+      ${data.frais_deplacement_total && data.frais_deplacement_total > 0 ? `<tr><td style="padding: 5px 0; color: #c2410c;"><strong>Frais de déplacement:</strong></td><td style="padding: 5px 0; color: #c2410c; font-weight: bold;">+${escapeText(data.frais_deplacement_total)} MAD (${escapeText(data.city || "Zone périphérique")}${data.frais_deplacement_unitaire ? ` : ${escapeText(data.frais_deplacement_unitaire)} MAD / passage` : ''})</td></tr>` : ""}
+      ${formattedSurface ? `<tr><td style="padding: 5px 0;"><strong>Surface:</strong></td><td>${escapeText(formattedSurface)}</td></tr>` : ""}
       ${serviceName === "Ménage post-déménagement" ? `
-        <tr><td style="padding: 5px 0;"><strong>État du logement:</strong></td><td>${data.accommodationState || "-"}</td></tr>
-        <tr><td style="padding: 5px 0;"><strong>Niveau de salissure:</strong></td><td>${data.cleanlinessType || "-"}</td></tr>
-      ` : natureLabel !== "-" ? `<tr><td style="padding: 5px 0;"><strong>Type/État:</strong></td><td>${natureLabel}</td></tr>` : ""}
+        <tr><td style="padding: 5px 0;"><strong>État du logement:</strong></td><td>${escapeText(data.accommodationState || "-")}</td></tr>
+        <tr><td style="padding: 5px 0;"><strong>Niveau de salissure:</strong></td><td>${escapeText(data.cleanlinessType || "-")}</td></tr>
+      ` : natureLabel !== "-" ? `<tr><td style="padding: 5px 0;"><strong>Type/État:</strong></td><td>${escapeText(natureLabel)}</td></tr>` : ""}
       ${isGardeMalade ? `
-        ${patientProfile ? `<tr><td style="padding: 5px 0;"><strong>Profil Patient:</strong></td><td>${patientProfile}</td></tr>` : ""}
-        ${data.mobility ? `<tr><td style="padding: 5px 0;"><strong>Mobilité:</strong></td><td>${data.mobility}</td></tr>` : ""}
-        ${data.healthIssues ? `<tr><td style="padding: 5px 0;"><strong>Pathologie:</strong></td><td>${data.healthIssues}</td></tr>` : ""}
-        ${data.numberOfDays ? `<tr><td style="padding: 5px 0;"><strong>Nombre de jours:</strong></td><td>${data.numberOfDays}</td></tr>` : ""}
+        ${patientProfile ? `<tr><td style="padding: 5px 0;"><strong>Profil Patient:</strong></td><td>${escapeText(patientProfile)}</td></tr>` : ""}
+        ${data.mobility ? `<tr><td style="padding: 5px 0;"><strong>Mobilité:</strong></td><td>${escapeText(data.mobility)}</td></tr>` : ""}
+        ${data.healthIssues ? `<tr><td style="padding: 5px 0;"><strong>Pathologie:</strong></td><td><em>Renseignées — à consulter uniquement dans le back-office sécurisé (Loi 09-08)</em></td></tr>` : ""}
+        ${data.numberOfDays ? `<tr><td style="padding: 5px 0;"><strong>Nombre de jours:</strong></td><td>${escapeText(data.numberOfDays)}</td></tr>` : ""}
       ` : ""}
-      ${data.additionalInfo ? `<tr><td style="padding: 5px 0;"><strong>Infos supp.:</strong></td><td>${data.additionalInfo}</td></tr>` : ""}
+      ${data.additionalInfo ? `<tr><td style="padding: 5px 0;"><strong>Infos supp.:</strong></td><td>${escapeText(data.additionalInfo)}</td></tr>` : ""}
     </table>
   </div>
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Lieu et Horaire</h3>
     <table style="width: 100%; border-collapse: collapse;">
-      ${!isSubscription && formattedDateWithDay !== "-" ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Date :</strong></td><td>${formattedDateWithDay}</td></tr>` : ""}
-      ${!isSubscription && scheduling_time ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Heure :</strong></td><td>${scheduling_time}</td></tr>` : ""}
-      ${isSubscription && formattedDateWithDay !== "-" ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Démarrage :</strong></td><td>${formattedDateWithDay}</td></tr>` : ""}
-      ${isGardeMalade && data.careLocation ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Lieu de garde:</strong></td><td>${data.careLocation}</td></tr>` : ""}
-      ${isGardeMalade && data.careAddress ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Adresse de garde:</strong></td><td>${data.careAddress}</td></tr>` : ""}
-      ${data.city ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Ville:</strong></td><td>${data.city}</td></tr>` : ""}
-      ${data.neighborhood ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Adresse:</strong></td><td>${data.neighborhood}</td></tr>` : ""}
+      ${!isSubscription && formattedDateWithDay !== "-" ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Date :</strong></td><td>${escapeText(formattedDateWithDay)}</td></tr>` : ""}
+      ${!isSubscription && scheduling_time ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Heure :</strong></td><td>${escapeText(scheduling_time)}</td></tr>` : ""}
+      ${isSubscription && formattedDateWithDay !== "-" ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Démarrage :</strong></td><td>${escapeText(formattedDateWithDay)}</td></tr>` : ""}
+      ${isGardeMalade && data.careLocation ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Lieu de garde:</strong></td><td>${escapeText(data.careLocation)}</td></tr>` : ""}
+      ${isGardeMalade && data.careAddress ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Adresse de garde:</strong></td><td>${escapeText(data.careAddress)}</td></tr>` : ""}
+      ${data.city ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Ville:</strong></td><td>${escapeText(data.city)}</td></tr>` : ""}
+      ${data.neighborhood ? `<tr><td style="padding: 5px 0; width: 40%;"><strong>Adresse:</strong></td><td>${escapeText(data.neighborhood)}</td></tr>` : ""}
     </table>
   </div>
   ${combinedNotes ? `
   <div style="margin-bottom: 20px;">
     <h3 style="color: #175e5c; border-left: 4px solid #175e5c; padding-left: 10px; margin-bottom: 10px;">Notes et précisions</h3>
-    <p style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin: 0;">${combinedNotes.replace(/\n/g, '<br>')}</p>
+    <p style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin: 0;">${escapeText(combinedNotes).replace(/\n/g, '<br>')}</p>
   </div>
   ` : ""}
   <div style="border-top: 2px solid #edba54; padding-top: 12px; margin-top: 20px;">
@@ -774,30 +1017,30 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           ${isSubscription && data.discountAmount > 0 ? `
           <tr>
-            <td style="padding: 4px 0; color: #166534; font-weight: bold;">Remise abonnement (${data.discountRate}%) :</td>
-            <td style="padding: 4px 0; text-align: right; color: #166534; font-weight: bold;">-${data.discountAmount} MAD HT</td>
+            <td style="padding: 4px 0; color: #166534; font-weight: bold;">Remise abonnement (${escapeText(data.discountRate)}%) :</td>
+            <td style="padding: 4px 0; text-align: right; color: #166534; font-weight: bold;">-${escapeText(data.discountAmount)} MAD HT</td>
           </tr>
           ` : ""}
           <tr>
             <td style="padding: 4px 0; color: #475569;">Total HT :</td>
-            <td style="padding: 4px 0; text-align: right; color: #1e293b; font-weight: bold;">${data.totalHT ?? (typeof price === 'number' ? Math.round(price / 1.2) : price)} MAD</td>
+            <td style="padding: 4px 0; text-align: right; color: #1e293b; font-weight: bold;">${escapeText(data.totalHT ?? (typeof price === 'number' ? Math.round(price / 1.2) : price))} MAD</td>
           </tr>
           <tr>
             <td style="padding: 4px 0; color: #475569;">TVA (20%) :</td>
-            <td style="padding: 4px 0; text-align: right; color: #1e293b; font-weight: bold;">${data.tvaAmount ?? (typeof price === 'number' ? (price - Math.round(price / 1.2)) : "20%")} MAD</td>
+            <td style="padding: 4px 0; text-align: right; color: #1e293b; font-weight: bold;">${escapeText(data.tvaAmount ?? (typeof price === 'number' ? (price - Math.round(price / 1.2)) : "20%"))} MAD</td>
           </tr>
           <tr style="border-top: 1.5px solid #cbd5e1;">
             <td style="padding: 8px 0 4px 0; color: #0f172a; font-size: 15px; font-weight: bold;">
               ${isSubscription ? (data.prorata_actif ? "Total 1er mois TTC :" : "Total Mensuel TTC :") : "Total TTC :"}
             </td>
             <td style="padding: 8px 0 4px 0; text-align: right; color: #edba54; font-size: 20px; font-weight: bold;">
-              ${data.totalTTC ?? (typeof price === 'number' ? `${price} MAD` : price)} ${typeof (data.totalTTC ?? price) === 'number' ? 'MAD' : ''}
+              ${escapeText(data.totalTTC ?? (typeof price === 'number' ? `${price} MAD` : price))} ${typeof (data.totalTTC ?? price) === 'number' ? 'MAD' : ''}
             </td>
           </tr>
         </table>
         ${isSubscription && data.prorata_actif && (data.tarif_mensuel_standard_ttc || data.tarif_mensuel_standard) ? `
           <div style="font-size: 12px; color: #64748b; margin-top: 6px; text-align: right;">
-            Dès le 2ᵉ mois : <strong style="color: #0f172a;">${data.tarif_mensuel_standard_ttc || Math.round(data.tarif_mensuel_standard * 1.20)} MAD TTC / mois</strong> (${data.tarif_mensuel_standard_ht || data.tarif_mensuel_standard} MAD HT)
+            Dès le 2ᵉ mois : <strong style="color: #0f172a;">${escapeText(data.tarif_mensuel_standard_ttc || Math.round(data.tarif_mensuel_standard * 1.20))} MAD TTC / mois</strong> (${escapeText(data.tarif_mensuel_standard_ht || data.tarif_mensuel_standard)} MAD HT)
           </div>
         ` : ""}
       </div>
@@ -807,11 +1050,11 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
           ${data.prorata_actif ? "Montant 1er mois (Calcul Prorata)" : "Tarif Mensuel Abonnement"}
         </div>
         <h3 style="margin: 0; font-size: 22px; color: #175e5c;">
-          <span style="color: #edba54;">${typeof price === "number" ? `${price} MAD` : price}</span>
+          <span style="color: #edba54;">${escapeText(typeof price === "number" ? `${price} MAD` : price)}</span>
         </h3>
         ${data.prorata_actif && data.tarif_mensuel_standard ? `
           <div style="font-size: 13px; color: #64748b; margin-top: 4px;">
-            Tarif mensuel régulier dès le 2ᵉ mois : <strong style="color: #0f172a;">${data.tarif_mensuel_standard} MAD / mois</strong>
+            Tarif mensuel régulier dès le 2ᵉ mois : <strong style="color: #0f172a;">${escapeText(data.tarif_mensuel_standard)} MAD / mois</strong>
           </div>
         ` : ""}
       </div>
@@ -819,13 +1062,13 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
       <div style="text-align: right;">
         ${surchargeLabel && surchargeAmount && basePrice ? `
           <div style="font-size: 13px; color: #64748b; margin-bottom: 4px;">
-            Tarif base (${data.duration ? `${data.duration}h` : ''}${data.numberOfPeople ? ` × ${data.numberOfPeople} pers.` : ''}) : <strong style="color: #334155;">${basePrice} MAD</strong>
+            Tarif base (${data.duration ? `${escapeText(data.duration)}h` : ''}${data.numberOfPeople ? ` × ${escapeText(data.numberOfPeople)} pers.` : ''}) : <strong style="color: #334155;">${escapeText(basePrice)} MAD</strong>
           </div>
           <div style="font-size: 13px; color: #b45309; margin-bottom: 6px;">
-            ${surchargeLabel} : <strong style="color: #b45309;">+${surchargeAmount} MAD</strong>
+            ${escapeText(surchargeLabel)} : <strong style="color: #b45309;">+${escapeText(surchargeAmount)} MAD</strong>
           </div>
         ` : ""}
-        <h3 style="margin: 0;">${typeof price === "string" && price.toLowerCase().includes("rappel") ? "Type de demande:" : "Total Estimé:"} <span style="color: #edba54;">${typeof price === "number" ? `${price} MAD` : price}</span></h3>
+        <h3 style="margin: 0;">${typeof price === "string" && price.toLowerCase().includes("rappel") ? "Type de demande:" : "Total Estimé:"} <span style="color: #edba54;">${escapeText(typeof price === "number" ? `${price} MAD` : price)}</span></h3>
       </div>
     `}
   </div>
@@ -898,7 +1141,7 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
         }
 
         // 2. To Agency
-        AGENCY_NOTIFICATION_NUMBERS.forEach(number => {
+        STAFF_WHATSAPP_NUMBERS.forEach(number => {
           waPromises.push(
             sendAutomatedWhatsAppMessage(
               number,
@@ -932,15 +1175,23 @@ export async function sendBookingEmailResend(serviceName: string, data: any, pri
     };
   } catch (err) {
     console.error("Action error:", err);
-    return { success: false, error: String(err) };
+    return { success: false, error: "Une erreur est survenue lors de l'enregistrement de la réservation." };
   }
 }
 
-export async function sendAutomatedWhatsAppMessage(
+const ALLOWED_WA_TEMPLATES = new Set([
+  "confirmation_reservation",
+  "notification_interne",
+]);
+
+async function sendAutomatedWhatsAppMessage(
   targetNumber: string,
   templateName: string,
   variables: string[]
 ) {
+  if (!ALLOWED_WA_TEMPLATES.has(templateName)) {
+    return { success: false, error: "Template WhatsApp non autorisé" };
+  }
   const API_KEY = process.env.D360_API_KEY;
 
   if (!API_KEY) {
@@ -987,12 +1238,12 @@ export async function sendAutomatedWhatsAppMessage(
 
     if (!response.ok) {
       console.error("WhatsApp 360dialog API Error:", result);
-      return { success: false, error: result };
+      return { success: false, error: "Erreur API WhatsApp" };
     }
 
     return { success: true, data: result };
   } catch (error) {
     console.error("WhatsApp Action Error:", error);
-    return { success: false, error };
+    return { success: false, error: "Erreur d'envoi WhatsApp" };
   }
 }

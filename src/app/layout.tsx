@@ -12,6 +12,7 @@ import { SiteConfigProvider } from "@/context/SiteConfigContext";
 const WhatsAppSidebar = dynamic(() => import("@/components/WhatsAppSidebar"));
 const ScrollToTop = dynamic(() => import("@/components/ScrollToTop"));
 import TrackingScripts from "@/components/TrackingScripts";
+import CookieConsentBanner from "@/components/CookieConsentBanner";
 
 export const metadata: Metadata = {
     authors: [{ name: "Agence Ménage" }],
@@ -87,6 +88,7 @@ export default async function RootLayout({
                             </div>
                             <Toaster />
                             <Sonner />
+                            <CookieConsentBanner />
                             <Analytics />
                         </TooltipProvider>
                     </SiteConfigProvider>

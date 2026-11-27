@@ -6,7 +6,21 @@ import { Facebook, Instagram, Mail, Phone, MapPin, ArrowRight } from "lucide-rea
 import { Button } from "./ui/button";
 import SafeEmailLink from "./SafeEmailLink";
 import { useSiteConfig } from "@/context/SiteConfigContext";
+import { openCookieSettings } from "@/lib/consent";
 import logoPlaceholder from "@/assets/LOGO-AGENCE-MENAGE.webp";
+
+function isSafeHttpsUrl(value?: string | null): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value.trim());
+    if (parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 const particulierLinks = [
   { href: "/services/particulier/menage-standard", label: "Ménage standard" },
@@ -32,6 +46,8 @@ const bottomLinks = [
   { href: "/blog", label: "Notre Blog" },
   { href: "/espace-employe", label: "Espace employé" },
   { href: "/contact", label: "Contact" },
+  { href: "/mentions-legales", label: "Mentions légales" },
+  { href: "/politique-de-confidentialite", label: "Politique de confidentialité" },
 ];
 
 const usefulLinks = [
@@ -94,41 +110,50 @@ const Footer = () => {
               Premium, tout simplement.
             </p>
             <div className="flex items-center gap-3">
-              {config.facebook_url && (
-                <a
-                  href={config.facebook_url}
-                  aria-label="Visiter notre page Facebook"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
-                >
-                  <Facebook className="w-5 h-5" />
-                </a>
-              )}
-              {config.instagram_url && (
-                <a
-                  href={config.instagram_url}
-                  aria-label="Visiter notre page Instagram"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
-                >
-                  <Instagram className="w-5 h-5" />
-                </a>
-              )}
-              {config.tiktok_url && (
-                <a
-                  href={config.tiktok_url}
-                  aria-label="Visiter notre page TikTok"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
-                >
-                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-                  </svg>
-                </a>
-              )}
+              {(() => {
+                const facebookHref = isSafeHttpsUrl(config.facebook_url);
+                const instagramHref = isSafeHttpsUrl(config.instagram_url);
+                const tiktokHref = isSafeHttpsUrl(config.tiktok_url);
+                return (
+                  <>
+                    {facebookHref && (
+                      <a
+                        href={facebookHref}
+                        aria-label="Visiter notre page Facebook"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
+                      >
+                        <Facebook className="w-5 h-5" />
+                      </a>
+                    )}
+                    {instagramHref && (
+                      <a
+                        href={instagramHref}
+                        aria-label="Visiter notre page Instagram"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
+                      >
+                        <Instagram className="w-5 h-5" />
+                      </a>
+                    )}
+                    {tiktokHref && (
+                      <a
+                        href={tiktokHref}
+                        aria-label="Visiter notre page TikTok"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
+                      >
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                        </svg>
+                      </a>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           </div>
 
@@ -277,16 +302,21 @@ const Footer = () => {
               © 2026 Agence Ménage — Casablanca &amp; Rabat, Maroc | Tous droits réservés
             </p>
             <nav className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-medium">
-              {bottomLinks.map((link, index) => (
+              {bottomLinks.map((link) => (
                 <span key={link.href} className="flex items-center gap-2">
                   <Link href={link.href} className="text-primary-foreground/70 hover:text-white transition-colors">
                     {link.label}
                   </Link>
-                  {index < bottomLinks.length - 1 && (
-                    <span className="text-primary-foreground/30">·</span>
-                  )}
+                  <span className="text-primary-foreground/30">·</span>
                 </span>
               ))}
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className="text-primary-foreground/70 hover:text-white transition-colors underline-offset-2 hover:underline"
+              >
+                Gérer mes cookies
+              </button>
             </nav>
           </div>
         </div>

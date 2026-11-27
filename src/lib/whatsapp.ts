@@ -1,10 +1,4 @@
 export const DESTINATION_PHONE_NUMBER = "+212664331463";
-export const AGENCY_NOTIFICATION_NUMBERS = [
-    "+212664331463",
-    "+212664267811",
-    "+212664226790",
-    "+212619900923"
-];
 export const CUSTOMER_SERVICE_NUMBERS = ["0664226790", "0664331463"];
 
 export const createWhatsAppLink = (phoneNumber: string, message: string): string => {
@@ -121,7 +115,7 @@ export const formatBookingMessage = (serviceName: string, data: any, price: numb
     if (serviceName.toLowerCase().includes("garde malade")) {
         if (data.patientAge || data.patientGender) details.push(`*Patient :* ${data.patientGender || ""}${data.patientGender && data.patientAge ? ", " : ""}${data.patientAge ? data.patientAge + " ans" : ""}`);
         if (data.mobility) details.push(`*Mobilité :* ${data.mobility}`);
-        if (data.healthIssues) details.push(`*Pathologie :* ${data.healthIssues}`);
+        if (data.healthIssues) details.push(`*Pathologie :* Renseignée (voir back-office sécurisé)`);
         if (data.numberOfDays) details.push(`*Nombre de jours :* ${data.numberOfDays}`);
         if (data.careLocation) details.push(`*Lieu de garde :* ${data.careLocation}`);
         if (data.careAddress) details.push(`*Adresse de garde :* ${data.careAddress}`);
