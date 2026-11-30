@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import PromoCodeInput from "@/components/PromoCodeInput";
+import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { CASABLANCA_NEIGHBORHOODS, DEFAULT_CITY, CITIES, SURCHARGE_CITIES, NEIGHBORHOODS_BY_CITY } from "@/constants/locations";
 import serviceChantier from "@/assets/service-fin-chantier-entreprise.webp";
 import { getConfirmationMessage } from "@/lib/whatsapp";
@@ -68,9 +69,9 @@ export default function MenageFinChantierEntrepriseClient() {
     const entityNameRef = useRef<HTMLInputElement>(null);
     const contactPersonRef = useRef<HTMLInputElement>(null);
     const emailRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<HTMLInputElement>(null);
+    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
     const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<HTMLInputElement>(null);
+    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
     const whatsappNumberRef = useRef<HTMLInputElement>(null);
     const neighborhoodRef = useRef<HTMLInputElement>(null);
     const changeRepereNotesRef = useRef<HTMLTextAreaElement>(null);
@@ -108,10 +109,10 @@ export default function MenageFinChantierEntrepriseClient() {
             changeRepereNotes,
             phonePrefix,
             whatsappPrefix,
-            phoneNumber: `${phonePrefix} ${phoneNumber}`,
+            phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
             whatsappNumber: formData.useWhatsappForPhone
-                ? `${phonePrefix} ${phoneNumber}`
-                : `${whatsappPrefix} ${whatsappNumber}`,
+                ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
+                : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
             promoCodeId: promoCode ? promoCode.id : undefined,
             promoCodeInput: promoCode ? promoCode.code : undefined
         };
@@ -413,13 +414,15 @@ La prestation comprend : L’évacuation des poussières et résidus de chantier
                                                 <Label className="text-xs font-bold text-muted-foreground uppercase">Numéro de téléphone*</Label>
                                                 <div className="space-y-3">
                                                     <div className="flex gap-2">
-                                                        <Input
+                                                        <PhonePrefixSelect
                                                             ref={phonePrefixRef}
                                                             defaultValue="+212"
-                                                            className="w-20 border-slate-300 font-bold text-slate-600 text-center"
-                                                            placeholder="+212"
+                                                            className="h-10 border-slate-300 bg-white text-slate-600"
                                                         />
                                                         <Input
+                                                            type="tel"
+                                                            inputMode="tel"
+                                                            autoComplete="tel-national"
                                                             placeholder="6 12 00 00 00"
                                                             ref={phoneNumberRef}
                                                             required
@@ -446,17 +449,20 @@ La prestation comprend : L’évacuation des poussières et résidus de chantier
                                             <div className="space-y-2">
                                                 <Label className="text-xs font-bold text-muted-foreground uppercase">Numéro whatsapp</Label>
                                                 <div className="flex gap-2">
-                                                    <Input
+                                                    <PhonePrefixSelect
                                                         ref={whatsappPrefixRef}
                                                         defaultValue="+212"
-                                                        className="bg-slate-100 border rounded-lg w-20 text-center font-bold text-primary"
-                                                        placeholder="+212"
+                                                        className="h-10 border-slate-300 bg-white"
                                                         disabled={formData.useWhatsappForPhone}
+                                                        ariaLabel="Indicatif WhatsApp du pays"
                                                     />
                                                     <Input
+                                                        type="tel"
+                                                        inputMode="tel"
+                                                        autoComplete="tel-national"
                                                         placeholder="6 12 00 00 00"
                                                         ref={whatsappNumberRef}
-                                                        className="bg-white"
+                                                        className="bg-white flex-1"
                                                         disabled={formData.useWhatsappForPhone}
                                                     />
                                                 </div>
@@ -538,7 +544,7 @@ La prestation comprend : L’évacuation des poussières et résidus de chantier
                                         segment="entreprise"
                                         service="nettoyage fin de chantier"
                                         onApplyPromo={setPromoCode}
-                                        getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
+                                        getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
                                     />
 
                                     <div className="flex justify-center pt-8">

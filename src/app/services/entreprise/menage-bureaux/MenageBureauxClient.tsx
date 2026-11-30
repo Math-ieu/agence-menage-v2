@@ -22,6 +22,7 @@ import { calculateSurchargeMultiplier, getSubscriptionDiscountRate, calculateTva
 import { useJoursFeries } from "@/hooks/useJoursFeries";
 import { HolidayNotice } from "@/components/booking/HolidayNotice";
 import PromoCodeInput from "@/components/PromoCodeInput";
+import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import "@/styles/sticky-summary.css";
 import { FREQUENCES } from "@/app/frequences";
 import { SubscriptionScheduler, JourPassage, ProrataInfo } from "@/components/booking/SubscriptionScheduler";
@@ -84,9 +85,9 @@ export default function MenageBureauxClient() {
     const entityNameRef = useRef<HTMLInputElement>(null);
     const contactPersonRef = useRef<HTMLInputElement>(null);
     const emailRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<HTMLInputElement>(null);
+    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
     const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<HTMLInputElement>(null);
+    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
     const whatsappNumberRef = useRef<HTMLInputElement>(null);
     const neighborhoodRef = useRef<HTMLInputElement>(null);
     const changeRepereNotesRef = useRef<HTMLTextAreaElement>(null);
@@ -257,10 +258,10 @@ export default function MenageBureauxClient() {
             phonePrefix,
             whatsappPrefix,
             frequencyLabel,
-            phoneNumber: `${phonePrefix} ${phoneNumber}`,
+            phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
             whatsappNumber: formData.useWhatsappForPhone
-                ? `${phonePrefix} ${phoneNumber}`
-                : `${whatsappPrefix} ${whatsappNumber}`,
+                ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
+                : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
             promoCodeId: promoCode ? promoCode.id : undefined,
             promoCodeInput: promoCode ? promoCode.code : undefined,
             is_subscription: isSub,
@@ -933,13 +934,15 @@ export default function MenageBureauxClient() {
                                                 <Label className="text-xs font-bold text-muted-foreground uppercase">Numéro de téléphone*</Label>
                                                 <div className="space-y-3">
                                                     <div className="flex gap-2">
-                                                        <Input
+                                                        <PhonePrefixSelect
                                                             ref={phonePrefixRef}
                                                             defaultValue="+212"
-                                                            className="w-24 border-slate-300 font-bold text-primary text-center"
-                                                            placeholder="+212"
+                                                            className="h-12 border-slate-300 bg-white"
                                                         />
                                                         <Input
+                                                            type="tel"
+                                                            inputMode="tel"
+                                                            autoComplete="tel-national"
                                                             placeholder="6 12 00 00 00"
                                                             ref={phoneNumberRef}
                                                             required
@@ -967,17 +970,20 @@ export default function MenageBureauxClient() {
                                             <div className="space-y-2">
                                                 <Label className="text-xs font-bold text-muted-foreground uppercase">Numéro whatsapp*</Label>
                                                 <div className="flex gap-2">
-                                                    <Input
+                                                    <PhonePrefixSelect
                                                         ref={whatsappPrefixRef}
                                                         defaultValue="+212"
-                                                        className="bg-slate-100 border rounded-lg w-20 text-center font-bold text-primary"
-                                                        placeholder="+212"
+                                                        className="h-12 border-slate-300 bg-white"
                                                         disabled={formData.useWhatsappForPhone}
+                                                        ariaLabel="Indicatif WhatsApp du pays"
                                                     />
                                                     <Input
+                                                        type="tel"
+                                                        inputMode="tel"
+                                                        autoComplete="tel-national"
                                                         placeholder="6 12 00 00 00"
                                                         ref={whatsappNumberRef}
-                                                        className="bg-white h-12"
+                                                        className="bg-white h-12 flex-1"
                                                         disabled={formData.useWhatsappForPhone}
                                                     />
                                                 </div>
@@ -1002,7 +1008,7 @@ export default function MenageBureauxClient() {
                                         bookingMode={formData.frequency === "subscription" ? "abonnement" : "ponctuel"}
                                         orderAmount={prePromoOrderAmount}
                                         onApplyPromo={setPromoCode}
-                                        getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
+                                        getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
                                     />
 
                                     <div className="flex justify-center pt-8">

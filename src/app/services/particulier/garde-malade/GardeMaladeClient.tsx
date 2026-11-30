@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import PromoCodeInput from "@/components/PromoCodeInput";
+import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { getConfirmationMessage } from "@/lib/whatsapp";
 import { sendBookingEmail } from "@/lib/email";
 import { useJoursFeries } from "@/hooks/useJoursFeries";
@@ -91,9 +92,9 @@ export default function GardeMaladeClient() {
     // le formulaire à chaque frappe (optimisation INP).
     const firstNameRef = useRef<HTMLInputElement>(null);
     const lastNameRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<HTMLInputElement>(null);
+    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
     const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<HTMLInputElement>(null);
+    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
     const whatsappNumberRef = useRef<HTMLInputElement>(null);
     const neighborhoodRef = useRef<HTMLInputElement>(null);
     const patientAgeRef = useRef<HTMLInputElement>(null);
@@ -157,10 +158,10 @@ export default function GardeMaladeClient() {
             phonePrefix,
             whatsappPrefix,
             frequencyLabel,
-            phoneNumber: `${phonePrefix} ${phoneNumber}`,
+            phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
             whatsappNumber: formData.useWhatsappForPhone
-                ? `${phonePrefix} ${phoneNumber}`
-                : `${whatsappPrefix} ${whatsappNumber}`,
+                ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
+                : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
             promoCodeId: promoCode ? promoCode.id : undefined,
             promoCodeInput: promoCode ? promoCode.code : undefined,
             is_subscription: isSub,
@@ -816,13 +817,15 @@ Nos auxiliaires de vie assurent une présence 24h/24, 7j/7, selon les besoins en
                                                         <Label className="text-sm font-bold text-slate-600">Téléphone*</Label>
                                                         <div className="space-y-3">
                                                             <div className="flex gap-2">
-                                                                <Input
+                                                                <PhonePrefixSelect
                                                                     ref={phonePrefixRef}
                                                                     defaultValue="+212"
-                                                                    className="w-20 font-bold text-primary text-xs text-center"
-                                                                    placeholder="+212"
+                                                                    className="h-10 text-xs"
                                                                 />
                                                                 <Input
+                                                                    type="tel"
+                                                                    inputMode="tel"
+                                                                    autoComplete="tel-national"
                                                                     placeholder="6 00 00 00 00"
                                                                     ref={phoneNumberRef}
                                                                     required
@@ -850,17 +853,20 @@ Nos auxiliaires de vie assurent une présence 24h/24, 7j/7, selon les besoins en
                                                     <div className="space-y-2">
                                                         <Label className="text-sm font-bold text-slate-600">WhatsApp*</Label>
                                                         <div className="flex gap-2">
-                                                            <Input
+                                                            <PhonePrefixSelect
                                                                 ref={whatsappPrefixRef}
                                                                 defaultValue="+212"
-                                                                className="bg-slate-100 border rounded-lg w-20 text-center font-bold text-primary text-xs"
-                                                                placeholder="+212"
+                                                                className="h-10 text-xs"
                                                                 disabled={formData.useWhatsappForPhone}
+                                                                ariaLabel="Indicatif WhatsApp du pays"
                                                             />
                                                             <Input
+                                                                type="tel"
+                                                                inputMode="tel"
+                                                                autoComplete="tel-national"
                                                                 placeholder="6 00 00 00 00"
                                                                 ref={whatsappNumberRef}
-                                                                className="h-10"
+                                                                className="h-10 flex-1"
                                                                 disabled={formData.useWhatsappForPhone}
                                                             />
                                                         </div>
@@ -891,7 +897,7 @@ Nos auxiliaires de vie assurent une présence 24h/24, 7j/7, selon les besoins en
                                             segment="particulier"
                                             service="auxiliaires de vie / garde malade"
                                             onApplyPromo={setPromoCode}
-                                            getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
+                                            getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
                                         />
  
                                         <div className="flex justify-center pt-8">

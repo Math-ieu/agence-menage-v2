@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import PromoCodeInput from "@/components/PromoCodeInput";
+import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { CASABLANCA_NEIGHBORHOODS, DEFAULT_CITY, CITIES, SURCHARGE_CITIES, NEIGHBORHOODS_BY_CITY } from "@/constants/locations";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -75,9 +76,9 @@ const NettoyageUrgenceContent = () => {
     // le formulaire à chaque frappe (optimisation INP).
     const firstNameRef = useRef<HTMLInputElement>(null);
     const lastNameRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<HTMLInputElement>(null);
+    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
     const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<HTMLInputElement>(null);
+    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
     const whatsappNumberRef = useRef<HTMLInputElement>(null);
     const neighborhoodRef = useRef<HTMLInputElement>(null);
     const changeRepereNotesRef = useRef<HTMLTextAreaElement>(null);
@@ -118,10 +119,10 @@ const NettoyageUrgenceContent = () => {
                 additionalInfo,
                 phonePrefix,
                 whatsappPrefix,
-                phoneNumber: `${phonePrefix} ${phoneNumber}`,
+                phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
                 whatsappNumber: formData.useWhatsappForPhone
-                    ? `${phonePrefix} ${phoneNumber}`
-                    : `${whatsappPrefix} ${whatsappNumber}`,
+                    ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
+                    : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
                 schedulingTime: formData.schedulingType === "fixed"
                     ? formData.fixedTime
                     : (formData.schedulingTime === "morning" ? "Matin (8h-13h)" : "Journée (10h+)"),
@@ -487,13 +488,15 @@ Nos équipes interviennent en urgence pour :
                                                     <Label className="font-bold text-primary text-sm">Téléphone mobile direct*</Label>
                                                     <div className="space-y-3">
                                                         <div className="flex gap-2">
-                                                            <Input
+                                                            <PhonePrefixSelect
                                                                 ref={phonePrefixRef}
                                                                 defaultValue="+212"
-                                                                className="w-24 border-slate-300 font-bold text-primary text-center"
-                                                                placeholder="+212"
+                                                                className="h-11 border-slate-300"
                                                             />
                                                             <Input
+                                                                type="tel"
+                                                                inputMode="tel"
+                                                                autoComplete="tel-national"
                                                                 placeholder="6 12 00 00 00"
                                                                 ref={phoneNumberRef}
                                                                 required
@@ -521,14 +524,17 @@ Nos équipes interviennent en urgence pour :
                                                 <div className="space-y-2">
                                                     <Label className="font-bold text-primary text-sm"> WhatsApp professionnel</Label>
                                                     <div className="flex gap-2">
-                                                        <Input
+                                                        <PhonePrefixSelect
                                                             ref={whatsappPrefixRef}
                                                             defaultValue="+212"
-                                                            className="w-24 border-slate-300 font-bold text-primary text-center"
-                                                            placeholder="+212"
+                                                            className="h-11 border-slate-300"
                                                             disabled={formData.useWhatsappForPhone}
+                                                            ariaLabel="Indicatif WhatsApp du pays"
                                                         />
                                                         <Input
+                                                            type="tel"
+                                                            inputMode="tel"
+                                                            autoComplete="tel-national"
                                                             placeholder="6 12 00 00 00"
                                                             ref={whatsappNumberRef}
                                                             className="border-slate-300 h-11 flex-1"
@@ -561,7 +567,7 @@ Nos équipes interviennent en urgence pour :
                                             segment="entreprise"
                                             service="nettoyage post-sinistre"
                                             onApplyPromo={setPromoCode}
-                                            getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
+                                            getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
                                         />
 
                                         <div className="flex justify-center pt-8">

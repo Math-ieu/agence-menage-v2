@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { createWhatsAppLink, formatCandidateMessage, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -100,10 +101,10 @@ export default function EspaceEmployeClient() {
 
         const processedData = {
             ...formData,
-            phoneNumber: `${formData.phonePrefix} ${formData.phoneNumber}`,
+            phoneNumber: formatPhoneWithPrefix(formData.phonePrefix, formData.phoneNumber),
             whatsappNumber: formData.useWhatsappForPhone
-                ? `${formData.phonePrefix} ${formData.phoneNumber}`
-                : `${formData.whatsappPrefix} ${formData.whatsappNumber}`
+                ? formatPhoneWithPrefix(formData.phonePrefix, formData.phoneNumber)
+                : formatPhoneWithPrefix(formData.whatsappPrefix, formData.whatsappNumber)
         };
 
         setIsSubmitting(true);
@@ -208,18 +209,20 @@ export default function EspaceEmployeClient() {
                                         <Label htmlFor="phone">Numéro de téléphone*</Label>
                                         <div className="space-y-3">
                                             <div className="flex gap-2">
-                                                <Input
+                                                <PhonePrefixSelect
                                                     value={formData.phonePrefix}
-                                                    onChange={e => setFormData(prev => ({
+                                                    onValueChange={(dialCode) => setFormData(prev => ({
                                                         ...prev,
-                                                        phonePrefix: e.target.value,
-                                                        whatsappPrefix: prev.useWhatsappForPhone ? e.target.value : prev.whatsappPrefix
+                                                        phonePrefix: dialCode,
+                                                        whatsappPrefix: prev.useWhatsappForPhone ? dialCode : prev.whatsappPrefix
                                                     }))}
-                                                    className="w-20 border-slate-300 h-11 text-center font-bold text-slate-600"
-                                                    placeholder="+212"
+                                                    className="h-11 border-slate-300 text-slate-600"
                                                 />
                                                 <Input
                                                     id="phone"
+                                                    type="tel"
+                                                    inputMode="tel"
+                                                    autoComplete="tel-national"
                                                     required
                                                     placeholder="6XXXXXXXX"
                                                     value={formData.phoneNumber}
@@ -260,15 +263,18 @@ export default function EspaceEmployeClient() {
                                     <div className="space-y-2">
                                         <Label htmlFor="whatsapp">Numéro whatsapp</Label>
                                         <div className="flex gap-2">
-                                            <Input
+                                            <PhonePrefixSelect
                                                 value={formData.whatsappPrefix}
-                                                onChange={e => setFormData({ ...formData, whatsappPrefix: e.target.value })}
-                                                className="w-20 border-slate-300 h-11 text-center font-bold text-slate-600"
-                                                placeholder="+212"
+                                                onValueChange={(dialCode) => setFormData(prev => ({ ...prev, whatsappPrefix: dialCode }))}
+                                                className="h-11 border-slate-300 text-slate-600"
                                                 disabled={formData.useWhatsappForPhone}
+                                                ariaLabel="Indicatif WhatsApp du pays"
                                             />
                                             <Input
                                                 id="whatsapp"
+                                                type="tel"
+                                                inputMode="tel"
+                                                autoComplete="tel-national"
                                                 placeholder="6XXXXXXXX"
                                                 value={formData.whatsappNumber}
                                                 onChange={e => setFormData({ ...formData, whatsappNumber: e.target.value })}

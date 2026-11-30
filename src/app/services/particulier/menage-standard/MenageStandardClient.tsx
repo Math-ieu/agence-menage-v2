@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import PromoCodeInput from "@/components/PromoCodeInput";
+import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import serviceRegulier from "@/assets/service-menage-standard.webp";
 import cleaningProduct from "@/assets/cleaning-product.webp";
 import { createWhatsAppLink, formatBookingMessage, DESTINATION_PHONE_NUMBER, getConfirmationMessage } from "@/lib/whatsapp";
@@ -99,9 +100,9 @@ export default function MenageStandardClient() {
     // via refs pour éviter de re-rendre tout le formulaire à chaque frappe (INP).
     const firstNameRef = useRef<HTMLInputElement>(null);
     const lastNameRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<HTMLInputElement>(null);
+    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
     const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<HTMLInputElement>(null);
+    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
     const whatsappNumberRef = useRef<HTMLInputElement>(null);
     const neighborhoodRef = useRef<HTMLInputElement>(null);
     const changeRepereNotesRef = useRef<HTMLTextAreaElement>(null);
@@ -282,10 +283,10 @@ export default function MenageStandardClient() {
                 tarif_mensuel_standard: isSub ? (prorataInfo?.regularAmount || regularTotalPrice) : null,
                 nb_passages_mois_1: isSub ? (prorataInfo?.passagesRestants || 0) : 1,
                 nb_passages_theoriques: isSub ? (prorataInfo?.passagesTheoriques || 0) : 1,
-                phoneNumber: `${phonePrefix} ${phoneNumber}`,
+                phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
                 whatsappNumber: formData.useWhatsappForPhone
-                    ? `${phonePrefix} ${phoneNumber}`
-                    : `${whatsappPrefix} ${whatsappNumber}`,
+                    ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
+                    : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
                 promoCodeId: promoCode ? promoCode.id : undefined,
                 promoCodeInput: promoCode ? promoCode.code : undefined,
                 surchargeLabel: surchargeInfo.label,
@@ -1093,13 +1094,15 @@ Il comprend le :
                                                 <Label className="font-bold text-primary text-sm">Numéro de téléphone*</Label>
                                                 <div className="space-y-3">
                                                     <div className="flex gap-2">
-                                                        <Input
+                                                        <PhonePrefixSelect
                                                             ref={phonePrefixRef}
                                                             defaultValue="+212"
-                                                            className="w-24 border-slate-300 font-bold text-primary text-center"
-                                                            placeholder="+212"
+                                                            className="h-11 border-slate-300"
                                                         />
                                                         <Input
+                                                            type="tel"
+                                                            inputMode="tel"
+                                                            autoComplete="tel-national"
                                                             placeholder="6 12 00 00 00"
                                                             ref={phoneNumberRef}
                                                             required
@@ -1127,17 +1130,20 @@ Il comprend le :
                                             <div className="space-y-2">
                                                 <Label className="font-bold text-primary text-sm">Numéro whatsapp</Label>
                                                 <div className="flex gap-2">
-                                                    <Input
+                                                    <PhonePrefixSelect
                                                         ref={whatsappPrefixRef}
                                                         defaultValue="+212"
-                                                        className="w-20 border-slate-300 font-bold text-primary text-center"
-                                                        placeholder="+212"
+                                                        className="h-11 border-slate-300"
                                                         disabled={formData.useWhatsappForPhone}
+                                                        ariaLabel="Indicatif WhatsApp du pays"
                                                     />
                                                     <Input
+                                                        type="tel"
+                                                        inputMode="tel"
+                                                        autoComplete="tel-national"
                                                         placeholder="6 12 00 00 00"
                                                         ref={whatsappNumberRef}
-                                                        className="border-slate-300 h-11"
+                                                        className="border-slate-300 h-11 flex-1"
                                                         disabled={formData.useWhatsappForPhone}
                                                     />
                                                 </div>
@@ -1170,7 +1176,7 @@ Il comprend le :
                                         bookingMode={formData.frequency === "subscription" ? "abonnement" : "ponctuel"}
                                         orderAmount={prePromoOrderAmount}
                                         onApplyPromo={setPromoCode}
-                                        getPhoneNumber={() => `${phonePrefixRef.current?.value.trim() || '+212'} ${phoneNumberRef.current?.value.trim() || ''}`.trim()}
+                                        getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
                                     />
 
                                     <div className="flex justify-center pt-8">

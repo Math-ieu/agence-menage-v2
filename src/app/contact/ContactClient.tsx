@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { sendContactEmail } from "@/app/actions";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 
@@ -25,9 +26,9 @@ export default function ContactClient() {
     // formulaire à chaque frappe (optimisation INP).
     const nameRef = useRef<HTMLInputElement>(null);
     const emailRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<HTMLInputElement>(null);
+    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
     const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<HTMLInputElement>(null);
+    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
     const whatsappNumberRef = useRef<HTMLInputElement>(null);
     const messageRef = useRef<HTMLTextAreaElement>(null);
 
@@ -50,10 +51,10 @@ export default function ContactClient() {
             email: emailRef.current?.value.trim() ?? "",
             useWhatsappForPhone,
             message: messageRef.current?.value.trim() ?? "",
-            phoneNumber: `${phonePrefix} ${phoneNumber}`,
+            phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
             whatsappNumber: useWhatsappForPhone
-                ? `${phonePrefix} ${phoneNumber}`
-                : `${whatsappPrefix} ${whatsappNumber}`
+                ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
+                : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber)
         };
 
         setIsSubmitting(true);
@@ -133,14 +134,16 @@ export default function ContactClient() {
                                             <Label htmlFor="phone" className="font-semibold text-slate-700">Numéro de téléphone*</Label>
                                             <div className="space-y-3">
                                                 <div className="flex gap-2">
-                                                    <Input
+                                                    <PhonePrefixSelect
                                                         ref={phonePrefixRef}
                                                         defaultValue="+212"
-                                                        className="w-20 border-slate-200 h-12 rounded-xl text-center font-bold text-slate-600 focus:ring-primary focus:border-primary transition-all"
-                                                        placeholder="+212"
+                                                        className="h-12 rounded-xl border-slate-200 text-slate-600"
                                                     />
                                                     <Input
                                                         id="phone"
+                                                        type="tel"
+                                                        inputMode="tel"
+                                                        autoComplete="tel-national"
                                                         required
                                                         placeholder="6XXXXXXXX"
                                                         ref={phoneNumberRef}
@@ -166,15 +169,18 @@ export default function ContactClient() {
                                         <div className="space-y-2">
                                             <Label htmlFor="whatsapp" className="font-semibold text-slate-700">Numéro whatsapp</Label>
                                             <div className="flex gap-2">
-                                                <Input
+                                                <PhonePrefixSelect
                                                     ref={whatsappPrefixRef}
                                                     defaultValue="+212"
-                                                    className="w-20 border-slate-200 h-12 rounded-xl text-center font-bold text-slate-600 focus:ring-primary focus:border-primary transition-all"
-                                                    placeholder="+212"
+                                                    className="h-12 rounded-xl border-slate-200 text-slate-600"
                                                     disabled={useWhatsappForPhone}
+                                                    ariaLabel="Indicatif WhatsApp du pays"
                                                 />
                                                 <Input
                                                     id="whatsapp"
+                                                    type="tel"
+                                                    inputMode="tel"
+                                                    autoComplete="tel-national"
                                                     placeholder="6XXXXXXXX"
                                                     ref={whatsappNumberRef}
                                                     className="border-slate-200 h-12 rounded-xl focus:ring-primary focus:border-primary transition-all flex-1"

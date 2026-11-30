@@ -16,6 +16,7 @@ import serviceAirbnb from "@/assets/service-menage-airbnb.webp";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
 import { sendBookingEmail } from "@/lib/email";
 import { Checkbox } from "@/components/ui/checkbox";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import {
     Dialog,
     DialogContent,
@@ -81,7 +82,7 @@ export default function MenageAirbnbClient() {
 
             const servicesText = selectedServices.join(", ") || "Aucun";
 
-            const fullPhone = `${formIndicatif.trim()} ${formTel.trim()}`.trim();
+            const fullPhone = formatPhoneWithPrefix(formIndicatif, formTel);
 
             const bookingData = {
                 firstName: "",
@@ -528,15 +529,17 @@ Il comprend le :
                                         <div className="space-y-2">
                                             <Label htmlFor="form-tel" className="font-bold text-slate-700 text-sm">Téléphone / WhatsApp*</Label>
                                             <div className="flex gap-2">
-                                                <Input 
+                                                <PhonePrefixSelect
                                                     id="form-indicatif"
                                                     value={formIndicatif}
-                                                    onChange={(e) => setFormIndicatif(e.target.value)}
-                                                    placeholder="+212"
-                                                    className="w-24 h-11 rounded-xl border-slate-200 font-bold text-primary text-center shrink-0"
+                                                    onValueChange={setFormIndicatif}
+                                                    className="h-11 rounded-xl border-slate-200"
                                                 />
                                                 <Input 
                                                     id="form-tel"
+                                                    type="tel"
+                                                    inputMode="tel"
+                                                    autoComplete="tel-national"
                                                     placeholder="6 12 00 00 00"
                                                     required
                                                     value={formTel}
