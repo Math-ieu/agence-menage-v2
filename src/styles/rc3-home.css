@@ -349,4 +349,37 @@
 
 }
 
+.rc3-home .marrakechNotice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  border: 1px solid #b8e4d3;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #f3faf6;
+  color: #286256;
+  font-size: 13px;
+}
+
+.rc3-home .marrakechNotice strong {
+  flex-shrink: 0;
+  color: #005d4e;
+  font-weight: 800;
+}
+
+.rc3-home .marrakechNotice span {
+  line-height: 1.55;
+}
+
+@media (max-width: 680px) {
+  .rc3-home .marrakechNotice {
+    display: block;
+  }
+  .rc3-home .marrakechNotice strong {
+    display: block;
+    margin-bottom: 5px;
+  }
+}
+
 .rc3-home .mobileCta, .rc3-home .waFloat { display: none !important; }

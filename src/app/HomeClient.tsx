@@ -1054,7 +1054,8 @@ function HomeClientInner() {
               <strong>📍 Marrakech — services disponibles</strong>
               <span>
                 Ménage standard, grand ménage, ménage de bureaux et ménage Airbnb (sans linge). Fin
-                de chantier et post-sinistre sur étude. Notre équipe confirme votre créneau.
+                de chantier et post-sinistre sur étude. Ouverture prochaine de notre agence à
+                Marrakech — notre équipe confirme votre créneau.
               </span>
             </div>
           </div>
