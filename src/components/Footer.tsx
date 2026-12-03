@@ -1,12 +1,13 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Facebook, Instagram, Mail, Phone, MapPin, ArrowRight } from "lucide-react";
-import { Button } from "./ui/button";
+import { Facebook, Instagram, Mail, Phone, MapPin } from "lucide-react";
 import SafeEmailLink from "./SafeEmailLink";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { openCookieSettings } from "@/lib/consent";
+import { DEFAULT_SITE_CONFIG } from "@/lib/site-config";
 import logoPlaceholder from "@/assets/LOGO-AGENCE-MENAGE.webp";
 
 function isSafeHttpsUrl(value?: string | null): string | null {
@@ -23,45 +24,51 @@ function isSafeHttpsUrl(value?: string | null): string | null {
 }
 
 const particulierLinks = [
+  { href: "/#services", label: "Tous nos services particuliers" },
   { href: "/services/particulier/menage-standard", label: "Ménage standard" },
+  { href: "/services/particulier/menage-standard?mode=abonnement", label: "Abonnement ménage" },
   { href: "/services/particulier/grand-menage", label: "Grand ménage" },
-  { href: "/services/particulier/menage-fin-chantier", label: "Nettoyage Fin de chantier" },
-  { href: "/services/particulier/garde-malade", label: "Auxiliaire de vie / garde malade" },
-  { href: "/services/particulier/menage-post-sinistre", label: "Ménage Post-sinistre" },
-];
-
-const airbnbLinks = [
+  { href: "/services/particulier/menage-fin-chantier", label: "Fin de chantier" },
   { href: "/services/menage-airbnb", label: "Ménage Airbnb" },
+  { href: "/services/particulier/menage-post-sinistre", label: "Post-sinistre" },
 ];
 
 const entrepriseLinks = [
-  { href: "/services/entreprise/menage-bureaux", label: "Ménages bureaux" },
-  { href: "/services/entreprise/placement", label: "Placement & gestion" },
-  { href: "/services/entreprise/menage-fin-chantier", label: "Nettoyage Fin de chantier" },
-  { href: "/services/entreprise/menage-post-sinistre", label: "Ménage Post-sinistre" },
+  { href: "/entreprise", label: "Toutes nos solutions entreprises" },
+  { href: "/services/entreprise/gestion-rh", label: "Gestion RH" },
+  { href: "/services/entreprise/gestion-360", label: "Gestion intégrale 360°" },
+  { href: "/services/entreprise/menage-bureaux", label: "Ménage de bureaux" },
+  { href: "/services/entreprise/menage-fin-chantier", label: "Fin de chantier" },
+  { href: "/services/entreprise/menage-post-sinistre", label: "Post-sinistre" },
+  { href: "/services/menage-airbnb", label: "Airbnb et conciergeries" },
 ];
 
-const bottomLinks = [
+const agenceLinks = [
   { href: "/a-propos", label: "À propos" },
-  { href: "/blog", label: "Notre Blog" },
-  { href: "/espace-employe", label: "Espace employé" },
+  { href: "/#references", label: "Nos références" },
+  { href: "/#equipe", label: "Notre équipe" },
+  { href: "/blog", label: "Blog et conseils" },
+  { href: "/espace-employe", label: "Nous rejoindre" },
   { href: "/contact", label: "Contact" },
+];
+
+const contactProfileLinks = [
+  { href: "/contact?profil=private", label: "Service particuliers" },
+  { href: "/contact?profil=business", label: "Service entreprises" },
+  { href: "/contact?profil=existing", label: "Service client" },
+];
+
+const legalLinks = [
   { href: "/mentions-legales", label: "Mentions légales" },
-  { href: "/politique-de-confidentialite", label: "Politique de confidentialité" },
-];
-
-const usefulLinks = [
-  { href: "/", label: "Accueil" },
-  { href: "/services/menage-airbnb", label: "Services AirBnB" },
-  { href: "/a-propos", label: "À propos" },
-  { href: "/blog", label: "Notre Blog" },
-  { href: "/espace-employe", label: "Espace employé" },
-  { href: "/contact", label: "Contact" },
+  { href: "/conditions-generales", label: "Conditions générales" },
+  { href: "/confidentialite", label: "Confidentialité et cookies" },
 ];
 
 const ColumnTitle = ({ children }: { children: React.ReactNode }) => (
   <>
-    <h3 className="font-black text-base lg:text-lg uppercase tracking-wide">{children}</h3>
+    <h3 className="font-black text-sm lg:text-base uppercase tracking-wide text-white m-0">
+      {children}
+    </h3>
     <div className="w-10 h-0.5 bg-secondary mt-2 mb-5" />
   </>
 );
@@ -69,105 +76,93 @@ const ColumnTitle = ({ children }: { children: React.ReactNode }) => (
 const Footer = () => {
   const { config } = useSiteConfig();
 
+  const facebookHref = isSafeHttpsUrl(config.facebook_url || DEFAULT_SITE_CONFIG.facebook_url);
+  const instagramHref = isSafeHttpsUrl(config.instagram_url || DEFAULT_SITE_CONFIG.instagram_url);
+  const tiktokHref = isSafeHttpsUrl(config.tiktok_url);
+
+  const phoneMobile1 = config.phone_mobile_1 || DEFAULT_SITE_CONFIG.phone_mobile_1;
+  const phoneMobile1Intl = config.phone_mobile_1_intl || DEFAULT_SITE_CONFIG.phone_mobile_1_intl;
+  const phoneMobile2 = config.phone_mobile_2 || DEFAULT_SITE_CONFIG.phone_mobile_2;
+  const phoneMobile2Intl = config.phone_mobile_2_intl || DEFAULT_SITE_CONFIG.phone_mobile_2_intl;
+  const phoneFixe = config.phone_fixe || DEFAULT_SITE_CONFIG.phone_fixe;
+  const phoneFixeIntl = config.phone_fixe_intl || DEFAULT_SITE_CONFIG.phone_fixe_intl;
+  const emailContact = config.email_contact || DEFAULT_SITE_CONFIG.email_contact;
+  const casaLabel = config.bureau_casa_label || "Bureau Casablanca";
+  const casaAddress =
+    config.bureau_casa_address || "36 boulevard d'Anfa, résidence Anafe A, 7e étage";
+  const rabatLabel = config.bureau_rabat_label || "Bureau Rabat";
+  const rabatAddress =
+    config.bureau_rabat_address || "Avenue Hassan II, centre commercial Reda, porte G, appt. 49";
+
   return (
-    <footer className="bg-primary text-primary-foreground">
-      {/* CTA Band */}
-      <div className="border-b border-primary-foreground/15 bg-black/10">
-        <div className="mx-auto max-w-[1850px] w-full px-4 md:px-8 xl:px-10 py-8 md:py-10">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black leading-tight">
-                Besoin d’un nettoyage premium ?
-              </h2>
-              <p className="text-primary-foreground/80 font-medium mt-1">
-                Devis gratuit et personnalisé en moins de 2 minutes.
-              </p>
-            </div>
-            <Link href="/contact" className="w-full sm:w-auto shrink-0">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto bg-secondary text-secondary-foreground hover:bg-secondary/90 rounded-full font-bold px-8 py-3.5 h-auto shadow-lg transition-transform hover:scale-105"
-              >
-                Réserver maintenant
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
+    <footer className="am-site-footer bg-[#103e35] text-[#d3e6dd] font-sans pb-20 md:pb-0">
+      {/* Main container (structure RC3 : bloc marque + grille 4 colonnes) */}
+      <div className="mx-auto max-w-[1200px] w-full px-5 md:px-8 pt-12 pb-10">
+        {/* Top brand bar (logo blanc design ancien + réseaux sociaux Facebook / Instagram) */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-9 border-b border-[#467368]/60">
+          <div className="flex flex-col items-start">
+            <Link href="/" aria-label="Agence Ménage — Accueil" className="inline-block mb-3">
+              <Image
+                src={logoPlaceholder}
+                alt="Agence Ménage"
+                className="h-12 md:h-14 w-auto brightness-0 invert"
+              />
             </Link>
+            <p className="text-white/95 font-bold text-sm md:text-base leading-relaxed max-w-lg m-0">
+              Votre partenaire pour le ménage à domicile et le nettoyage professionnel au Maroc.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {facebookHref && (
+              <a
+                href={facebookHref}
+                aria-label="Visiter notre page Facebook"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white/10 text-white p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors inline-flex items-center justify-center"
+              >
+                <Facebook className="w-5 h-5" />
+              </a>
+            )}
+            {instagramHref && (
+              <a
+                href={instagramHref}
+                aria-label="Visiter notre page Instagram"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white/10 text-white p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors inline-flex items-center justify-center"
+              >
+                <Instagram className="w-5 h-5" />
+              </a>
+            )}
+            {tiktokHref && (
+              <a
+                href={tiktokHref}
+                aria-label="Visiter notre page TikTok"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-white/10 text-white p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors inline-flex items-center justify-center"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+                </svg>
+              </a>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* Main */}
-      <div className="mx-auto max-w-[1850px] w-full px-4 md:px-8 xl:px-10 py-14">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 lg:gap-8">
-          {/* Brand */}
-          <div className="flex flex-col items-start">
-            <Image
-              src={logoPlaceholder}
-              alt="Agence Ménage"
-              className="h-14 w-auto mb-5 brightness-0 invert"
-            />
-            <p className="text-primary-foreground font-bold text-lg leading-relaxed max-w-xs mb-6">
-              Premium, tout simplement.
-            </p>
-            <div className="flex items-center gap-3">
-              {(() => {
-                const facebookHref = isSafeHttpsUrl(config.facebook_url);
-                const instagramHref = isSafeHttpsUrl(config.instagram_url);
-                const tiktokHref = isSafeHttpsUrl(config.tiktok_url);
-                return (
-                  <>
-                    {facebookHref && (
-                      <a
-                        href={facebookHref}
-                        aria-label="Visiter notre page Facebook"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
-                      >
-                        <Facebook className="w-5 h-5" />
-                      </a>
-                    )}
-                    {instagramHref && (
-                      <a
-                        href={instagramHref}
-                        aria-label="Visiter notre page Instagram"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
-                      >
-                        <Instagram className="w-5 h-5" />
-                      </a>
-                    )}
-                    {tiktokHref && (
-                      <a
-                        href={tiktokHref}
-                        aria-label="Visiter notre page TikTok"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-primary-foreground/10 p-2.5 rounded-full hover:bg-secondary hover:text-secondary-foreground transition-colors"
-                      >
-                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-                        </svg>
-                      </a>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          </div>
-
-          {/* Particuliers */}
+        {/* 4 Columns RC3 structure with old footer ColumnTitle & icon design */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-9 pt-10">
+          {/* 1. Particuliers */}
           <div>
-            <Link href="/#services-particuliers" className="group inline-block">
-              <ColumnTitle>Services particuliers</ColumnTitle>
-            </Link>
-            <ul className="space-y-3">
+            <ColumnTitle>Particuliers</ColumnTitle>
+            <ul className="space-y-2.5 list-none p-0 m-0">
               {particulierLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-primary-foreground/85 hover:text-white transition-colors font-medium text-sm lg:text-base"
+                    className="text-[#d3e6dd]/90 hover:text-white transition-colors font-medium text-sm"
                   >
                     {link.label}
                   </Link>
@@ -176,36 +171,15 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* AirBnB */}
+          {/* 2. Entreprises */}
           <div>
-            <Link href="/services/menage-airbnb" className="group inline-block">
-              <ColumnTitle>Services AirBnB</ColumnTitle>
-            </Link>
-            <ul className="space-y-3">
-              {airbnbLinks.map((link) => (
-                <li key={link.href}>
-                  <Link
-                    href={link.href}
-                    className="text-primary-foreground/85 hover:text-white transition-colors font-medium text-sm lg:text-base"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Entreprises */}
-          <div>
-            <Link href="/#services-entreprises" className="group inline-block">
-              <ColumnTitle>Services entreprises</ColumnTitle>
-            </Link>
-            <ul className="space-y-3">
+            <ColumnTitle>Entreprises</ColumnTitle>
+            <ul className="space-y-2.5 list-none p-0 m-0">
               {entrepriseLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-primary-foreground/85 hover:text-white transition-colors font-medium text-sm lg:text-base"
+                    className="text-[#d3e6dd]/90 hover:text-white transition-colors font-medium text-sm"
                   >
                     {link.label}
                   </Link>
@@ -214,15 +188,15 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Liens utiles */}
+          {/* 3. Agence Ménage */}
           <div>
-            <ColumnTitle>Liens utiles</ColumnTitle>
-            <ul className="space-y-3">
-              {usefulLinks.map((link) => (
+            <ColumnTitle>Agence Ménage</ColumnTitle>
+            <ul className="space-y-2.5 list-none p-0 m-0">
+              {agenceLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-primary-foreground/85 hover:text-white transition-colors font-medium text-sm lg:text-base"
+                    className="text-[#d3e6dd]/90 hover:text-white transition-colors font-medium text-sm"
                   >
                     {link.label}
                   </Link>
@@ -231,89 +205,100 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Contact */}
+          {/* 4. Contact */}
           <div>
-            <ColumnTitle>Contactez-nous</ColumnTitle>
-            <ul className="space-y-4">
-              {(config.phone_mobile_1 || config.phone_mobile_2 || config.phone_fixe) && (
-                <li className="flex items-start gap-3 font-bold text-sm lg:text-base">
-                  <Phone className="w-5 h-5 mt-0.5 shrink-0 text-secondary" />
-                  <div className="flex flex-col">
-                    {config.phone_mobile_1 && (
-                      <a href={`tel:${config.phone_mobile_1_intl || config.phone_mobile_1}`} className="hover:text-white transition-colors">
-                        {config.phone_mobile_1}
-                      </a>
-                    )}
-                    {config.phone_mobile_2 && (
-                      <a href={`tel:${config.phone_mobile_2_intl || config.phone_mobile_2}`} className="hover:text-white transition-colors">
-                        {config.phone_mobile_2}
-                      </a>
-                    )}
-                    {config.phone_fixe && (
-                      <a href={`tel:${config.phone_fixe_intl || config.phone_fixe}`} className="hover:text-white transition-colors opacity-90">
-                        {config.phone_fixe} (Fixe)
-                      </a>
-                    )}
-                  </div>
-                </li>
-              )}
-              {config.email_contact && (
-                <li className="flex items-center gap-3 font-bold text-sm lg:text-base">
-                  <Mail className="w-5 h-5 shrink-0 text-secondary" />
-                  <SafeEmailLink
-                    email={config.email_contact}
-                    className="hover:text-white transition-colors break-all"
+            <ColumnTitle>Contact</ColumnTitle>
+            <ul className="space-y-2 list-none p-0 m-0 mb-5">
+              {contactProfileLinks.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="text-[#d3e6dd]/90 hover:text-white transition-colors font-medium text-sm"
                   >
-                    {config.email_contact}
-                  </SafeEmailLink>
+                    {link.label}
+                  </Link>
                 </li>
-              )}
+              ))}
             </ul>
 
-            <div className="mt-6 space-y-4">
-              {config.bureau_casa_address && (
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 mt-0.5 shrink-0 text-secondary" />
-                  <p className="text-sm lg:text-base leading-snug">
-                    <span className="font-black block">{config.bureau_casa_label || "Bureau Casablanca"}</span>
-                    <span className="text-primary-foreground/80 font-medium">{config.bureau_casa_address}</span>
-                  </p>
+            <ul className="space-y-3 list-none p-0 m-0 text-sm">
+              <li className="flex items-start gap-2.5 font-semibold text-white">
+                <Phone className="w-4 h-4 mt-1 shrink-0 text-secondary" />
+                <div className="flex flex-col gap-0.5">
+                  <a href={`tel:${phoneMobile1Intl}`} className="hover:text-secondary transition-colors">
+                    {phoneMobile1}
+                  </a>
+                  <a href={`tel:${phoneMobile2Intl}`} className="hover:text-secondary transition-colors text-[#d3e6dd]/90">
+                    {phoneMobile2} (WhatsApp)
+                  </a>
+                  <a href={`tel:${phoneFixeIntl}`} className="hover:text-secondary transition-colors text-[#d3e6dd]/80 text-xs">
+                    {phoneFixe} (Fixe)
+                  </a>
                 </div>
-              )}
-              {config.bureau_rabat_address && (
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 mt-0.5 shrink-0 text-secondary" />
-                  <p className="text-sm lg:text-base leading-snug">
-                    <span className="font-black block">{config.bureau_rabat_label || "Bureau Rabat"}</span>
-                    <span className="text-primary-foreground/80 font-medium">{config.bureau_rabat_address}</span>
-                  </p>
+              </li>
+
+              <li className="flex items-center gap-2.5 font-semibold text-white">
+                <Mail className="w-4 h-4 shrink-0 text-secondary" />
+                <SafeEmailLink
+                  email={emailContact}
+                  className="hover:text-secondary transition-colors break-all"
+                >
+                  {emailContact}
+                </SafeEmailLink>
+              </li>
+
+              <li className="flex items-start gap-2.5 text-xs leading-snug pt-1">
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
+                <div>
+                  <span className="font-bold text-white block">{casaLabel}</span>
+                  <span className="text-[#d3e6dd]/80">{casaAddress}</span>
                 </div>
-              )}
-            </div>
+              </li>
+
+              <li className="flex items-start gap-2.5 text-xs leading-snug">
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
+                <div>
+                  <span className="font-bold text-white block">{rabatLabel}</span>
+                  <span className="text-[#d3e6dd]/80">{rabatAddress}</span>
+                </div>
+              </li>
+            </ul>
           </div>
         </div>
       </div>
 
-      {/* Bottom bar */}
-      <div className="border-t border-primary-foreground/15">
-        <div className="mx-auto max-w-[1850px] w-full px-4 md:px-8 xl:px-10 py-6">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-primary-foreground/70 font-medium text-sm text-center md:text-left">
-              © 2026 Agence Ménage — Casablanca &amp; Rabat, Maroc | Tous droits réservés
+      {/* Bottom zones & legal bar (structure RC3 + design propre ancien footer) */}
+      <div className="border-t border-[#467368]/60 bg-black/10">
+        <div className="mx-auto max-w-[1200px] w-full px-5 md:px-8 py-6 space-y-3">
+          <div className="text-xs text-[#d3e6dd]/85 space-y-1">
+            <p className="m-0">
+              <strong className="text-white">Zones desservies :</strong> Casablanca · Rabat · Marrakech, selon le service.
             </p>
-            <nav className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-medium">
-              {bottomLinks.map((link) => (
-                <span key={link.href} className="flex items-center gap-2">
-                  <Link href={link.href} className="text-primary-foreground/70 hover:text-white transition-colors">
+            <p className="m-0">
+              Déploiement national sur étude : Gestion RH, Gestion 360° et fin de chantier entreprises.
+            </p>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pt-2 border-t border-white/10 text-xs">
+            <p className="text-[#d3e6dd]/75 font-medium m-0">
+              © 2026 Agence Ménage — Tous droits réservés.
+            </p>
+            <nav aria-label="Liens légaux" className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
+              {legalLinks.map((link) => (
+                <span key={link.href} className="inline-flex items-center gap-2">
+                  <Link
+                    href={link.href}
+                    className="text-[#d3e6dd]/80 hover:text-white transition-colors"
+                  >
                     {link.label}
                   </Link>
-                  <span className="text-primary-foreground/30">·</span>
+                  <span className="text-white/30" aria-hidden="true">·</span>
                 </span>
               ))}
               <button
                 type="button"
                 onClick={openCookieSettings}
-                className="text-primary-foreground/70 hover:text-white transition-colors underline-offset-2 hover:underline"
+                className="text-[#d3e6dd]/80 hover:text-white transition-colors underline-offset-2 hover:underline bg-transparent border-0 p-0 cursor-pointer"
               >
                 Gérer mes cookies
               </button>

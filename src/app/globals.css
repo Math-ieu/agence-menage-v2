@@ -127,7 +127,7 @@
 .font-v32 h4,
 .font-v32 h5,
 .font-v32 h6 {
-  font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  font-family: var(--font-sans);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -176,4 +176,26 @@
 
 .animate-blink {
   animation: blink 0.8s infinite;
+}
+
+/* Protection du footer unifié contre les règles scopées des maquettes */
+.rc3-page footer.am-site-footer {
+  background-color: #103e35;
+  color: #d3e6dd;
+  font-family: var(--font-sans);
+}
+.rc3-page footer.am-site-footer h3 {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  margin: 0;
+  color: #ffffff;
+}
+.rc3-page footer.am-site-footer p {
+  margin: 0;
+}
+.rc3-page footer.am-site-footer ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }

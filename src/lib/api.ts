@@ -1,8 +1,12 @@
+import { getAttributionPayload, MarketingAttributionPayload } from "./attribution";
+import { trackCommercialLead } from "./analytics";
+
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
 export interface DemandePayload {
   service: string;
   segment: 'particulier' | 'entreprise';
+  audience?: 'particulier' | 'entreprise';
   client_nom: string;
   client_phone: string;
   client_email?: string | null;
@@ -19,8 +23,11 @@ export interface DemandePayload {
   statut?: string;
   source?: string;
   is_devis?: boolean;
-  prix?: string | null;
+  prix?: string | number | null;
   frequency?: 'oneshot' | 'abonnement';
+  idempotency_key?: string;
+  attachment_ids?: string[];
+  marketing_attribution?: MarketingAttributionPayload;
   formulaire_data?: any;
 }
 
@@ -62,21 +69,107 @@ export interface BlogPost {
   related_services?: RelatedService[];
 }
 
+function extractFriendlyApiError(rawText: string, status: number): string {
+  try {
+    const parsed = JSON.parse(rawText);
+    if (typeof parsed === 'string' && parsed.trim()) return parsed.trim();
+    if (parsed && typeof parsed === 'object') {
+      if (typeof parsed.detail === 'string' && parsed.detail.trim()) return parsed.detail.trim();
+      if (typeof parsed.message === 'string' && parsed.message.trim()) return parsed.message.trim();
+      for (const val of Object.values(parsed)) {
+        if (Array.isArray(val) && typeof val[0] === 'string' && val[0].trim()) {
+          return val[0].trim();
+        }
+        if (typeof val === 'string' && val.trim()) {
+          return val.trim();
+        }
+      }
+    }
+  } catch {
+    // non-JSON response
+  }
+  if (status === 429) {
+    return "Vous avez effectué plusieurs tentatives rapprochées. Merci de patienter quelques instants ou de nous contacter par téléphone / WhatsApp.";
+  }
+  return "Votre demande n'a pas pu être enregistrée. Vérifiez vos informations et réessayez, ou contactez-nous directement par téléphone / WhatsApp.";
+}
+
+export async function uploadPublicAttachments(
+  files: File[],
+  formType: 'chantier' | 'post_sinistre' | 'recrutement' | 'contact'
+): Promise<Array<{ id: string; original_name: string; size_bytes: number; mime_type: string }>> {
+  if (!files.length) return [];
+  const formData = new FormData();
+  formData.append('form_type', formType);
+  for (const file of files) {
+    formData.append('files', file);
+  }
+
+  const response = await fetch(`${API_URL}/api/public/attachments/`, {
+    method: 'POST',
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`Upload error HTTP ${response.status}:`, errorText);
+    throw new Error(extractFriendlyApiError(errorText, response.status));
+  }
+
+  const data = await response.json();
+  return Array.isArray(data?.attachments) ? data.attachments : [];
+}
+
 export async function createDemande(payload: DemandePayload) {
   try {
+    const attribution =
+      payload.marketing_attribution ||
+      (typeof window !== 'undefined' ? getAttributionPayload() : undefined);
+
+    const enrichedPayload: DemandePayload = {
+      ...payload,
+      ...(attribution ? { marketing_attribution: attribution } : {}),
+    };
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (enrichedPayload.idempotency_key) {
+      headers['Idempotency-Key'] = enrichedPayload.idempotency_key;
+    }
+
     const response = await fetch(`${API_URL}/api/public/demand/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify(enrichedPayload),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`API Error HTTP ${response.status}:`, errorText);
-      throw new Error(`Erreur API: ${response.status} ${response.statusText}`);
+      throw new Error(extractFriendlyApiError(errorText, response.status));
     }
 
-    return await response.json();
+    const result = await response.json();
+
+    // Déclencher generate_lead uniquement après HTTP 201 commercial réussi (dédupliqué par ID opaque, zéro PII)
+    if (typeof window !== 'undefined' && response.status === 201 && result?.id != null) {
+      const parsedVal =
+        typeof enrichedPayload.prix === 'number'
+          ? enrichedPayload.prix
+          : typeof enrichedPayload.prix === 'string'
+            ? parseFloat(enrichedPayload.prix)
+            : null;
+      trackCommercialLead({
+        transactionId: `demande_${result.id}`,
+        service: enrichedPayload.service,
+        segment: enrichedPayload.audience || enrichedPayload.segment,
+        city: enrichedPayload.client_ville || '',
+        value: parsedVal && Number.isFinite(parsedVal) ? parsedVal : null,
+        isCommercial: true,
+        idempotentReplay: Boolean(result.idempotent_replay),
+      });
+    }
+
+    return result;
   } catch (error) {
     console.error('Fetch error during createDemande:', error);
     throw error;
@@ -84,42 +177,97 @@ export async function createDemande(payload: DemandePayload) {
 }
 
 export interface ContactLeadPayload {
-  segment?: 'entreprise' | 'particulier';
-  channel?: 'b2b_quote_modal' | 'contact_form' | 'other';
+  segment?: 'entreprise' | 'particulier' | 'sav' | 'candidat';
+  channel?: 'b2b_quote_modal' | 'contact_form' | 'sav_form' | 'recruitment_form' | 'airbnb_form' | 'other';
   entity_name: string;
   contact_name?: string;
   phone: string;
   email?: string;
   city?: string;
   service?: string;
+  booking_reference?: string;
   notes?: string;
   source_page?: string;
   landing_url?: string;
+  referrer?: string;
   utm_source?: string;
   utm_medium?: string;
   utm_campaign?: string;
   utm_content?: string;
   utm_term?: string;
   gclid?: string;
+  gbraid?: string;
+  wbraid?: string;
+  fbclid?: string;
+  idempotency_key?: string;
+  attachment_ids?: string[];
+  marketing_attribution?: MarketingAttributionPayload;
 }
 
 export async function createContactLead(
   payload: ContactLeadPayload
-): Promise<{ id: number; statut: string }> {
+): Promise<{ id: number; statut: string; is_commercial_lead?: boolean; idempotent_replay?: boolean }> {
   try {
+    const attribution =
+      payload.marketing_attribution ||
+      (typeof window !== 'undefined' ? getAttributionPayload() : undefined);
+
+    const enrichedPayload: ContactLeadPayload = {
+      ...payload,
+      ...(attribution
+        ? {
+            marketing_attribution: attribution,
+            landing_url: payload.landing_url || attribution.landing_url || undefined,
+            referrer: payload.referrer || attribution.referrer || undefined,
+            utm_source: payload.utm_source || attribution.utm_source || undefined,
+            utm_medium: payload.utm_medium || attribution.utm_medium || undefined,
+            utm_campaign: payload.utm_campaign || attribution.utm_campaign || undefined,
+            utm_content: payload.utm_content || attribution.utm_content || undefined,
+            utm_term: payload.utm_term || attribution.utm_term || undefined,
+            gclid: payload.gclid || attribution.gclid || undefined,
+            gbraid: payload.gbraid || attribution.gbraid || undefined,
+            wbraid: payload.wbraid || attribution.wbraid || undefined,
+            fbclid: payload.fbclid || attribution.fbclid || undefined,
+          }
+        : {}),
+    };
+
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (enrichedPayload.idempotency_key) {
+      headers['Idempotency-Key'] = enrichedPayload.idempotency_key;
+    }
+
     const response = await fetch(`${API_URL}/api/public/leads/`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify(enrichedPayload),
     });
 
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`API Error HTTP ${response.status}:`, errorText);
-      throw new Error(`Erreur API: ${response.status} ${response.statusText}`);
+      throw new Error(extractFriendlyApiError(errorText, response.status));
     }
 
-    return await response.json();
+    const result = await response.json();
+
+    if (
+      typeof window !== 'undefined' &&
+      response.status === 201 &&
+      result?.id != null &&
+      result?.is_commercial_lead !== false
+    ) {
+      trackCommercialLead({
+        transactionId: `lead_${result.id}`,
+        service: enrichedPayload.service,
+        segment: enrichedPayload.segment || 'entreprise',
+        city: enrichedPayload.city || '',
+        isCommercial: result.is_commercial_lead !== false,
+        idempotentReplay: Boolean(result.idempotent_replay),
+      });
+    }
+
+    return result;
   } catch (error) {
     console.error('Fetch error during createContactLead:', error);
     throw error;

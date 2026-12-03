@@ -2,7 +2,7 @@ export type MarrakechStatus = "coming_soon" | "active" | "hidden";
 export type AudienceType = "part" | "pro";
 
 export const GOOGLE_REVIEWS_URL =
-  "https://www.google.com/search?q=Agence+M%C3%A9nage+Casablanca+avis";
+  "https://www.google.com/maps?cid=13731325659010635515";
 
 const DEFAULT_PROMO_TARGET = "/services/particulier/menage-standard";
 const DEMO_PROMO_CODES = new Set(["DEMO-BF26", "DEMO-NY27"]);
@@ -25,7 +25,8 @@ export function isNonProdHost(hostname: string): boolean {
 }
 
 export function isBlockedDemoPromoCode(code: string): boolean {
-  return DEMO_PROMO_CODES.has((code || "").trim().toUpperCase());
+  const normalized = (code || "").trim().toUpperCase();
+  return DEMO_PROMO_CODES.has(normalized) || normalized.startsWith("DEMO");
 }
 
 export function pushDataLayer(payload: Record<string, unknown>): void {

@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { Suspense } from "react";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -9,10 +10,15 @@ import dynamic from "next/dynamic";
 import { getSiteConfigServer } from "@/lib/site-config";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
 
-const WhatsAppSidebar = dynamic(() => import("@/components/WhatsAppSidebar"));
+const GlobalMobileDock = dynamic(() => import("@/components/GlobalMobileDock"));
 const ScrollToTop = dynamic(() => import("@/components/ScrollToTop"));
 import TrackingScripts from "@/components/TrackingScripts";
 import CookieConsentBanner from "@/components/CookieConsentBanner";
+import AttributionTracker from "@/components/AttributionTracker";
+
+const isProductionIndexable =
+    process.env.VERCEL_ENV === "production" ||
+    process.env.NEXT_PUBLIC_SITE_ENV === "production";
 
 export const metadata: Metadata = {
     authors: [{ name: "Agence Ménage" }],
@@ -43,10 +49,15 @@ export const metadata: Metadata = {
             "x-default": "/",
         },
     },
-    robots: {
-        index: true,
-        follow: true,
-    },
+    robots: isProductionIndexable
+        ? {
+              index: true,
+              follow: true,
+          }
+        : {
+              index: false,
+              follow: false,
+          },
     verification: {
         google: "XlhIPJ8VqqCVLwwxTxrfm5aLsAt0N4PPgFu7U1apY_0",
     },
@@ -74,15 +85,18 @@ export default async function RootLayout({
                 <meta name="google-site-verification" content="aIvUpt-vH6Kct-44tIJYPYciubL4YDEMnoc24z0MrJA" />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Work+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+                <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
             </head>
             <body className="antialiased min-h-screen flex flex-col overflow-x-clip" suppressHydrationWarning>
                 <QueryProvider>
                     <SiteConfigProvider initialConfig={siteConfig}>
                         <TrackingScripts />
+                        <Suspense fallback={null}>
+                            <AttributionTracker />
+                        </Suspense>
                         <TooltipProvider>
                             <ScrollToTop />
-                            <WhatsAppSidebar />
+                            <GlobalMobileDock />
                             <div className="flex-1 w-full relative">
                                 {children}
                             </div>

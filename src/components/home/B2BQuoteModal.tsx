@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { getAttributionPayload } from "@/lib/attribution";
+import { trackCommercialLead } from "@/lib/analytics";
 import { sendB2BQuoteEmail, type B2BAttribution } from "@/app/actions";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -120,21 +122,21 @@ export default function B2BQuoteModal({
     setErrorMsg("");
 
     try {
-      const searchParams = new URLSearchParams(window.location.search);
+      const attr = getAttributionPayload();
       const attribution: B2BAttribution = {
-        landing_url: `${window.location.pathname}${window.location.search}`,
+        landing_url: attr.landing_url || `${window.location.pathname}${window.location.search}`,
+        referrer: attr.referrer || undefined,
+        utm_source: attr.utm_source || undefined,
+        utm_medium: attr.utm_medium || undefined,
+        utm_campaign: attr.utm_campaign || undefined,
+        utm_content: attr.utm_content || undefined,
+        utm_term: attr.utm_term || undefined,
+        gclid: attr.gclid || undefined,
+        gbraid: attr.gbraid || undefined,
+        wbraid: attr.wbraid || undefined,
+        fbclid: attr.fbclid || undefined,
+        marketing_attribution: attr as unknown as Record<string, unknown>,
       };
-      for (const key of [
-        "utm_source",
-        "utm_medium",
-        "utm_campaign",
-        "utm_content",
-        "utm_term",
-        "gclid",
-      ] as const) {
-        const val = searchParams.get(key)?.trim();
-        if (val) attribution[key] = val;
-      }
 
       const result = await sendB2BQuoteEmail({
         entityName: cleanEntity,
@@ -147,13 +149,12 @@ export default function B2BQuoteModal({
 
       if (result && result.success === true && result.leadId != null) {
         setSubmitted(true);
-        pushDataLayer({
-          event: "generate_lead",
-          lead_id: String(result.leadId),
+        trackCommercialLead({
+          transactionId: `lead_${result.leadId}`,
           segment: "entreprise",
           service,
           city: cleanCity,
-          channel: "b2b_quote_modal",
+          isCommercial: true,
         });
       } else {
         setErrorMsg(

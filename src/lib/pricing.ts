@@ -163,7 +163,7 @@ export const calculateSurchargeMultiplier = (
 /**
  * Returns the subscription discount rate for any service based on frequency, service and duration.
  *
- * Universal Grid:
+ * Universal Grid (V6 RC3):
  * - 1 fois par semaine : 10%
  * - 2 fois par semaine : 15%
  * - 3 fois par semaine : 15%
@@ -174,15 +174,13 @@ export const calculateSurchargeMultiplier = (
  * - 1 fois par mois : 10%
  * - 2 fois par mois : 10%
  *
- * Special rule for Ménage Bureaux:
- * - Only the 10% discount is subject to the restriction (< 4h => 0%).
- * - The 10% discount is applied starting from 4 hours of cleaning.
- * - Higher discounts (15%, 20%, 25%) are applied normally.
+ * V6 RC3 : la remise de fréquence s'applique à toutes les durées Bureaux (2 h à 8 h en abonnement),
+ * uniquement sur la main-d'œuvre tarifée (jamais sur produits ni transport).
  */
 export const getSubscriptionDiscountRate = (
     subFrequency: string,
-    service?: string,
-    duration?: number
+    _service?: string,
+    _duration?: number
 ): number => {
     if (!subFrequency) return 0;
 
@@ -205,16 +203,6 @@ export const getSubscriptionDiscountRate = (
     } else if (val.includes('1fois') || val.includes('1/sem') || val.includes('hebdo')) {
         // 1 fois par semaine => 10%
         rate = 0.10;
-    }
-
-    // Règle spécifique Ménage bureau : seule la réduction de 10% nécessite au moins 4h de ménage (non appliquée si < 4h)
-    const isBureau = service && (
-        service.toLowerCase().includes('bureau') ||
-        service.toLowerCase().includes('bureaux')
-    );
-
-    if (isBureau && rate === 0.10 && duration !== undefined && duration < 4) {
-        return 0;
     }
 
     return rate;

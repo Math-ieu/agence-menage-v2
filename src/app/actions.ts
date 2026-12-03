@@ -219,11 +219,17 @@ const ALLOWED_B2B_ATTRIBUTION_KEYS = [
   "utm_content",
   "utm_term",
   "gclid",
+  "gbraid",
+  "wbraid",
+  "fbclid",
   "landing_url",
+  "referrer",
 ] as const;
 
 type B2BAttributionKey = (typeof ALLOWED_B2B_ATTRIBUTION_KEYS)[number];
-export type B2BAttribution = Partial<Record<B2BAttributionKey, string>>;
+export type B2BAttribution = Partial<Record<B2BAttributionKey, string>> & {
+  marketing_attribution?: Record<string, unknown>;
+};
 
 /** Records a B2B contact lead in the back-office API (`ContactLead`) and sends an internal Resend notification email (without creating a Demande or sending B2C WhatsApp). */
 export async function sendB2BQuoteEmail(formData: {
@@ -290,6 +296,12 @@ export async function sendB2BQuoteEmail(formData: {
         }
       }
     }
+    if (
+      formData.attribution.marketing_attribution &&
+      typeof formData.attribution.marketing_attribution === "object"
+    ) {
+      cleanAttribution.marketing_attribution = formData.attribution.marketing_attribution;
+    }
   }
 
   const subjectEntity = cleanEntity.replace(/[\r\n]+/g, " ");
@@ -308,7 +320,7 @@ export async function sendB2BQuoteEmail(formData: {
       service: serviceLabel,
       notes: cleanNotes,
       source_page: "home_v32_b2b_modal",
-      ...cleanAttribution,
+      ...(cleanAttribution as Record<string, unknown>),
     });
     leadId = typeof created?.id === "number" ? created.id : null;
   } catch (apiErr) {
