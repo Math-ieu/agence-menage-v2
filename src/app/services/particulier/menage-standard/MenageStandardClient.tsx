@@ -555,7 +555,7 @@ function MenageStandardInner() {
     <div className="rc3-page">
       <Rc3Header />
 
-      <main style={{ flex: 1 }}>
+      <main id="main-content" style={{ flex: 1 }}>
         {/* HERO + BOOKING CONFIGURATOR (2 colonnes fidèles à la maquette) */}
         <section className="rc3-hero">
           <div className="rc3-container rc3-herogrid">

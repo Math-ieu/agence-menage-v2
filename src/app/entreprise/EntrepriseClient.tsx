@@ -206,7 +206,7 @@ export default function EntrepriseClient() {
     <div className="rc3-page rc3-b2b">
       <Rc3Header />
 
-      <main>
+      <main id="main-content">
         {/* 1. HERO ENTREPRISES */}
         <section className="entHero">
           <div className="container entHeroGrid">

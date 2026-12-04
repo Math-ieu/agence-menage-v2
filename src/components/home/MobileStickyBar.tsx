@@ -6,13 +6,9 @@ import type { AudienceType } from "@/lib/v32-utils";
 
 interface MobileStickyBarProps {
   audience: AudienceType;
-  onOpenB2BModal: (service?: string) => void;
 }
 
-export default function MobileStickyBar({
-  audience,
-  onOpenB2BModal,
-}: MobileStickyBarProps) {
+export default function MobileStickyBar({ audience }: MobileStickyBarProps) {
   const isPro = audience === "pro";
 
   return (
@@ -20,8 +16,7 @@ export default function MobileStickyBar({
       mode="commercial"
       audience={audience}
       ctaLabel={isPro ? "Devis pro" : "Réserver"}
-      ctaHref="/services/particulier/menage-standard"
-      onCtaClick={isPro ? () => onOpenB2BModal("Entretien de bureaux") : undefined}
+      ctaHref={isPro ? "/entreprise#devis" : "/services/particulier/menage-standard"}
       bookingService={isPro ? "b2b" : "menage-standard"}
     />
   );

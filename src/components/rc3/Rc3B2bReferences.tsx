@@ -39,7 +39,9 @@ export default function Rc3B2bReferences() {
   return (
     <section className="sections white" id="references-b2b">
       <div className="container">
-        <h3>Ils nous font confiance</h3>
+        <h2 style={{ fontSize: "clamp(22px, 2.6vw, 30px)", fontWeight: 800, margin: "0 0 8px" }}>
+          Ils nous font confiance
+        </h2>
         <p>Des entreprises de secteurs différents nous confient leurs besoins de propreté.</p>
         <div className="v51-refs" aria-label="Références professionnelles Agence Ménage">
           {B2B_REFERENCES.map((ref) => (
@@ -50,6 +52,7 @@ export default function Rc3B2bReferences() {
                 width={160}
                 height={64}
                 loading="lazy"
+                decoding="async"
               />
               <strong>{ref.name}</strong>
               <small>{ref.sector}</small>

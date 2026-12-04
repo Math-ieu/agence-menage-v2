@@ -48,11 +48,6 @@ const nextConfig: NextConfig = {
     async redirects() {
         return [
             {
-                source: "/entreprise",
-                destination: "/?audience=pro#services",
-                permanent: true,
-            },
-            {
                 source: "/cdn-cgi/l/:path*",
                 destination: "/contact",
                 permanent: false,

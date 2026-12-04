@@ -24,7 +24,7 @@ function isSafeHttpsUrl(value?: string | null): string | null {
 }
 
 const particulierLinks = [
-  { href: "/#services", label: "Tous nos services particuliers" },
+  { href: "/?univers=part#services", label: "Tous nos services particuliers" },
   { href: "/services/particulier/menage-standard", label: "Ménage standard" },
   { href: "/services/particulier/menage-standard?mode=abonnement", label: "Abonnement ménage" },
   { href: "/services/particulier/grand-menage", label: "Grand ménage" },

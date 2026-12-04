@@ -1,22 +1,86 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
 import { trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
 
 export default function Rc3Header() {
   const { config } = useSiteConfig();
+  const pathname = usePathname();
+  const headerRef = useRef<HTMLElement | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [helpLang, setHelpLang] = useState<"fr" | "ar-MA" | "en">("fr");
+
+  const closeAllMenus = () => {
+    setMobileOpen(false);
+    if (headerRef.current) {
+      headerRef.current.querySelectorAll("details[open]").forEach((el) => {
+        (el as HTMLDetailsElement).open = false;
+      });
+    }
+  };
 
   useEffect(() => {
     const handler = () => setHelpOpen(true);
     window.addEventListener("am-open-help-dialog", handler);
     return () => window.removeEventListener("am-open-help-dialog", handler);
   }, []);
+
+  // Ferme les menus déroulants et le tiroir mobile au clic ailleurs, clic sur un lien, Escape ou changement de route (fidèle à v5-navigation-js)
+  useEffect(() => {
+    const handleDocumentClick = (event: MouseEvent) => {
+      const header = headerRef.current;
+      if (!header) return;
+      const target = event.target as HTMLElement | null;
+      if (!target || !header.contains(target)) {
+        closeAllMenus();
+        return;
+      }
+      if (target.closest("a")) {
+        closeAllMenus();
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        closeAllMenus();
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth > 900) {
+        setMobileOpen(false);
+      }
+    };
+
+    document.addEventListener("click", handleDocumentClick);
+    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleResize);
+    return () => {
+      document.removeEventListener("click", handleDocumentClick);
+      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, []);
+
+  useEffect(() => {
+    closeAllMenus();
+  }, [pathname]);
+
+  const handleDetailsToggle = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+    const current = event.currentTarget;
+    if (current.open && headerRef.current) {
+      headerRef.current.querySelectorAll("details[open]").forEach((el) => {
+        if (el !== current) {
+          (el as HTMLDetailsElement).open = false;
+        }
+      });
+    }
+  };
 
   const primaryPhone = config.phone_mobile_1 || "06 64 22 67 90";
   const primaryPhoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
@@ -38,13 +102,13 @@ export default function Rc3Header() {
 
   return (
     <>
-      <header className="v5-header" data-version="V6-RC3">
+      <header ref={headerRef} className="v5-header" data-version="V6-RC3">
         <div className="v5-inner">
           <Link
             aria-label="Agence Ménage – Accueil"
             className="v5-logo"
             href="/"
-            onClick={() => setMobileOpen(false)}
+            onClick={closeAllMenus}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -56,12 +120,12 @@ export default function Rc3Header() {
           </Link>
 
           <nav aria-label="Navigation principale" className="v5-desktop">
-            <details className="v5-drop">
+            <details className="v5-drop" onToggle={handleDetailsToggle}>
               <summary>
                 Particuliers <span aria-hidden="true">▾</span>
               </summary>
               <div className="v5-panel">
-                <Link href="/#services">Tous nos services particuliers</Link>
+                <Link href="/?univers=part#services">Tous nos services particuliers</Link>
                 <Link href="/services/particulier/menage-standard">Ménage standard</Link>
                 <Link href="/services/particulier/menage-standard?mode=abonnement">
                   Abonnement ménage
@@ -73,7 +137,7 @@ export default function Rc3Header() {
               </div>
             </details>
 
-            <details className="v5-drop">
+            <details className="v5-drop" onToggle={handleDetailsToggle}>
               <summary>
                 Entreprises <span aria-hidden="true">▾</span>
               </summary>
@@ -142,12 +206,12 @@ export default function Rc3Header() {
           <Link href="/" onClick={() => setMobileOpen(false)}>
             Accueil
           </Link>
-          <details className="v5-drop">
+          <details className="v5-drop" onToggle={handleDetailsToggle}>
             <summary>
               Particuliers <span aria-hidden="true">▾</span>
             </summary>
             <div className="v5-panel">
-              <Link href="/#services" onClick={() => setMobileOpen(false)}>
+              <Link href="/?univers=part#services" onClick={closeAllMenus}>
                 Tous nos services particuliers
               </Link>
               <Link href="/services/particulier/menage-standard" onClick={() => setMobileOpen(false)}>
@@ -180,7 +244,7 @@ export default function Rc3Header() {
             </div>
           </details>
 
-          <details className="v5-drop">
+          <details className="v5-drop" onToggle={handleDetailsToggle}>
             <summary>
               Entreprises <span aria-hidden="true">▾</span>
             </summary>

@@ -8,7 +8,6 @@ import "@/styles/rc3-home.css";
 import Rc3Header from "@/components/rc3/Rc3Header";
 import Rc3Footer from "@/components/rc3/Rc3Footer";
 import MobileStickyBar from "@/components/home/MobileStickyBar";
-import B2BQuoteModal from "@/components/home/B2BQuoteModal";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
 import {
@@ -77,8 +76,6 @@ function HomeClientInner() {
   const searchParams = useSearchParams();
 
   const [audience, setAudience] = useState<AudienceType>("part");
-  const [b2bModalOpen, setB2bModalOpen] = useState(false);
-  const [b2bInitialService, setB2bInitialService] = useState<string>("Entretien de bureaux");
 
   useEffect(() => {
     const param = searchParams.get("audience") || searchParams.get("univers");
@@ -88,11 +85,6 @@ function HomeClientInner() {
       setAudience("part");
     }
   }, [searchParams]);
-
-  const handleOpenB2BModal = (service?: string) => {
-    setB2bInitialService(service || "Entretien de bureaux");
-    setB2bModalOpen(true);
-  };
 
   const primaryPhone = config.phone_mobile_1 || "06 64 22 67 90";
   const primaryPhoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
@@ -115,7 +107,8 @@ function HomeClientInner() {
     <div className="rc3-page rc3-home">
       <Rc3Header />
 
-      <main id="accueil" style={{ flex: 1 }}>
+      <main id="main-content" style={{ flex: 1 }}>
+        <div id="accueil" />
         {/* 1. HERO */}
         <section className="hero">
           <div className="wrap">
@@ -255,16 +248,9 @@ function HomeClientInner() {
                     <li>Swissport, Glovo, Auto Nejma nous font confiance</li>
                   </ul>
                   <div className="audienceLink">
-                    <button
-                      type="button"
-                      className="btn dark"
-                      onClick={() => {
-                        setAudience("pro");
-                        handleOpenB2BModal("Entretien de bureaux");
-                      }}
-                    >
+                    <Link className="btn dark" href="/entreprise#devis">
                       Parler de mon projet →
-                    </button>
+                    </Link>
                     <a
                       className="btn outline"
                       href={primaryPhoneHref}
@@ -578,7 +564,7 @@ function HomeClientInner() {
                       Des passages organisés selon vos horaires, vos surfaces et vos zones à
                       entretenir.
                     </p>
-                    <Link className="link" href="/services/entreprise/menage-bureaux">
+                    <Link className="link" href="/services/entreprise/menage-bureaux#reservation">
                       Demander un devis <span className="arrow">→</span>
                     </Link>
                   </article>
@@ -591,13 +577,9 @@ function HomeClientInner() {
                       Nous recrutons, gérons et suivons votre personnel de propreté. Vous gardez le
                       contrôle du site.
                     </p>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => handleOpenB2BModal("Gestion RH")}
-                    >
+                    <Link className="link" href="/services/entreprise/gestion-rh#devis">
                       Étudier la formule <span className="arrow">→</span>
-                    </button>
+                    </Link>
                   </article>
 
                   <article className="svc">
@@ -605,13 +587,9 @@ function HomeClientInner() {
                     <span className="svMeta">Clé en main</span>
                     <h3>Gestion 360°</h3>
                     <p>Équipes, produits, matériel et contrôle qualité selon votre contrat.</p>
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => handleOpenB2BModal("Gestion 360°")}
-                    >
+                    <Link className="link" href="/services/entreprise/gestion-360#devis">
                       Étudier la formule <span className="arrow">→</span>
-                    </button>
+                    </Link>
                   </article>
 
                   <article className="svc">
@@ -621,7 +599,7 @@ function HomeClientInner() {
                     <p>
                       Remise en propreté adaptée au chantier, aux délais et aux exigences du site.
                     </p>
-                    <Link className="link" href="/services/entreprise/menage-fin-chantier">
+                    <Link className="link" href="/services/entreprise/menage-fin-chantier#devis">
                       Parler de votre projet <span className="arrow">→</span>
                     </Link>
                   </article>
@@ -629,14 +607,13 @@ function HomeClientInner() {
 
                 <p className="servicesMore">
                   Plusieurs sites ou plusieurs villes ?{" "}
-                  <button
-                    type="button"
+                  <Link
                     className="btn soft"
-                    onClick={() => handleOpenB2BModal("Projet multi-sites")}
+                    href="/entreprise#devis"
                     style={{ minHeight: 32, padding: "6px 10px", fontSize: 11, marginLeft: 7 }}
                   >
                     Parlons de votre besoin →
-                  </button>
+                  </Link>
                 </p>
               </>
             )}
@@ -719,13 +696,9 @@ function HomeClientInner() {
                   </div>
                 </div>
                 <div className="audienceLink">
-                  <button
-                    type="button"
-                    className="btn dark"
-                    onClick={() => handleOpenB2BModal("Entretien de bureaux")}
-                  >
+                  <Link className="btn dark" href="/entreprise#devis">
                     Demander un devis <span className="arrow">→</span>
-                  </button>
+                  </Link>
                   <a
                     className="btn outline"
                     href={primaryPhoneHref}
@@ -853,13 +826,9 @@ function HomeClientInner() {
                   <li>Gestion et coordination RH</li>
                   <li>Suivi de la continuité de service</li>
                 </ul>
-                <button
-                  type="button"
-                  className="btn outline"
-                  onClick={() => handleOpenB2BModal("Gestion RH")}
-                >
+                <Link className="btn outline" href="/services/entreprise/gestion-rh#devis">
                   Étudier mon besoin RH →
-                </button>
+                </Link>
               </article>
 
               <article className="pro-plan emphasis">
@@ -877,13 +846,9 @@ function HomeClientInner() {
                   <li>Produits et équipements prévus au contrat</li>
                   <li>Supervision et contrôle qualité</li>
                 </ul>
-                <button
-                  type="button"
-                  className="btn primary"
-                  onClick={() => handleOpenB2BModal("Gestion 360°")}
-                >
+                <Link className="btn primary" href="/services/entreprise/gestion-360#devis">
                   Demander une solution 360° →
-                </button>
+                </Link>
               </article>
             </div>
 
@@ -893,19 +858,16 @@ function HomeClientInner() {
                 <strong>Une visite technique si nécessaire.</strong> Un devis adapté à votre projet.{" "}
                 <Link href="/contact?profil=business">Parler de votre projet →</Link>
               </p>
-              <button
-                type="button"
-                onClick={() => handleOpenB2BModal("Visite technique entreprise")}
+              <Link
+                href="/entreprise#devis"
                 style={{
-                  border: 0,
-                  background: "none",
                   color: "var(--green)",
                   fontWeight: 800,
                   fontSize: 13,
                 }}
               >
                 Demander une visite →
-              </button>
+              </Link>
             </div>
           </div>
         </section>
@@ -924,14 +886,13 @@ function HomeClientInner() {
                   équipes à chaque site.
                 </p>
               </div>
-              <button
-                type="button"
+              <Link
                 className="btn outline"
+                href="/entreprise#devis"
                 style={{ background: "transparent", color: "white", borderColor: "#6fa99b" }}
-                onClick={() => handleOpenB2BModal("Devis entreprise")}
               >
                 Demander un devis entreprise →
-              </button>
+              </Link>
             </div>
 
             <div aria-label="Références professionnelles Agence Ménage" className="v51-refs">
@@ -1215,13 +1176,9 @@ function HomeClientInner() {
               >
                 <WhatsAppSvg /> WhatsApp
               </a>
-              <button
-                type="button"
-                className="btn dark"
-                onClick={() => handleOpenB2BModal("Devis entreprise")}
-              >
+              <Link className="btn dark" href="/entreprise#devis">
                 Devis entreprise →
-              </button>
+              </Link>
             </div>
           </div>
         </section>
@@ -1229,13 +1186,7 @@ function HomeClientInner() {
 
       <Rc3Footer />
 
-      <MobileStickyBar audience={audience} onOpenB2BModal={handleOpenB2BModal} />
-
-      <B2BQuoteModal
-        open={b2bModalOpen}
-        initialService={b2bInitialService}
-        onClose={() => setB2bModalOpen(false)}
-      />
+      <MobileStickyBar audience={audience} />
     </div>
   );
 }
