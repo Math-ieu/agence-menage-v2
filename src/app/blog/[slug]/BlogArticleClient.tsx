@@ -7,7 +7,7 @@ import "@/styles/b2b.css";
 import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { BlogPost } from "@/lib/api";
+import { BlogPost, normalizeMediaUrl } from "@/lib/api";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface BlogArticleClientProps {
@@ -15,23 +15,35 @@ interface BlogArticleClientProps {
 }
 
 function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return "";
+  if (!dateStr || typeof dateStr !== "string") return "";
   try {
+    const parsed = new Date(dateStr);
+    if (Number.isNaN(parsed.getTime())) return "";
     return new Intl.DateTimeFormat("fr-FR", {
       day: "numeric",
       month: "long",
       year: "numeric",
-    }).format(new Date(dateStr));
+    }).format(parsed);
   } catch {
     return "";
   }
 }
 
 function resolveServiceHref(name: string, explicitUrl?: string): string {
-  if (explicitUrl && explicitUrl.trim() && explicitUrl !== "#") {
-    return explicitUrl;
+  if (typeof explicitUrl === "string" && explicitUrl.trim() && explicitUrl !== "#") {
+    const u = explicitUrl.trim();
+    if (u === "/services/entreprise/nettoyage-fin-chantier") {
+      return "/services/entreprise/menage-fin-chantier";
+    }
+    if (u === "/services/entreprise/placement") {
+      return "/services/entreprise/gestion-rh";
+    }
+    if (u === "/services/entreprise") {
+      return "/entreprise";
+    }
+    return u;
   }
-  const n = name.toLowerCase();
+  const n = (name || "").toLowerCase();
   if (n.includes("airbnb")) return "/services/menage-airbnb";
   if (n.includes("b2b") && n.includes("chantier")) return "/services/entreprise/menage-fin-chantier";
   if (n.includes("chantier")) return "/services/particulier/menage-fin-chantier";
@@ -55,12 +67,61 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
   const publishedDate = formatDate(post.published_at || post.created_at);
   const categoryLabel = post.category_name || post.category_details?.name || "Guide pratique";
   const authorLabel = post.author_name || post.author_details?.full_name || "Équipe Agence Ménage";
-  const rawContent = post.content || "";
-  const tags = Array.isArray(post.tags)
-    ? post.tags.map((t) => (typeof t === "string" ? t : t.name)).filter(Boolean)
-    : [];
-  const gallery = Array.isArray(post.gallery) ? post.gallery : [];
-  const relatedServices = Array.isArray(post.related_services) ? post.related_services : [];
+  const rawContent = typeof post.content === "string" ? post.content : "";
+  const featuredImageUrl = normalizeMediaUrl(post.featured_image);
+
+  const tags = Array.from(
+    new Set(
+      (Array.isArray(post.tags) ? (post.tags as unknown[]) : [])
+        .map((t) => {
+          if (typeof t === "string") return t.trim();
+          if (t && typeof t === "object" && "name" in t && typeof t.name === "string") {
+            return t.name.trim();
+          }
+          return "";
+        })
+        .filter(Boolean)
+    )
+  );
+
+  const gallery = (Array.isArray(post.gallery) ? post.gallery : [])
+    .filter((item) => item && typeof item === "object" && normalizeMediaUrl(item.image))
+    .map((item) => ({
+      ...item,
+      image: normalizeMediaUrl(item.image),
+    }));
+
+  const relatedServices = (() => {
+    const seen = new Set<string>();
+    const out: Array<{ name: string; href: string }> = [];
+    const list: unknown[] = Array.isArray(post.related_services) ? post.related_services : [];
+    for (const item of list) {
+      if (!item) continue;
+      let rawName = "";
+      let rawUrl: string | undefined;
+      if (typeof item === "string") {
+        rawName = item;
+      } else if (typeof item === "object") {
+        const obj = item as { name?: unknown; label?: unknown; url?: unknown };
+        if (typeof obj.name === "string") rawName = obj.name;
+        else if (typeof obj.label === "string") rawName = obj.label;
+        if (typeof obj.url === "string") rawUrl = obj.url;
+      }
+      if (!rawName.trim()) continue;
+      const cleanName = rawName.trim();
+      const lower = cleanName.toLowerCase();
+      if (lower.includes("garde malade") || lower.includes("auxiliaire de vie") || lower.includes("demenagement") || lower.includes("déménagement")) {
+        continue;
+      }
+      if (seen.has(lower)) continue;
+      seen.add(lower);
+      out.push({
+        name: cleanName,
+        href: resolveServiceHref(cleanName, rawUrl),
+      });
+    }
+    return out;
+  })();
 
   const renderContent = (text: string) => {
     if (text.trim().startsWith("<")) {
@@ -158,10 +219,10 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
                 </div>
               )}
 
-              {post.featured_image && (
+              {featuredImageUrl && (
                 <figure style={{ margin: "0 0 22px" }}>
                   <img
-                    src={post.featured_image}
+                    src={featuredImageUrl}
                     alt={post.title}
                     style={{
                       width: "100%",
@@ -212,7 +273,7 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
                   <h3>Services associés</h3>
                   <div className="blogServices" style={{ marginTop: 12 }}>
                     {relatedServices.map((srv) => (
-                      <Link key={srv.name} href={resolveServiceHref(srv.name, srv.url)}>
+                      <Link key={srv.name} href={srv.href}>
                         {srv.name} →
                       </Link>
                     ))}

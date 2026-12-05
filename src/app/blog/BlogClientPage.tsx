@@ -7,7 +7,7 @@ import "@/styles/b2b.css";
 import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { BlogPost, getBlogPosts } from "@/lib/api";
+import { BlogPost, getBlogPosts, normalizeMediaUrl } from "@/lib/api";
 
 interface BlogClientPageProps {
   initialPosts?: BlogPost[];
@@ -36,11 +36,13 @@ const SERVICE_SHORTCUTS = [
 function formatPostDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "";
   try {
+    const parsed = new Date(dateStr);
+    if (Number.isNaN(parsed.getTime())) return "";
     return new Intl.DateTimeFormat("fr-FR", {
       day: "numeric",
       month: "long",
       year: "numeric",
-    }).format(new Date(dateStr));
+    }).format(parsed);
   } catch {
     return "";
   }
@@ -91,7 +93,10 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
       const inTitle = (post.title || "").toLowerCase().includes(query);
       const inExcerpt = (post.excerpt || "").toLowerCase().includes(query);
       const inTags = Array.isArray(post.tags)
-        ? post.tags.some((tag) => (tag?.name || "").toLowerCase().includes(query))
+        ? post.tags.some((tag) => {
+            const label = typeof tag === "string" ? tag : tag?.name || "";
+            return typeof label === "string" && label.toLowerCase().includes(query);
+          })
         : false;
       return inTitle || inExcerpt || inTags;
     });
@@ -149,9 +154,9 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
                       : undefined,
                   }}
                 >
-                  {featuredPost.featured_image ? (
+                  {normalizeMediaUrl(featuredPost.featured_image) ? (
                     <img
-                      src={featuredPost.featured_image}
+                      src={normalizeMediaUrl(featuredPost.featured_image)}
                       alt={featuredPost.title}
                       style={{
                         width: "100%",
@@ -230,9 +235,9 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
                             : undefined
                         }
                       >
-                        {post.featured_image && (
+                        {normalizeMediaUrl(post.featured_image) && (
                           <img
-                            src={post.featured_image}
+                            src={normalizeMediaUrl(post.featured_image)}
                             alt={post.title}
                             style={{
                               width: "100%",

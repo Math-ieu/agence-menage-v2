@@ -1,16 +1,39 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getBlogPostBySlug, getBlogPosts } from "@/lib/api";
+import { getBlogPostBySlug, getBlogPosts, normalizeMediaUrl } from "@/lib/api";
 import BlogArticleClient from "./BlogArticleClient";
 import JsonLdBreadcrumb from "@/components/seo/JsonLdBreadcrumb";
+
+export const revalidate = 60;
+export const dynamicParams = true;
 
 type Props = {
   params: Promise<{ slug: string }>;
 };
 
+function resolveSafeOgImage(raw: unknown): string {
+  const trimmed = normalizeMediaUrl(raw);
+  if (!trimmed) return "/og-main.png";
+  try {
+    const parsed = new URL(trimmed, "https://www.agencemenage.ma");
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return trimmed.startsWith("/") ? trimmed : parsed.toString();
+    }
+  } catch {
+    return "/og-main.png";
+  }
+  return "/og-main.png";
+}
+
+function safeIsoDate(raw: unknown): string | undefined {
+  if (typeof raw !== "string" || !raw.trim()) return undefined;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? undefined : raw;
+}
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;
-  const post = await getBlogPostBySlug(params.slug);
+  const post = await getBlogPostBySlug(params?.slug || "");
 
   if (!post) {
     return {
@@ -19,32 +42,36 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
 
-  const ogImage = post.featured_image || "/og-main.png";
+  const title = (typeof post.title === "string" && post.title.trim()) || "Article | Agence Ménage";
+  const description =
+    (typeof post.excerpt === "string" && post.excerpt.trim()) ||
+    "Conseils et guides pratiques d’entretien et de nettoyage professionnel au Maroc par Agence Ménage.";
+  const ogImage = resolveSafeOgImage(post.featured_image);
+  const canonicalSlug = encodeURIComponent((post.slug || params.slug || "").trim());
+  const publishedTime = safeIsoDate(post.published_at || post.created_at);
 
   return {
-    title: `${post.title} | Agence Ménage`,
-    description:
-      post.excerpt ||
-      "Conseils et guides pratiques d’entretien et de nettoyage professionnel au Maroc par Agence Ménage.",
+    title: `${title} | Agence Ménage`,
+    description,
     alternates: {
-      canonical: `/blog/${params.slug}`,
+      canonical: `/blog/${canonicalSlug}`,
       languages: {
-        "fr-MA": `/blog/${params.slug}`,
-        "x-default": `/blog/${params.slug}`,
+        "fr-MA": `/blog/${canonicalSlug}`,
+        "x-default": `/blog/${canonicalSlug}`,
       },
     },
     openGraph: {
-      title: post.title,
-      description: post.excerpt,
-      url: `https://www.agencemenage.ma/blog/${params.slug}`,
+      title,
+      description,
+      url: `https://www.agencemenage.ma/blog/${canonicalSlug}`,
       type: "article",
-      publishedTime: post.published_at || post.created_at || undefined,
+      publishedTime,
       images: [
         {
           url: ogImage,
           width: 1200,
           height: 630,
-          alt: post.title,
+          alt: title,
         },
       ],
     },
@@ -53,25 +80,33 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function BlogArticlePage(props: Props) {
   const params = await props.params;
-  const post = await getBlogPostBySlug(params.slug);
+  const post = await getBlogPostBySlug(params?.slug || "");
 
   if (!post) {
     notFound();
   }
 
+  const postTitle =
+    (typeof post.title === "string" && post.title.trim()) || "Article Agence Ménage";
+  const postSlug = (post.slug || params.slug || "").trim();
   const authorName =
     post.author_name || post.author_details?.full_name || "Équipe Agence Ménage";
   const categoryName =
     post.category_name || post.category_details?.name || "Conseils d’entretien";
+  const resolvedImage = resolveSafeOgImage(post.featured_image);
+  const fullImage = resolvedImage.startsWith("http")
+    ? resolvedImage
+    : `https://www.agencemenage.ma${resolvedImage}`;
 
   const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
-    headline: post.title,
-    description: post.excerpt || undefined,
+    headline: postTitle,
+    description:
+      (typeof post.excerpt === "string" && post.excerpt.trim()) || undefined,
     articleSection: categoryName,
-    datePublished: post.published_at || post.created_at || undefined,
-    image: post.featured_image || "https://www.agencemenage.ma/og-main.png",
+    datePublished: safeIsoDate(post.published_at || post.created_at),
+    image: fullImage,
     author: {
       "@type": "Organization",
       name: authorName,
@@ -87,7 +122,7 @@ export default async function BlogArticlePage(props: Props) {
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://www.agencemenage.ma/blog/${post.slug}`,
+      "@id": `https://www.agencemenage.ma/blog/${postSlug}`,
     },
   };
 
@@ -101,7 +136,7 @@ export default async function BlogArticlePage(props: Props) {
         items={[
           { name: "Accueil", url: "/" },
           { name: "Blog", url: "/blog" },
-          { name: post.title, url: `/blog/${post.slug}` },
+          { name: postTitle, url: `/blog/${postSlug}` },
         ]}
       />
       <BlogArticleClient initialPost={post} />
@@ -111,7 +146,10 @@ export default async function BlogArticlePage(props: Props) {
 
 export async function generateStaticParams() {
   const posts = await getBlogPosts();
-  return posts.map((post) => ({
-    slug: post.slug,
-  }));
+  if (!Array.isArray(posts)) return [];
+  return posts
+    .filter((post) => post && typeof post.slug === "string" && /^[a-z0-9_-]+$/i.test(post.slug.trim()))
+    .map((post) => ({
+      slug: post.slug.trim(),
+    }));
 }

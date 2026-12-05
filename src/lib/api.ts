@@ -337,6 +337,16 @@ export async function createContactLead(
   }
 }
 
+export function normalizeMediaUrl(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  return trimmed.replace(
+    /^http:\/\/(agencemenage-api\.up\.railway\.app|api\.agencemenage\.ma)\b/i,
+    'https://$1'
+  );
+}
+
 export async function getBlogPosts(): Promise<BlogPost[]> {
   try {
     const response = await fetch(`${API_URL}/api/public/blog/posts/`, {
@@ -344,7 +354,8 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
     });
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     const data = await response.json();
-    return data.results || data;
+    const list = data?.results ?? data;
+    return Array.isArray(list) ? list : [];
   } catch (error) {
     console.error('Error fetching blog posts:', error);
     return [];
@@ -353,7 +364,7 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
 
 export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> {
   const cleanSlug = (slug || '').trim();
-  if (!/^[a-z0-9-]+$/i.test(cleanSlug)) {
+  if (!/^[a-z0-9_-]+$/i.test(cleanSlug)) {
     return null;
   }
   try {
@@ -361,7 +372,11 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
       next: { revalidate: 60 },
     });
     if (!response.ok) return null;
-    return await response.json();
+    const data = await response.json();
+    if (!data || typeof data !== 'object' || Array.isArray(data) || !data.title) {
+      return null;
+    }
+    return data;
   } catch (error) {
     console.error(`Error fetching blog post ${cleanSlug}:`, error);
     return null;
