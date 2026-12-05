@@ -18,7 +18,10 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/contact/merci", "/merci", "/services/menage-airbnb/merci"],
+      disallow: [
+        "/api/",
+        "/services/particulier/garde-malade",
+      ],
     },
     sitemap: "https://www.agencemenage.ma/sitemap.xml",
   };

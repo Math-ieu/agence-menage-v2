@@ -2,8 +2,9 @@ import { Metadata } from "next";
 import GrandMenageClient from "./GrandMenageClient";
 
 export const metadata: Metadata = {
-  title: "Grand Ménage Casablanca & Rabat | Agence de Ménage & Nettoyage",
-  description: "Grand ménage à Casablanca et Rabat par une agence de ménage experte. Nettoyage en profondeur par nos femmes de ménage pour une hygiène irréprochable de votre foyer.",
+  title: "Grand ménage à Casablanca, Rabat et Marrakech — Agence Ménage",
+  description:
+    "Grand ménage en profondeur à Casablanca, Rabat et Marrakech (2 à 8 intervenantes, dès 560 DH pour 2 pers. × 4 h). Tarif transparent avant confirmation.",
   alternates: {
     canonical: "/services/particulier/grand-menage",
     languages: {
@@ -12,8 +13,9 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: "Grand Ménage Casablanca & Rabat | Agence de Ménage & Nettoyage",
-    description: "Grand ménage à Casablanca et Rabat par une agence de ménage experte. Nettoyage en profondeur par nos femmes de ménage pour une hygiène irréprochable de votre foyer.",
+    title: "Grand ménage à Casablanca, Rabat et Marrakech — Agence Ménage",
+    description:
+      "Grand ménage en profondeur à Casablanca, Rabat et Marrakech dès 560 DH.",
     url: "https://www.agencemenage.ma/services/particulier/grand-menage",
     type: "website",
     images: [
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
         url: "/og-main.png",
         width: 1200,
         height: 630,
-        alt: "Grand Ménage Agence de Ménage Casablanca et Rabat",
+        alt: "Grand Ménage Agence de Ménage Casablanca, Rabat et Marrakech",
       },
     ],
   },
@@ -35,8 +37,8 @@ export default function GrandMenagePage() {
     "provider": {
       "@id": "https://www.agencemenage.ma/#organization"
     },
-    "areaServed": ["Casablanca", "Rabat"],
-    "description": "Service de grand ménage en profondeur pour particuliers à Casablanca et Rabat"
+    "areaServed": ["Casablanca", "Rabat", "Marrakech"],
+    "description": "Service de grand ménage en profondeur pour particuliers à Casablanca, Rabat et Marrakech"
   };
 
   return (

@@ -1,33 +1,38 @@
 import { Metadata } from "next";
-import BlogClientPage from "./BlogClientPage";
 import { getBlogPosts } from "@/lib/api";
+import BlogClientPage from "./BlogClientPage";
+import JsonLdBreadcrumb from "@/components/seo/JsonLdBreadcrumb";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Blog Agence Ménage | Astuces & Conseils Entretien",
-  description: "Découvrez nos astuces, guides et conseils pour le nettoyage résidentiel et l'entretien professionnel au Maroc.",
+  title: "Conseils ménage, nettoyage et entretien au Maroc | Agence Ménage",
+  description:
+    "Guides pour particuliers et entreprises : entretien, grand ménage, nettoyage après travaux, Airbnb et gestion de la propreté.",
   alternates: {
-    canonical: "/blog",
-    languages: {
-      "fr-MA": "/blog",
-      "x-default": "/blog",
-    },
+    canonical: "https://www.agencemenage.ma/blog",
   },
   openGraph: {
-    title: "Blog Agence Ménage | Astuces & Conseils Entretien",
-    description: "Découvrez nos astuces, guides et conseils pour le nettoyage résidentiel et l'entretien professionnel au Maroc.",
-    images: [
-      {
-        url: "/og-blog.png",
-        width: 1200,
-        height: 630,
-        alt: "Blog Agence Ménage",
-      },
-    ],
+    title: "Conseils ménage, nettoyage et entretien au Maroc | Agence Ménage",
+    description:
+      "Guides pour particuliers et entreprises : entretien, grand ménage, nettoyage après travaux, Airbnb et gestion de la propreté.",
+    url: "https://www.agencemenage.ma/blog",
     type: "website",
+    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
   },
 };
 
-export default async function Blog() {
+export default async function BlogPage() {
   const posts = await getBlogPosts();
-  return <BlogClientPage initialPosts={posts} />;
+  return (
+    <>
+      <JsonLdBreadcrumb
+        items={[
+          { name: "Accueil", url: "/" },
+          { name: "Blog", url: "/blog" },
+        ]}
+      />
+      <BlogClientPage initialPosts={posts} />
+    </>
+  );
 }

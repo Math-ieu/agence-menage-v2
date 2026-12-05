@@ -3,10 +3,10 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import "@/styles/rc3-mockup.css";
-import "@/styles/rc3-home.css";
-import Rc3Header from "@/components/rc3/Rc3Header";
-import Rc3Footer from "@/components/rc3/Rc3Footer";
+import "@/styles/base.css";
+import "@/styles/home.css";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import MobileStickyBar from "@/components/home/MobileStickyBar";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -20,32 +20,32 @@ const CLIENT_REFS = [
   {
     name: "Auto Nejma",
     sector: "Distribution automobile",
-    logo: "/assets/rc3/logos-clients/auto-nejma.png",
+    logo: "/assets/logos-clients/auto-nejma.png",
   },
   {
     name: "Swissport Maroc",
     sector: "Services aéroportuaires",
-    logo: "/assets/rc3/logos-clients/swissport.png",
+    logo: "/assets/logos-clients/swissport.png",
   },
   {
     name: "Glovo Maroc",
     sector: "Livraison et services numériques",
-    logo: "/assets/rc3/logos-clients/glovo.png",
+    logo: "/assets/logos-clients/glovo.png",
   },
   {
     name: "Domaine Rosaroum",
     sector: "Hôtellerie et tourisme",
-    logo: "/assets/rc3/logos-clients/domaine-rosaroum.png",
+    logo: "/assets/logos-clients/domaine-rosaroum.png",
   },
   {
     name: "SUPEQUIP",
     sector: "Équipement hôtelier et restauration",
-    logo: "/assets/rc3/logos-clients/supequip.png",
+    logo: "/assets/logos-clients/supequip.png",
   },
   {
     name: "ASFOEX Logistics",
     sector: "Transport et logistique",
-    logo: "/assets/rc3/logos-clients/asfoex.png",
+    logo: "/assets/logos-clients/asfoex.png",
   },
 ] as const;
 
@@ -105,7 +105,7 @@ function HomeClientInner() {
 
   return (
     <div className="rc3-page rc3-home">
-      <Rc3Header />
+      <Header />
 
       <main id="main-content" style={{ flex: 1 }}>
         <div id="accueil" />
@@ -192,7 +192,7 @@ function HomeClientInner() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     alt="Intervenante Agence Ménage en tenue, en plein ménage dans un salon à Casablanca"
-                    src="/assets/rc3/embedded/30c8d403a78447488dd6.jpg"
+                    src="/assets/embedded/30c8d403a78447488dd6.jpg"
                   />
                   <div className="priceBadge">
                     Dès <b>240 DH</b> / 4 h
@@ -234,7 +234,7 @@ function HomeClientInner() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     alt="Équipe de nettoyage en tenue, illustration issue de notre présentation professionnelle"
-                    src="/assets/rc3/embedded/47003573bfa53fa5d416.jpg"
+                    src="/assets/embedded/47003573bfa53fa5d416.jpg"
                   />
                 </div>
                 <div className="audienceBody">
@@ -927,7 +927,7 @@ function HomeClientInner() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   alt="Intervenante Agence Ménage en situation de travail"
-                  src="/assets/rc3/embedded/30c8d403a78447488dd6.jpg"
+                  src="/assets/embedded/30c8d403a78447488dd6.jpg"
                 />
                 <span>Nos intervenantes sur le terrain</span>
               </div>
@@ -1184,7 +1184,7 @@ function HomeClientInner() {
         </section>
       </main>
 
-      <Rc3Footer />
+      <Footer />
 
       <MobileStickyBar audience={audience} />
     </div>

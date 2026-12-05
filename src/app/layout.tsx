@@ -23,13 +23,13 @@ const isProductionIndexable =
 export const metadata: Metadata = {
     authors: [{ name: "Agence Ménage" }],
     title: {
-        default: "Agence de Ménage Casablanca & Rabat | Nettoyage Professionnel & Fiable",
+        default: "Agence Ménage | Ménage à domicile Casablanca, Rabat et Marrakech — Solutions entreprises Maroc",
         template: "%s",
     },
-    description: "Agence Ménage — femmes de ménage qualifiées pour particuliers et entreprises au Maroc. Nettoyage standard, grand ménage, Airbnb et post-chantier. Disponible 7j/7.",
+    description: "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel local ; Gestion RH, 360° et Fin de chantier entreprises à l’échelle nationale sur étude. Réservation et devis.",
     openGraph: {
-        title: "Agence de Ménage - Services de nettoyage professionnels",
-        description: "Agence Ménage — femmes de ménage qualifiées pour particuliers et entreprises au Maroc. Nettoyage standard, grand ménage, Airbnb et post-chantier. Disponible 7j/7.",
+        title: "Agence Ménage | Ménage à domicile et solutions entreprises au Maroc",
+        description: "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel local ; Gestion RH, 360° et Fin de chantier entreprises à l’échelle nationale sur étude.",
         type: "website",
         url: "https://www.agencemenage.ma",
         images: [
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
                 url: "/og-main.png",
                 width: 1200,
                 height: 630,
-                alt: "Agence de Ménage Casablanca et Rabat",
+                alt: "Agence Ménage — Casablanca, Rabat et Marrakech",
             },
         ],
     },
@@ -88,6 +88,9 @@ export default async function RootLayout({
                 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
             </head>
             <body className="antialiased min-h-screen flex flex-col overflow-x-clip" suppressHydrationWarning>
+                <a href="#main-content" className="skip-to-content">
+                    Passer au contenu principal
+                </a>
                 <QueryProvider>
                     <SiteConfigProvider initialConfig={siteConfig}>
                         <TrackingScripts />

@@ -1,13 +1,13 @@
 import { Metadata } from "next";
 import Link from "next/link";
+import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { Building2, Globe, Shield, Mail } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Mentions légales | Agence Ménage",
   description:
-    "Mentions légales du site www.agencemenage.ma édité par Agence Ménage — services de nettoyage professionnel à Casablanca et Rabat.",
+    "Mentions légales du site www.agencemenage.ma édité par Agence Ménage — Casablanca, Rabat et Marrakech.",
   alternates: {
     canonical: "/mentions-legales",
   },
@@ -15,91 +15,87 @@ export const metadata: Metadata = {
 
 export default function MentionsLegalesPage() {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="rc3-page">
       <Header />
-      <main className="flex-1 bg-slate-50">
-        <section className="bg-primary py-16 text-white">
-          <div className="container mx-auto px-6 max-w-4xl text-center">
-            <div className="inline-flex items-center justify-center rounded-full bg-white/10 p-3 mb-4">
-              <Building2 className="w-8 h-8 text-secondary" />
-            </div>
-            <h1 className="text-3xl md:text-5xl font-black mb-4 tracking-tight">
-              Mentions légales
-            </h1>
-            <p className="text-base md:text-lg text-white/90 max-w-2xl mx-auto">
-              Informations réglementaires relatives à l&apos;édition et à l&apos;hébergement du site www.agencemenage.ma.
-            </p>
+      <main id="main-content" style={{ flex: 1, padding: "40px 0 64px" }}>
+        <div className="rc3-container" style={{ maxWidth: 860 }}>
+          <span className="rc3-eyebrow">Informations réglementaires</span>
+          <h1 style={{ fontSize: "clamp(28px,3.5vw,40px)", fontWeight: 850, margin: "8px 0 18px" }}>
+            Mentions légales
+          </h1>
+
+          <div
+            style={{
+              background: "#fff",
+              border: "1px solid var(--line)",
+              borderRadius: 18,
+              padding: "28px 26px",
+              display: "grid",
+              gap: 22,
+              fontSize: 14.5,
+              lineHeight: 1.65,
+            }}
+          >
+            <section>
+              <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Éditeur</h2>
+              <p style={{ margin: 0 }}>
+                <strong>Agence Ménage SARL</strong> (Groupe Agence PREMIUM Services) — Siège
+                social : 36 Boulevard d’Anfa, Résidence Anafee A, Num 78, Casablanca, Maroc.
+              </p>
+              <p style={{ margin: "8px 0 0" }}>
+                <strong>RC :</strong> 704771 (Casablanca) · <strong>Patente :</strong> 35409085 ·{" "}
+                <strong>IF :</strong> 71002832 · <strong>ICE :</strong> 003854034000063.
+              </p>
+              <p style={{ margin: "8px 0 0" }}>
+                Bureaux opérationnels : Casablanca (36A Boulevard d’Anfa, 7ème étage) et Rabat
+                (Avenue Hassan II, Centre commercial REDA, porte G). Ouverture prochaine de notre
+                agence à Marrakech.
+              </p>
+              <p style={{ margin: "8px 0 0" }}>
+                Contact : contact@agencemenage.ma · 06 64 22 67 90 · 05 22 20 02 39.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Hébergement</h2>
+              <p style={{ margin: 0 }}>
+                Site web : <strong>Vercel Inc.</strong> (440 N Barranca Ave #4133, Covina, CA 91723,
+                États-Unis).
+                <br />
+                API applicative et base de données : <strong>Railway Corp.</strong> (548 Market St,
+                San Francisco, CA 94104, États-Unis).
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Contenus</h2>
+              <p style={{ margin: 0 }}>
+                Les textes, marques, logos et photographies ne peuvent être reproduits sans
+                autorisation des titulaires des droits. Les références clients sont présentées pour
+                identifier les relations professionnelles autorisées.
+              </p>
+            </section>
+
+            <section>
+              <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+                Services et demandes
+              </h2>
+              <p style={{ margin: 0 }}>
+                Les services proposés, leurs périmètres et conditions sont décrits sur les pages
+                dédiées et nos{" "}
+                <Link href="/conditions-generales" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
+                  Conditions générales
+                </Link>
+                . L’envoi d’une demande ne vaut pas confirmation d’un créneau. Les prix et
+                disponibilités sont confirmés selon le service. Voir également notre{" "}
+                <Link href="/confidentialite" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
+                  Politique de confidentialité
+                </Link>
+                .
+              </p>
+            </section>
           </div>
-        </section>
-
-        <section className="py-14">
-          <div className="container mx-auto px-6 max-w-4xl">
-            <div className="bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200 space-y-8 text-slate-700 leading-relaxed">
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-primary shrink-0" />
-                  1. Éditeur du site
-                </h2>
-                <p>
-                  Le site <strong>www.agencemenage.ma</strong> est édité par <strong>Agence Ménage</strong>, entreprise spécialisée dans les prestations de nettoyage et services associés pour particuliers, entreprises et conciergeries Airbnb au Maroc (Casablanca &amp; Rabat).
-                </p>
-                <p className="mt-2">
-                  <strong>Co-fondateurs :</strong> Mehdi HARIT &amp; Julien COSTAN ZANON.
-                </p>
-              </div>
-
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Globe className="w-5 h-5 text-primary shrink-0" />
-                  2. Hébergement &amp; infrastructure
-                </h2>
-                <ul className="list-disc pl-6 space-y-1.5">
-                  <li>
-                    <strong>Site web public :</strong> hébergé sur l&apos;infrastructure cloud Vercel (Vercel Inc.).
-                  </li>
-                  <li>
-                    <strong>API applicative &amp; stockage sécurisé :</strong> hébergés sur infrastructure cloud Railway avec chiffrement TLS en transit et stockage cloisonné des documents.
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Shield className="w-5 h-5 text-primary shrink-0" />
-                  3. Propriété intellectuelle &amp; responsabilité
-                </h2>
-                <p>
-                  L&apos;ensemble des contenus présents sur ce site (textes, visuels, logos, charte graphique, calculateurs et ressources éditoriales) est la propriété exclusive d&apos;Agence Ménage ou fait l&apos;objet d&apos;une autorisation d&apos;utilisation. Toute reproduction, représentation ou diffusion sans accord préalable écrit est interdite.
-                </p>
-                <p className="mt-2">
-                  Les estimations tarifaires en ligne sont fournies à titre indicatif selon les informations saisies et sont confirmées lors de la prise en charge commerciale.
-                </p>
-              </div>
-
-              <div>
-                <h2 className="text-xl md:text-2xl font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  <Mail className="w-5 h-5 text-primary shrink-0" />
-                  4. Données personnelles &amp; contact
-                </h2>
-                <p>
-                  Pour toute information relative au traitement de vos données personnelles et à la gestion des cookies conformément à la Loi n° 09-08, consultez notre{" "}
-                  <Link href="/politique-de-confidentialite" className="font-semibold text-primary underline underline-offset-2">
-                    Politique de confidentialité
-                  </Link>
-                  . Pour joindre nos équipes à Casablanca ou Rabat, rendez-vous sur la page{" "}
-                  <Link href="/contact" className="font-semibold text-primary underline underline-offset-2">
-                    Contact
-                  </Link>{" "}
-                  ou écrivez à{" "}
-                  <a href="mailto:contact@agencemenage.ma" className="font-semibold text-primary underline underline-offset-2">
-                    contact@agencemenage.ma
-                  </a>
-                  .
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        </div>
       </main>
       <Footer />
     </div>

@@ -1,383 +1,681 @@
 "use client";
-import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
+
+import React, { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import "@/styles/base.css";
+import "@/styles/contact.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import SafeEmailLink from "@/components/SafeEmailLink";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
-import { Checkbox } from "@/components/ui/checkbox";
-import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
-import { sendContactEmail } from "@/app/actions";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { createContactLead } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
+import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
+import { trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
+
+type ContactProfile = "private" | "business" | "existing" | "job";
+
+const PRIVATE_SERVICES = [
+  "Ménage standard",
+  "Abonnement ménage",
+  "Grand ménage",
+  "Fin de chantier particuliers",
+  "Ménage Airbnb",
+  "Nettoyage post-sinistre",
+] as const;
+
+const BUSINESS_SERVICES = [
+  { label: "Ménage de bureaux", national: false },
+  { label: "Gestion RH", national: true },
+  { label: "Gestion intégrale 360°", national: true },
+  { label: "Fin de chantier entreprises", national: true },
+  { label: "Post-sinistre entreprises", national: false },
+  { label: "Airbnb et conciergeries", national: false },
+] as const;
+
+const SAV_SERVICES = [
+  "Modifier ou reporter une intervention",
+  "Facturation ou abonnement",
+  "Qualité / réclamation",
+  "Autre suivi dossier",
+] as const;
+
+const CLIENT_REFS = [
+  { name: "Auto Nejma", sector: "Distribution automobile", logo: "/assets/logos-clients/auto-nejma.png" },
+  { name: "Swissport Maroc", sector: "Services aéroportuaires", logo: "/assets/logos-clients/swissport.png" },
+  { name: "Glovo Maroc", sector: "Livraison et services numériques", logo: "/assets/logos-clients/glovo.png" },
+  { name: "Domaine Rosaroum", sector: "Hôtellerie et tourisme", logo: "/assets/logos-clients/domaine-rosaroum.png" },
+  { name: "SUPEQUIP", sector: "Équipement hôtelier et restauration", logo: "/assets/logos-clients/supequip.png" },
+  { name: "ASFOEX Logistics", sector: "Transport et logistique", logo: "/assets/logos-clients/asfoex.png" },
+] as const;
+
+function newUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `am_ct_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function ContactInner() {
+  const searchParams = useSearchParams();
+  const { config } = useSiteConfig();
+  const formCardRef = useRef<HTMLDivElement>(null);
+
+  const paramProfile = searchParams.get("profil") as ContactProfile | null;
+  const [profile, setProfile] = useState<ContactProfile>(
+    paramProfile && ["private", "business", "existing", "job"].includes(paramProfile)
+      ? paramProfile
+      : "private"
+  );
+
+  useEffect(() => {
+    const p = searchParams.get("profil") as ContactProfile | null;
+    if (p && ["private", "business", "existing", "job"].includes(p)) {
+      setProfile(p);
+    }
+  }, [searchParams]);
+
+  const [city, setCity] = useState("");
+  const [otherCity, setOtherCity] = useState("");
+  const [service, setService] = useState<string>(PRIVATE_SERVICES[0]);
+  const [company, setCompany] = useState("");
+  const [bookingRef, setBookingRef] = useState("");
+  const [name, setName] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
+  const [submittedResult, setSubmittedResult] = useState<{
+    id: number;
+    profile: ContactProfile;
+  } | null>(null);
+
+  const selectProfile = (next: ContactProfile, scroll = false) => {
+    setProfile(next);
+    setError("");
+    setSubmittedResult(null);
+    if (next === "private") {
+      setService(PRIVATE_SERVICES[0]);
+      if (city === "Autre") setCity("");
+    } else if (next === "business") {
+      setService(BUSINESS_SERVICES[0].label);
+    } else if (next === "existing") {
+      setService(SAV_SERVICES[0]);
+      if (city === "Autre") setCity("");
+    }
+    if (scroll) {
+      formCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const isNationalService =
+    profile === "business" &&
+    BUSINESS_SERVICES.some((s) => s.label === service && s.national);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    if (profile === "job") return;
+
+    if (!city) {
+      setError("Veuillez choisir votre ville d'intervention.");
+      return;
+    }
+    if (city === "Autre" && (!otherCity.trim() || !isNationalService)) {
+      setError("Hors Casablanca, Rabat et Marrakech, précisez votre ville et choisissez Gestion RH, Gestion 360° ou Fin de chantier entreprises.");
+      return;
+    }
+    if (profile === "business" && !company.trim()) {
+      setError("Veuillez indiquer le nom de votre entreprise.");
+      return;
+    }
+    if (!name.trim() || !phoneNumber.trim()) {
+      setError("Veuillez renseigner votre nom et votre numéro de téléphone.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
+      const resolvedCity = city === "Autre" ? otherCity.trim() : city;
+
+      const segment =
+        profile === "business"
+          ? "entreprise"
+          : profile === "existing"
+          ? "sav"
+          : "particulier";
+      const channel = profile === "existing" ? "sav_form" : "contact_form";
+
+      const result = await createContactLead({
+        segment,
+        channel,
+        entity_name:
+          profile === "business"
+            ? company.trim()
+            : profile === "existing"
+            ? `SAV — ${name.trim()}`
+            : name.trim(),
+        contact_name: name.trim(),
+        phone: fullPhone,
+        email: email.trim() || undefined,
+        city: resolvedCity,
+        service,
+        booking_reference: profile === "existing" ? bookingRef.trim() || undefined : undefined,
+        notes: message.trim() || undefined,
+        source_page: "/contact",
+        idempotency_key: idempotencyKey,
+      });
+
+      setSubmittedResult({ id: result.id, profile });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Impossible d'envoyer votre demande pour le moment. Vos informations restent conservées."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRestart = () => {
+    setSubmittedResult(null);
+    setName("");
+    setCompany("");
+    setPhoneNumber("");
+    setEmail("");
+    setBookingRef("");
+    setMessage("");
+    setError("");
+    setIdempotencyKey(newUuid());
+  };
+
+  const primaryPhone = config.phone_mobile_1 || "06 64 22 67 90";
+  const primaryPhoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
+  const waDisplay = config.phone_mobile_2 || "06 64 33 14 63";
+  const waNumber =
+    config.whatsapp_number || config.phone_mobile_2_intl || DESTINATION_PHONE_NUMBER;
+  const waHref = createWhatsAppLink(
+    waNumber,
+    "Bonjour Agence Ménage, je vous contacte depuis la page Contact."
+  );
+
+  return (
+    <div className="rc3-page rc3-ct">
+      <Header />
+
+      <main id="main-content" style={{ flex: 1 }}>
+        {/* HERO + CONTACT CARD */}
+        <section className="hero">
+          <div className="container herogrid">
+            <div className="heroCopy">
+              <span className="tag">Casablanca · Rabat · Marrakech</span>
+              <h1>Comment pouvons-nous vous aider ?</h1>
+              <p className="lead">
+                Une nouvelle prestation, un devis pour votre entreprise ou une question sur une
+                intervention ? Notre équipe vous oriente vers le bon interlocuteur.
+              </p>
+              <div className="selling">
+                <span>Particuliers</span>
+                <span>Entreprises</span>
+                <span>Service client</span>
+              </div>
+              <div className="contactAside">
+                <h2>Parlons de votre besoin</h2>
+                <p>Choisissez le motif de votre demande pour accéder au parcours adapté.</p>
+                <a className="btn" href="#contact">
+                  Nous contacter →
+                </a>
+              </div>
+              <div className="contactAside" id="direct">
+                <h2>Contact direct</h2>
+                <p>Notre accueil général vous oriente vers le bon interlocuteur.</p>
+                <div className="directLinks">
+                  <a
+                    className="btn secondary"
+                    href={primaryPhoneHref}
+                    onClick={() => trackPhoneClick("contact_direct")}
+                  >
+                    Appeler
+                  </a>
+                  <a
+                    className="btn secondary"
+                    href={waHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() =>
+                      trackWhatsappClick(
+                        "contact_direct",
+                        profile === "business" ? "entreprise" : "particulier"
+                      )
+                    }
+                  >
+                    WhatsApp
+                  </a>
+                </div>
+                <p className="micro">
+                  Accueil général : {primaryPhone} · WhatsApp : {waDisplay}
+                </p>
+                <a href={`mailto:${config.email_contact || "contact@agencemenage.ma"}`}>
+                  {config.email_contact || "contact@agencemenage.ma"}
+                </a>
+              </div>
+            </div>
+
+            <div className="booking" id="contact" ref={formCardRef}>
+              <div className="bookHead">
+                <span className="eyebrow">Votre demande</span>
+                <h2>Choisissez votre situation</h2>
+                <p className="micro">Le formulaire s’adapte à votre besoin.</p>
+              </div>
+
+              <div className="bookBody">
+                <fieldset className="profileSet">
+                  <legend className="fieldlabel">Vous souhaitez nous contacter pour :</legend>
+                  <div className="profileGrid">
+                    {(
+                      [
+                        { id: "private", title: "Un besoin personnel", sub: "Je suis particulier" },
+                        { id: "business", title: "Un besoin professionnel", sub: "Je représente une entreprise" },
+                        { id: "existing", title: "Une prestation existante", sub: "Je suis déjà client" },
+                        { id: "job", title: "Une candidature", sub: "Je recherche un emploi" },
+                      ] as const
+                    ).map((p) => (
+                      <label key={p.id} className="profile">
+                        <input
+                          type="radio"
+                          name="profile"
+                          value={p.id}
+                          checked={profile === p.id}
+                          onChange={() => selectProfile(p.id)}
+                        />
+                        <span>
+                          <strong>{p.title}</strong>
+                          <small>{p.sub}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+
+                {profile === "job" ? (
+                  <div id="jobPanel">
+                    <h3>Rejoignez nos équipes</h3>
+                    <p>
+                      Vous cherchez un emploi dans le nettoyage ? Les candidatures sont gérées dans
+                      un espace distinct des demandes commerciales.
+                    </p>
+                    <Link className="btn full" href="/espace-employe">
+                      Accéder à l’espace recrutement →
+                    </Link>
+                  </div>
+                ) : submittedResult ? (
+                  <div className="success" role="status">
+                    <span className="done">✓</span>
+                    <h3>Demande transmise</h3>
+                    <p>
+                      {submittedResult.profile === "existing"
+                        ? "Notre service client prend en charge votre demande de suivi et vous recontacte rapidement."
+                        : "Notre équipe étudie votre besoin et revient vers vous rapidement."}
+                    </p>
+                    <button type="button" className="btn secondary" onClick={handleRestart}>
+                      Nouvelle demande
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} noValidate>
+                    <button
+                      type="button"
+                      className="am-help-context"
+                      onClick={() => window.dispatchEvent(new Event("am-open-help-dialog"))}
+                    >
+                      Besoin d’aide ?
+                    </button>
+                    <h3>
+                      {profile === "business"
+                        ? "Votre projet entreprise"
+                        : profile === "existing"
+                        ? "Suivi de votre prestation"
+                        : "Parlons de votre besoin"}
+                    </h3>
+
+                    <div className="fieldset">
+                      <label className="fieldlabel" htmlFor="ct-city">
+                        Ville d’intervention *
+                      </label>
+                      <select
+                        id="ct-city"
+                        className="field"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                      >
+                        <option value="">Choisir une ville</option>
+                        <option value="Casablanca">Casablanca</option>
+                        <option value="Rabat">Rabat</option>
+                        <option value="Marrakech">Marrakech</option>
+                        {profile === "business" && (
+                          <option value="Autre">Autre ville au Maroc (RH / 360° / Chantier)</option>
+                        )}
+                      </select>
+                    </div>
+
+                    {city === "Autre" && profile === "business" && (
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ct-other-city">
+                          Précisez la ville *
+                        </label>
+                        <input
+                          id="ct-other-city"
+                          className="field"
+                          value={otherCity}
+                          onChange={(e) => setOtherCity(e.target.value)}
+                          placeholder="Ex. Tanger, Agadir, Kénitra…"
+                        />
+                      </div>
+                    )}
+
+                    <div className="fieldset">
+                      <label className="fieldlabel" htmlFor="ct-service">
+                        {profile === "existing" ? "Motif du suivi *" : "Service recherché *"}
+                      </label>
+                      <select
+                        id="ct-service"
+                        className="field"
+                        value={service}
+                        onChange={(e) => setService(e.target.value)}
+                      >
+                        {profile === "private" &&
+                          PRIVATE_SERVICES.map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
+                        {profile === "business" &&
+                          BUSINESS_SERVICES.map((s) => (
+                            <option key={s.label} value={s.label}>
+                              {s.label}
+                              {s.national ? " (Maroc sur étude)" : ""}
+                            </option>
+                          ))}
+                        {profile === "existing" &&
+                          SAV_SERVICES.map((s) => (
+                            <option key={s} value={s}>{s}</option>
+                          ))}
+                      </select>
+                    </div>
+
+                    {profile === "existing" && (
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ct-ref">
+                          Référence de demande ou date d&apos;intervention (facultatif)
+                        </label>
+                        <input
+                          id="ct-ref"
+                          className="field"
+                          value={bookingRef}
+                          onChange={(e) => setBookingRef(e.target.value)}
+                          placeholder="Ex. #1042 ou passage du mardi"
+                        />
+                      </div>
+                    )}
+
+                    {profile === "business" && (
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ct-company">
+                          Nom de l’entreprise *
+                        </label>
+                        <input
+                          id="ct-company"
+                          className="field"
+                          autoComplete="organization"
+                          value={company}
+                          onChange={(e) => setCompany(e.target.value)}
+                        />
+                      </div>
+                    )}
+
+                    <div className="fieldset">
+                      <label className="fieldlabel" htmlFor="ct-name">
+                        Nom et prénom *
+                      </label>
+                      <input
+                        id="ct-name"
+                        className="field"
+                        autoComplete="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="fieldset">
+                      <label className="fieldlabel" htmlFor="ct-phone">
+                        Téléphone / WhatsApp *
+                      </label>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                        <input
+                          id="ct-phone"
+                          type="tel"
+                          autoComplete="tel"
+                          className="field"
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value)}
+                          placeholder="06 XX XX XX XX"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="fieldset">
+                      <label className="fieldlabel" htmlFor="ct-email">
+                        E-mail (facultatif)
+                      </label>
+                      <input
+                        id="ct-email"
+                        type="email"
+                        autoComplete="email"
+                        className="field"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="fieldset">
+                      <label className="fieldlabel" htmlFor="ct-message">
+                        Votre message (facultatif)
+                      </label>
+                      <textarea
+                        id="ct-message"
+                        className="field"
+                        rows={3}
+                        value={message}
+                        onChange={(e) => setMessage(e.target.value)}
+                        placeholder="Précisez votre demande…"
+                      />
+                    </div>
+
+                    {error && (
+                      <p className="error" role="alert">
+                        {error}
+                      </p>
+                    )}
+
+                    <p className="am-privacy-notice">
+                      Vos informations servent à traiter votre demande.{" "}
+                      <Link href="/confidentialite">Confidentialité</Link> ·{" "}
+                      <Link href="/conditions-generales">Conditions générales</Link>.
+                    </p>
+
+                    <button type="submit" disabled={isSubmitting} className="btn full">
+                      {isSubmitting ? "Envoi…" : "Envoyer ma demande →"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Nos interlocuteurs */}
+        <section className="sections white" id="coordonnees">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Nos interlocuteurs</span>
+              <h2>Le bon contact, selon votre besoin</h2>
+              <p>
+                Un accueil général qui vous oriente selon votre besoin : particuliers, entreprises
+                ou service client.
+              </p>
+            </div>
+            <div className="contactGrid">
+              <article className="info">
+                <h3>Particuliers</h3>
+                <p>Réservation, abonnement et demandes de devis.</p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => selectProfile("private", true)}
+                >
+                  Contacter l’équipe
+                </button>
+              </article>
+              <article className="info">
+                <h3>Entreprises</h3>
+                <p>Contrats, entretien des locaux et solutions RH / 360°.</p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => selectProfile("business", true)}
+                >
+                  Contacter l’équipe B2B
+                </button>
+              </article>
+              <article className="info">
+                <h3>Service client</h3>
+                <p>Suivi, modification, facturation ou réclamation.</p>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={() => selectProfile("existing", true)}
+                >
+                  Contacter le service client
+                </button>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* Nos zones d'intervention */}
+        <section className="sections soft" id="zones">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Nos zones d’intervention</span>
+              <h2>Trois villes opérationnelles</h2>
+              <p>Disponibilité selon le service et les quartiers couverts.</p>
+            </div>
+            <div className="contactGrid">
+              <article className="info">
+                <h3>Casablanca</h3>
+                <p>
+                  {config.bureau_casa_address ||
+                    "36 bd d’Anfa, résidence Anafe A, 7e étage."}
+                </p>
+              </article>
+              <article className="info">
+                <h3>Rabat</h3>
+                <p>
+                  {config.bureau_rabat_address ||
+                    "Av. Hassan II, centre commercial Reda, porte G, appt. 49."}
+                </p>
+              </article>
+              <article className="info">
+                <h3>Marrakech</h3>
+                <p>Zone d’intervention opérationnelle. Ouverture prochaine de notre agence à Marrakech.</p>
+              </article>
+            </div>
+            <div className="info" style={{ marginTop: 16 }}>
+              <h3>Entreprises : projets nationaux sur étude</h3>
+              <p>
+                Gestion RH, Gestion 360° et Fin de chantier entreprises, sur étude de votre projet.
+                Les autres services suivent leur couverture locale.
+              </p>
+              <Link href="/services/entreprise/gestion-rh" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
+                Gestion RH
+              </Link>{" "}
+              ·{" "}
+              <Link href="/services/entreprise/gestion-360" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
+                Gestion 360°
+              </Link>{" "}
+              ·{" "}
+              <Link href="/services/entreprise/menage-fin-chantier" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
+                Fin de chantier entreprises
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Références B2B */}
+        <section className="sections white" id="references-b2b">
+          <div className="container">
+            <h3>Ils nous font confiance</h3>
+            <p>Des entreprises de secteurs différents nous confient leurs besoins de propreté.</p>
+            <div aria-label="Références professionnelles Agence Ménage" className="v51-refs">
+              {CLIENT_REFS.map((ref) => (
+                <article key={ref.name} className="v51-ref">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img alt="" height={64} loading="lazy" src={ref.logo} width={160} />
+                  <strong>{ref.name}</strong>
+                  <small>{ref.sector}</small>
+                </article>
+              ))}
+            </div>
+            <p className="v51-ref-note">Références clients Agence Ménage, toutes offres confondues.</p>
+          </div>
+        </section>
+
+        {/* Carrières */}
+        <section className="sections soft" id="recrutement">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Carrières</span>
+              <h2>Vous recherchez un emploi ?</h2>
+              <p>Postulez directement dans notre espace recrutement.</p>
+              <Link className="btn secondary" href="/espace-employe">
+                Déposer ma candidature
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ 6 questions */}
+        <section className="sections white" id="faq">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Questions fréquentes</span>
+              <h2>Nous contacter simplement</h2>
+            </div>
+            <div className="faqCols">
+              <details><summary>Comment réserver une prestation de ménage ?</summary><p>Choisissez le service recherché dans le formulaire ou rendez-vous sur la page dédiée pour une réservation.</p></details>
+              <details><summary>Comment demander un devis entreprise ?</summary><p>Sélectionnez le parcours professionnel et indiquez votre société, votre ville et le service souhaité.</p></details>
+              <details><summary>Comment modifier une réservation ?</summary><p>Choisissez « Je suis déjà client » et le motif correspondant.</p></details>
+              <details><summary>Intervenez-vous à Marrakech ?</summary><p>Oui, selon les services et les quartiers couverts. Nos solutions Gestion RH, Gestion 360° et Fin de chantier entreprises sont étudiées à l’échelle nationale.</p></details>
+              <details><summary>Puis-je postuler via le formulaire commercial ?</summary><p>Non. Les candidatures passent par un espace de recrutement distinct.</p></details>
+              <details><summary>Une demande de devis vaut-elle réservation ?</summary><p>Non, une demande doit être étudiée et confirmée par notre équipe.</p></details>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
 
 export default function ContactClient() {
-    const router = useRouter();
-    const { config } = useSiteConfig();
-    const [wasValidated, setWasValidated] = useState(false);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [useWhatsappForPhone, setUseWhatsappForPhone] = useState(true);
-    const [activeMap, setActiveMap] = useState<"casablanca" | "rabat">("casablanca");
-
-    // Champs non-contrôlés (lus au submit) pour éviter de re-rendre tout le
-    // formulaire à chaque frappe (optimisation INP).
-    const nameRef = useRef<HTMLInputElement>(null);
-    const emailRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
-    const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
-    const whatsappNumberRef = useRef<HTMLInputElement>(null);
-    const messageRef = useRef<HTMLTextAreaElement>(null);
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setWasValidated(true);
-
-        if (!e.currentTarget.checkValidity()) {
-            e.currentTarget.reportValidity();
-            return;
-        }
-
-        const phonePrefix = phonePrefixRef.current?.value.trim() || "+212";
-        const phoneNumber = phoneNumberRef.current?.value.trim() ?? "";
-        const whatsappPrefix = whatsappPrefixRef.current?.value.trim() || "+212";
-        const whatsappNumber = whatsappNumberRef.current?.value.trim() ?? "";
-
-        const processedData = {
-            name: nameRef.current?.value.trim() ?? "",
-            email: emailRef.current?.value.trim() ?? "",
-            useWhatsappForPhone,
-            message: messageRef.current?.value.trim() ?? "",
-            phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
-            whatsappNumber: useWhatsappForPhone
-                ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
-                : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber)
-        };
-
-        setIsSubmitting(true);
-        try {
-            // Send email copy via Resend
-            await sendContactEmail(processedData);
-
-            toast.success("Votre message a été bien envoyé. Notre équipe vous contactera sous peu.");
-
-            setWasValidated(false);
-
-            // Redirect to fixed confirmation page for Google Ads tracking
-            router.push('/contact/merci');
-        } catch (error) {
-            console.error(error);
-            toast.error("Une erreur est survenue lors de l'envoi de votre message. Veuillez réessayer.");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    return (
-        <div className="min-h-screen flex flex-col bg-background">
-            <Header />
-
-            <main className="flex-1">
-                {/* Hero Section */}
-                <section className="bg-primary/5 py-16 px-4">
-                    <div className="container max-w-5xl text-center">
-                        <h1 className="text-3xl md:text-5xl font-extrabold text-primary mb-6">Contactez-nous</h1>
-                        <p className="text-xl md:text-2xl font-bold text-slate-800 mb-4 max-w-3xl mx-auto">
-                            Nous sommes à votre écoute
-                        </p>
-                        <p className="text-lg text-slate-600 max-w-2xl mx-auto">
-                            Pour toute question, demande de devis personnalisé ou information complémentaire,
-                            n'hésitez pas à nous envoyer un message.
-                        </p>
-                    </div>
-                </section>
-
-                {/* Form Section */}
-                <section className="py-16 px-2 sm:px-4 bg-slate-50">
-                    <div className="container max-w-6xl mx-auto px-0 sm:px-4">
-                        <div className="grid xl:grid-cols-2 gap-8 xl:gap-12">
-                            {/* Form */}
-                            <div className="bg-card p-6 md:p-8 rounded-lg shadow-sm border border-slate-100 h-full xl:order-2">
-                                <div className="mb-8 text-center xl:text-left">
-                                    <h2 className="text-3xl font-bold text-slate-800 mb-2">Ecrivez-nous</h2>
-                                    <p className="text-slate-500">Remplissez le formulaire et nous vous répondrons dans les plus brefs délais</p>
-                                </div>
-
-                                <form onSubmit={handleSubmit} noValidate className={`space-y-6 ${wasValidated ? 'was-validated' : ''}`}>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="name" className="font-semibold text-slate-700">Nom*</Label>
-                                        <Input
-                                            id="name"
-                                            required
-                                            ref={nameRef}
-                                            className="border-slate-200 h-12 rounded-xl focus:ring-primary focus:border-primary transition-all"
-                                            placeholder="Votre nom"
-                                        />
-                                    </div>
-                                    <div className="space-y-2">
-                                        <Label htmlFor="email" className="font-semibold text-slate-700">Email*</Label>
-                                        <Input
-                                            id="email"
-                                            type="email"
-                                            required
-                                            ref={emailRef}
-                                            className="border-slate-200 h-12 rounded-xl focus:ring-primary focus:border-primary transition-all"
-                                            placeholder="votre@email.com"
-                                        />
-                                    </div>
-
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div className="space-y-2">
-                                            <Label htmlFor="phone" className="font-semibold text-slate-700">Numéro de téléphone*</Label>
-                                            <div className="space-y-3">
-                                                <div className="flex gap-2">
-                                                    <PhonePrefixSelect
-                                                        ref={phonePrefixRef}
-                                                        defaultValue="+212"
-                                                        className="h-12 rounded-xl border-slate-200 text-slate-600"
-                                                    />
-                                                    <Input
-                                                        id="phone"
-                                                        type="tel"
-                                                        inputMode="tel"
-                                                        autoComplete="tel-national"
-                                                        required
-                                                        placeholder="6XXXXXXXX"
-                                                        ref={phoneNumberRef}
-                                                        className="border-slate-200 h-12 rounded-xl focus:ring-primary focus:border-primary transition-all flex-1"
-                                                    />
-                                                </div>
-                                                <div className="flex items-center space-x-2">
-                                                    <Checkbox
-                                                        id="useWhatsapp"
-                                                        checked={useWhatsappForPhone}
-                                                        onCheckedChange={(checked) => setUseWhatsappForPhone(!!checked)}
-                                                        className="data-[state=checked]:bg-primary border-primary rounded"
-                                                    />
-                                                    <label
-                                                        htmlFor="useWhatsapp"
-                                                        className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-slate-600 cursor-pointer"
-                                                    >
-                                                        Utilisez-vous ce numéro pour WhatsApp ?
-                                                    </label>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2">
-                                            <Label htmlFor="whatsapp" className="font-semibold text-slate-700">Numéro whatsapp</Label>
-                                            <div className="flex gap-2">
-                                                <PhonePrefixSelect
-                                                    ref={whatsappPrefixRef}
-                                                    defaultValue="+212"
-                                                    className="h-12 rounded-xl border-slate-200 text-slate-600"
-                                                    disabled={useWhatsappForPhone}
-                                                    ariaLabel="Indicatif WhatsApp du pays"
-                                                />
-                                                <Input
-                                                    id="whatsapp"
-                                                    type="tel"
-                                                    inputMode="tel"
-                                                    autoComplete="tel-national"
-                                                    placeholder="6XXXXXXXX"
-                                                    ref={whatsappNumberRef}
-                                                    className="border-slate-200 h-12 rounded-xl focus:ring-primary focus:border-primary transition-all flex-1"
-                                                    disabled={useWhatsappForPhone}
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="space-y-2">
-                                        <Label htmlFor="message" className="font-semibold text-slate-700">Message*</Label>
-                                        <Textarea
-                                            id="message"
-                                            required
-                                            rows={6}
-                                            ref={messageRef}
-                                            className="border-slate-200 rounded-2xl resize-none focus:ring-primary focus:border-primary transition-all p-4"
-                                            placeholder="Comment pouvons-nous vous aider ?"
-                                        />
-                                    </div>
-
-                                    <div className="pt-4 flex justify-center">
-                                        <Button
-                                            type="submit"
-                                            disabled={isSubmitting}
-                                            className="bg-primary hover:bg-primary/90 text-white px-8 py-4 text-base font-bold shadow-lg shadow-primary/20 h-auto rounded-full w-full md:w-auto md:min-w-[260px] transition-all hover:scale-105 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                                        >
-                                            {isSubmitting ? (
-                                                <div className="flex items-center gap-2">
-                                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                                    Envoi en cours...
-                                                </div>
-                                            ) : (
-                                                "Envoyer le message"
-                                            )}
-                                        </Button>
-                                    </div>
-                                </form>
-                            </div>
-
-                            {/* Contact Info & Map */}
-                            <div className="flex flex-col h-full space-y-8">
-                                {/* Info Elements */}
-                                <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-                                    <h3 className="text-2xl font-bold text-slate-800 mb-6 text-center xl:text-left">Nos Coordonnées</h3>
-
-                                    <div className="space-y-6">
-                                        {(config.bureau_casa_address || config.bureau_rabat_address) && (
-                                            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-                                                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                                                    <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                    </svg>
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-bold text-slate-800">Nos Adresses</h4>
-                                                    <div className="text-slate-600 mt-2 space-y-3">
-                                                        {config.bureau_casa_address && (
-                                                            <p className="leading-relaxed text-sm sm:text-base">
-                                                                <span className="font-extrabold text-slate-800 block text-sm">{config.bureau_casa_label || "Bureau Casablanca"}</span>
-                                                                {config.bureau_casa_address}
-                                                            </p>
-                                                        )}
-                                                        {config.bureau_rabat_address && (
-                                                            <p className="leading-relaxed text-sm sm:text-base">
-                                                                <span className="font-extrabold text-slate-800 block text-sm">{config.bureau_rabat_label || "Bureau Rabat"}</span>
-                                                                {config.bureau_rabat_address}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {(config.phone_mobile_1 || config.phone_mobile_2) && (
-                                            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-                                                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                                                    <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                                    </svg>
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-bold text-slate-800">Service Client</h4>
-                                                    <div className="flex flex-col gap-1 mt-1">
-                                                        {config.phone_mobile_1 && (
-                                                            <a href={`tel:${config.phone_mobile_1_intl || config.phone_mobile_1}`} className="text-slate-600 hover:text-primary transition-colors">
-                                                                {config.phone_mobile_1}
-                                                            </a>
-                                                        )}
-                                                        {config.phone_mobile_2 && (
-                                                            <a href={`tel:${config.phone_mobile_2_intl || config.phone_mobile_2}`} className="text-slate-600 hover:text-primary transition-colors">
-                                                                {config.phone_mobile_2}
-                                                            </a>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {config.email_contact && (
-                                            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
-                                                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-                                                    <svg className="w-5 h-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                                                    </svg>
-                                                </div>
-                                                <div>
-                                                    <h4 className="font-bold text-slate-800">Email</h4>
-                                                    <SafeEmailLink
-                                                        email={config.email_contact}
-                                                        className="text-slate-600 hover:text-primary transition-colors mt-1 block"
-                                                    >
-                                                        {config.email_contact}
-                                                    </SafeEmailLink>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Map */}
-                                {(config.bureau_casa_maps_url || config.bureau_rabat_maps_url) && (
-                                    <div className="flex-1 flex flex-col space-y-3">
-                                        {/* Map tabs */}
-                                        {config.bureau_casa_maps_url && config.bureau_rabat_maps_url && (
-                                            <div className="flex gap-2 bg-slate-100 p-1 rounded-xl">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setActiveMap("casablanca")}
-                                                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                                                        activeMap === "casablanca"
-                                                            ? "bg-white text-primary shadow-sm"
-                                                            : "text-slate-600 hover:text-slate-900"
-                                                    }`}
-                                                >
-                                                    {config.bureau_casa_label || "Bureau de Casablanca"}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setActiveMap("rabat")}
-                                                    className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                                                        activeMap === "rabat"
-                                                            ? "bg-white text-primary shadow-sm"
-                                                            : "text-slate-600 hover:text-slate-900"
-                                                    }`}
-                                                >
-                                                    {config.bureau_rabat_label || "Bureau de Rabat"}
-                                                </button>
-                                            </div>
-                                        )}
-
-                                        {(() => {
-                                            const mapCandidate =
-                                                activeMap === "casablanca"
-                                                    ? (config.bureau_casa_maps_url || config.bureau_rabat_maps_url)
-                                                    : (config.bureau_rabat_maps_url || config.bureau_casa_maps_url);
-                                            const isSafeMapUrl = (() => {
-                                                if (!mapCandidate) return false;
-                                                try {
-                                                    const parsed = new URL(mapCandidate);
-                                                    return (
-                                                        parsed.protocol === "https:" &&
-                                                        ["www.google.com", "maps.google.com", "google.com"].includes(parsed.hostname.toLowerCase()) &&
-                                                        parsed.pathname.startsWith("/maps")
-                                                    );
-                                                } catch {
-                                                    return false;
-                                                }
-                                            })();
-                                            if (!isSafeMapUrl) return null;
-                                            return (
-                                                <div className="bg-white p-2 rounded-2xl shadow-sm border border-slate-100 flex-1 min-h-[400px] overflow-hidden">
-                                                    <iframe
-                                                        src={mapCandidate}
-                                                        width="100%"
-                                                        height="100%"
-                                                        style={{ border: 0 }}
-                                                        sandbox="allow-scripts allow-same-origin allow-popups"
-                                                        referrerPolicy="no-referrer-when-downgrade"
-                                                        allowFullScreen
-                                                        loading="lazy"
-                                                        className="rounded-xl w-full h-full"
-                                                        title={`Localisation Agence ${activeMap === "casablanca" ? (config.bureau_casa_label || "Casablanca") : (config.bureau_rabat_label || "Rabat")}`}
-                                                    ></iframe>
-                                                </div>
-                                            );
-                                        })()}
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </main>
-
-            <Footer />
-        </div>
-    );
+  return (
+    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#f6f9f7" }} />}>
+      <ContactInner />
+    </Suspense>
+  );
 }

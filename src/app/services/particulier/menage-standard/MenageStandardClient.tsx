@@ -3,9 +3,9 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import "@/styles/rc3-mockup.css";
-import Rc3Header from "@/components/rc3/Rc3Header";
-import Rc3Footer from "@/components/rc3/Rc3Footer";
+import "@/styles/base.css";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import {
@@ -540,7 +540,7 @@ function MenageStandardInner() {
   const waConfirmHref = createWhatsAppLink(
     waNumber,
     submittedResult
-      ? `Bonjour Agence Ménage, je viens d'envoyer la demande #${submittedResult.id} (${submittedResult.summaryText}).`
+      ? `Bonjour Agence Ménage, je viens d'envoyer une demande (${submittedResult.summaryText}).`
       : "Bonjour Agence Ménage, j'ai besoin d'aide pour ma réservation Ménage Standard."
   );
 
@@ -553,7 +553,7 @@ function MenageStandardInner() {
 
   return (
     <div className="rc3-page">
-      <Rc3Header />
+      <Header />
 
       <main id="main-content" style={{ flex: 1 }}>
         {/* HERO + BOOKING CONFIGURATOR (2 colonnes fidèles à la maquette) */}
@@ -603,7 +603,7 @@ function MenageStandardInner() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   alt="Salon propre et lumineux — illustration du service Ménage Standard"
-                  src="/assets/rc3/embedded/dda150ca619d7319c5bf.jpg"
+                  src="/assets/embedded/dda150ca619d7319c5bf.jpg"
                 />
                 <small>Visuel illustratif</small>
               </div>
@@ -630,7 +630,7 @@ function MenageStandardInner() {
                 <span className="rc3-eyebrow">Votre réservation</span>
                 <h2>
                   {submittedResult
-                    ? `Demande #${submittedResult.id} enregistrée`
+                    ? "Demande enregistrée"
                     : step === 1
                     ? "Configurez votre ménage"
                     : "Finalisez votre demande"}
@@ -655,9 +655,6 @@ function MenageStandardInner() {
                     ou WhatsApp pour confirmer votre créneau.
                   </p>
                   <div className="rc3-note" style={{ textAlign: "left", marginBottom: 16 }}>
-                    <div>
-                      <strong>Référence :</strong> #{submittedResult.id}
-                    </div>
                     <div>
                       <strong>Prestation :</strong> {submittedResult.summaryText}
                     </div>
@@ -1719,7 +1716,7 @@ function MenageStandardInner() {
         </section>
       </main>
 
-      <Rc3Footer />
+      <Footer />
     </div>
   );
 }

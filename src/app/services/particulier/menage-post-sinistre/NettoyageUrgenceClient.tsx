@@ -1,640 +1,920 @@
 "use client";
 
-import { useState, Suspense, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { SERVICE_COLORS } from "@/constants/service-colors";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import "@/styles/base.css";
+import "@/styles/b2b.css";
+import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ServiceHeroSection from "@/components/ServiceHeroSection";
-import OtherServices from "@/components/OtherServices";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "sonner";
-import PromoCodeInput from "@/components/PromoCodeInput";
-import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { createWhatsAppLink, formatBookingMessage, DESTINATION_PHONE_NUMBER, getConfirmationMessage } from "@/lib/whatsapp";
-import { sendBookingEmail } from "@/lib/email";
-import { useJoursFeries } from "@/hooks/useJoursFeries";
-import { HolidayNotice } from "@/components/booking/HolidayNotice";
-import serviceUrgence from "@/assets/service-nettoyage-urgence.webp";
-import "@/styles/sticky-summary.css";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
-import { CASABLANCA_NEIGHBORHOODS, DEFAULT_CITY, CITIES, SURCHARGE_CITIES, NEIGHBORHOODS_BY_CITY } from "@/constants/locations";
+import { createDemande, uploadPublicAttachments } from "@/lib/api";
+import { getTodayCasablancaISO } from "@/lib/v6-pricing";
+import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
+import { useSiteConfig } from "@/context/SiteConfigContext";
+import { trackBookingStart, trackPhoneClick } from "@/lib/analytics";
 
-const INITIAL_FORM_DATA = {
-    propertyType: "appartement",
-    interventionNature: "sinistre",
-    surface: "50",
-    schedulingType: "flexible",
-    fixedTime: "14:00",
-    schedulingTime: "morning",
-    schedulingDate: "",
-    additionalServices: {
-        produitsEtOutils: false,
-        torchonsEtSerpierres: false
-    },
-    city: DEFAULT_CITY,
-    neighborhood: "",
-    changeRepereNotes: "",
-    phoneNumber: "",
-    phonePrefix: "+212",
-    useWhatsappForPhone: true,
-    whatsappPrefix: "+212",
-    whatsappNumber: "",
-    firstName: "",
-    lastName: "",
-    frequency: "oneshot",
-    additionalInfo: ""
+const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+const SAFETY_LABELS: Record<string, string> = {
+  yes: "Oui, danger écarté",
+  no: "Non, danger encore présent",
+  unknown: "Je ne sais pas",
 };
 
-const NettoyageUrgenceContent = () => {
-    const searchParams = useSearchParams();
-    const isEntrepriseStatus = searchParams.get("type") === "entreprise";
-    const [wasValidated, setWasValidated] = useState(false);
-    const [showConfirmation, setShowConfirmation] = useState(false);
-    const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
-    const [formData, setFormData] = useState(INITIAL_FORM_DATA);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [customerName, setCustomerName] = useState("");
-    const [promoCode, setPromoCode] = useState<any>(null);
-    const { data: holidays = [] } = useJoursFeries();
-    const router = useRouter();
-
-    // Champs texte non-contrôlés (lus au submit) pour éviter de re-rendre tout
-    // le formulaire à chaque frappe (optimisation INP).
-    const firstNameRef = useRef<HTMLInputElement>(null);
-    const lastNameRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
-    const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
-    const whatsappNumberRef = useRef<HTMLInputElement>(null);
-    const neighborhoodRef = useRef<HTMLInputElement>(null);
-    const changeRepereNotesRef = useRef<HTMLTextAreaElement>(null);
-    const additionalInfoRef = useRef<HTMLTextAreaElement>(null);
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setWasValidated(true);
-
-        if (!e.currentTarget.checkValidity()) {
-            e.currentTarget.reportValidity();
-            return;
-        }
-
-        const firstName = firstNameRef.current?.value.trim() ?? "";
-        const lastName = lastNameRef.current?.value.trim() ?? "";
-        const phonePrefix = phonePrefixRef.current?.value.trim() || "+212";
-        const phoneNumber = phoneNumberRef.current?.value.trim() ?? "";
-        const whatsappPrefix = whatsappPrefixRef.current?.value.trim() || "+212";
-        const whatsappNumber = whatsappNumberRef.current?.value.trim() ?? "";
-        const neighborhood = neighborhoodRef.current?.value.trim() ?? "";
-        const changeRepereNotes = changeRepereNotesRef.current?.value.trim() ?? "";
-        const additionalInfo = additionalInfoRef.current?.value.trim() ?? "";
-
-        if (!firstName || !lastName || !phoneNumber || !neighborhood || !formData.schedulingDate) {
-            toast.error("Veuillez remplir tous les champs obligatoires.");
-            return;
-        }
-
-        setIsSubmitting(true);
-        try {
-            const bookingData = {
-                ...formData,
-                firstName,
-                lastName,
-                neighborhood,
-                changeRepereNotes,
-                additionalInfo,
-                phonePrefix,
-                whatsappPrefix,
-                phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
-                whatsappNumber: formData.useWhatsappForPhone
-                    ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
-                    : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
-                schedulingTime: formData.schedulingType === "fixed"
-                    ? formData.fixedTime
-                    : (formData.schedulingTime === "morning" ? "Matin (8h-13h)" : "Journée (10h+)"),
-                promoCodeId: promoCode ? promoCode.id : undefined,
-                promoCodeInput: promoCode ? promoCode.code : undefined
-            };
-
-            setCustomerName(`${firstName} ${lastName}`);
-
-            const price = "Sur DEVIS";
-            const message = formatBookingMessage("Ménage Post-sinistre", bookingData, price, isEntrepriseStatus);
-
-            // Send Email & Record Demand
-            const result = await sendBookingEmail("Ménage Post-sinistre", bookingData, price, isEntrepriseStatus);
-
-            if (result.success) {
-                setShowConfirmation(true);
-            } else {
-                if (result.emailSent) {
-                    setShowConfirmation(true);
-                } else {
-                    setShowConfirmation(true);
-                }
-            }
-        } catch (error) {
-            console.error(error);
-            toast.error("Une erreur est survenue. Veuillez réessayer.");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleCloseConfirmation = (open: boolean) => {
-        setShowConfirmation(open);
-        if (!open) {
-            setWasValidated(false);
-            setFormData(INITIAL_FORM_DATA);
-            router.push(window.location.pathname + "/merci");
-        }
-    };
-
-    const serviceDescription = `Le service de ménage post-sinistre vise à rétablir rapidement la propreté des espaces. Assurer une intervention rapide et ciblée en cas de situation nécessitant une remise en état immédiate des lieux.
-
-Les interventions d’urgence couvrent exclusivement les cas suivants :
-- Incendie
-- Inondation ou dégât des eaux
-- Post/Après événement (fête, réception, rassemblement professionnel ou privé)
-- Remise en état express des espaces avant ou après une occupation urgente`;
-
-    return (
-        <div className="min-h-screen flex flex-col">
-            <Header />
-
-            <div className="bg-[hsl(var(--primary)/0.05)]" style={{ "--primary": SERVICE_COLORS.URGENCE_P.hsl } as React.CSSProperties}>
-                <main className="flex-1">
-                    <ServiceHeroSection
-                        title="Ménage Post-sinistre"
-                        description={serviceDescription}
-                        image={serviceUrgence.src}
-                        primaryColor={SERVICE_COLORS.URGENCE_P.hex}
-                        faqs={[
-                            {
-                                question: "Quels types d'urgences et de sinistres prenez-vous en charge ?",
-                                answer: "Nos équipes spécialisées interviennent pour toutes les situations critiques nécessitant une remise en état express : dégâts des eaux (fuites, inondations), nettoyage après un départ de feu ou un accident domestique, mais également pour des urgences non catastrophiques comme un grand nettoyage extrême après une fête, une réception ou un événement ayant laissé vos espaces très salis."
-                            },
-                            {
-                                question: "Avez-vous le matériel nécessaire pour aspirer l'eau ou nettoyer la suie ?",
-                                answer: "Oui, un sinistre ne se nettoie pas avec un simple balai. Nous déployons immédiatement un équipement industriel adapté à la situation : aspirateurs à eau haute puissance pour assécher vos sols après une inondation, monobrosses, et produits professionnels capables d'éliminer les traces de suie, les odeurs tenaces ou les résidus d'accidents domestiques."
-                            },
-                            {
-                                question: "Délivrez-vous des devis valables pour les déclarations d'assurance ?",
-                                answer: "Absolument. Lors d'un dégât des eaux ou d'un incendie, votre assurance habitation prend souvent en charge les frais de remise en état. Agence Ménage vous fournit rapidement un devis détaillé et officiel, conforme aux exigences des compagnies d'assurance marocaines, pour faciliter vos démarches de remboursement."
-                            },
-                            {
-                                question: "Pouvez-vous intervenir très rapidement pour un nettoyage après une fête ?",
-                                answer: "La réactivité est au cœur de ce service. Que ce soit pour masquer les traces d'un dégât des eaux ou pour remettre à neuf votre villa après une grande réception, nous mobilisons nos équipes en urgence sur Casablanca et Rabat. Nous agissons avec une totale discrétion et une efficacité redoutable pour que vous retrouviez un intérieur impeccable dans les plus brefs délais."
-                            }
-                        ]}
-                    />
-
-                    <section id="booking-form" className="py-12 bg-transparent">
-                        <div className="container max-w-5xl mx-auto px-4">
-                            <div className="bg-primary/5 rounded-lg p-6 text-center mb-8 border border-primary/20">
-                                <h2 className="text-2xl font-bold text-primary mb-2 uppercase tracking-wide">
-                                    FORMULAIRE DE RESERVATION
-                                </h2>
-                            </div>
-
-                            <form onSubmit={handleSubmit} noValidate className={`flex flex-col lg:grid lg:grid-cols-3 gap-8 ${wasValidated ? "was-validated" : ""}`}>
-                                {/* Summary Card (Right Column on Desktop) */}
-                                <div className="lg:col-span-1 lg:order-last sticky-reservation-summary-container">
-                                    <div className="lg:sticky lg:top-24 space-y-6">
-                                        <div className="bg-primary/5 rounded-lg border shadow-sm p-6 space-y-4 relative">
-                                            <h3 className="text-xl font-bold text-primary border-b pb-2 text-center">
-                                                Ma Réservation
-                                            </h3>
-                                            <div className="space-y-3">
-                                                <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                    <span className="text-muted-foreground text-sm">Service:</span>
-                                                    <span className="font-bold text-right text-slate-700 text-sm">Ménage Post-sinistre</span>
-                                                </div>
-
-                                                {/* Detailed info - hidden on mobile when collapsed */}
-                                                <div className={`space-y-3 ${!isSummaryExpanded ? 'max-lg:hidden' : ''}`}>
-                                                    <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                        <span className="text-muted-foreground text-sm">Type d'habitation:</span>
-                                                        <span className="font-medium text-right text-sm capitalize">{formData.propertyType}</span>
-                                                    </div>
-                                                    <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                        <span className="text-muted-foreground text-sm">Surface:</span>
-                                                        <span className="font-medium text-right text-sm">{formData.surface} m²</span>
-                                                    </div>
-                                                    <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                        <span className="text-muted-foreground text-sm">Nature:</span>
-                                                        <span className="font-medium text-right text-sm">
-                                                            {formData.interventionNature === 'degat_des_eaux' ? 'Dégât des eaux' :
-                                                                formData.interventionNature === 'incendie' ? 'Incendie' :
-                                                                    formData.interventionNature === 'inondation' ? 'Inondation' : 'Non précisé'}
-                                                        </span>
-                                                    </div>
-                                                    <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                        <span className="text-muted-foreground text-sm">Date:</span>
-                                                        <span className="font-medium text-right text-sm">{formData.schedulingDate || "Non définie"}</span>
-                                                    </div>
-                                                    <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                        <span className="text-muted-foreground text-sm">Heure:</span>
-                                                        <span className="font-medium text-right text-sm">
-                                                            {formData.schedulingType === "fixed" ? formData.fixedTime : (formData.schedulingTime === "morning" ? "Le matin" : "L'après midi")}
-                                                        </span>
-                                                    </div>
-
-
-                                                </div>
-                                            </div>
-
-                                             <div className="pt-4 border-t">
-                                                 {promoCode && (
-                                                     <div className="flex justify-between text-emerald-600 font-medium mb-2 text-sm">
-                                                         <span>Code promo :</span>
-                                                         <span className="font-bold">{promoCode.code}</span>
-                                                     </div>
-                                                 )}
-                                                 <div className="flex justify-between items-center">
-                                                     <span className="text-lg font-bold">Total</span>
-                                                     <span className="text-xl font-black text-primary italic">SUR DEVIS</span>
-                                                 </div>
-                                                <p className="text-[10px] text-gray-400 mt-1 italic text-center">Estimation finale après visite</p>
-                                            </div>
-
-                                            {/* Toggle Button for Mobile */}
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsSummaryExpanded(!isSummaryExpanded)}
-                                                className="lg:hidden absolute -bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-lg border-2 border-white z-20 hover:bg-primary/90 transition-transform active:scale-90"
-                                            >
-                                                {isSummaryExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Form Column (Left) */}
-                                <div className="lg:col-span-2 space-y-8">
-                                    <div className="bg-card rounded-lg p-4 md:p-6 border shadow-sm space-y-8">
-                                        {/* Type d'habitation */}
-                                        <div>
-                                            <h3 className="text-xl font-bold bg-primary text-white p-3 rounded-lg mb-4 text-center">
-                                                Type d'habitation
-                                            </h3>
-                                            <RadioGroup
-                                                value={formData.propertyType}
-                                                onValueChange={(val) => setFormData({ ...formData, propertyType: val })}
-                                                className="flex flex-wrap gap-8 p-4"
-                                            >
-                                                {["Studio", "Appartement", "Duplex", "Villa", "Bureau"].map((type) => (
-                                                    <div key={type} className="flex items-center space-x-3">
-                                                        <RadioGroupItem value={type.toLowerCase()} id={`type-${type}`} className="border-primary text-primary" />
-                                                        <Label htmlFor={`type-${type}`} className="font-medium text-slate-700 capitalize cursor-pointer">{type}</Label>
-                                                    </div>
-                                                ))}
-                                            </RadioGroup>
-                                        </div>
-
-                                        {/* Nature de l'intervention */}
-                                        <div>
-                                            <h3 className="text-xl font-bold bg-primary text-white p-3 rounded-lg mb-4 text-center">
-                                                Nature de l'intervention
-                                            </h3>
-                                            <RadioGroup
-                                                value={formData.interventionNature}
-                                                onValueChange={(val) => setFormData({ ...formData, interventionNature: val })}
-                                                className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4"
-                                            >
-                                                <div className="flex flex-col p-6 border-2 rounded-xl cursor-pointer hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 bg-white shadow-sm relative min-h-[120px] justify-center text-center">
-                                                    <div className="flex items-center justify-center space-x-3">
-                                                        <RadioGroupItem value="degat_des_eaux" id="degat_des_eaux" className="border-primary text-primary" />
-                                                        <Label htmlFor="degat_des_eaux" className="font-bold text-lg cursor-pointer text-primary">Dégât des eaux</Label>
-                                                    </div>
-                                                </div>
-                                                <div className="flex flex-col p-6 border-2 rounded-xl cursor-pointer hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 bg-white shadow-sm relative min-h-[120px] justify-center text-center">
-                                                    <div className="flex items-center justify-center space-x-3">
-                                                        <RadioGroupItem value="incendie" id="incendie" className="border-primary text-primary" />
-                                                        <Label htmlFor="incendie" className="font-bold text-lg cursor-pointer text-primary leading-tight">Incendie</Label>
-                                                    </div>
-                                                </div>
-                                                <div className="flex flex-col p-6 border-2 rounded-xl cursor-pointer hover:border-primary/20 hover:bg-primary/5 transition-all duration-300 bg-white shadow-sm relative min-h-[120px] justify-center text-center">
-                                                    <div className="flex items-center justify-center space-x-3">
-                                                        <RadioGroupItem value="inondation" id="inondation" className="border-primary text-primary" />
-                                                        <Label htmlFor="inondation" className="font-bold text-lg cursor-pointer text-primary">Inondation</Label>
-                                                    </div>
-                                                </div>
-                                            </RadioGroup>
-                                            <div className="mt-4 px-4">
-                                                <Label className="font-bold text-primary text-sm mb-2 block">Donnez-nous plus d’informations sur votre demande</Label>
-                                                <Textarea
-                                                    placeholder="Détaillez ici votre besoin spécifique (type de sinistre, surface concernée, urgence particulière...)"
-                                                    ref={additionalInfoRef}
-                                                    className="min-h-[100px] border-primary/20"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Superficie de l'espace */}
-                                        <div>
-                                            <h3 className="text-xl font-bold bg-primary text-white p-3 rounded-lg mb-4 text-center">
-                                                Indiquez la superficie de votre espace en m²
-                                            </h3>
-                                            <div className="p-6 border border-primary/20 rounded-xl bg-white shadow-none flex items-center justify-start gap-4">
-                                                <Label htmlFor="surface" className="font-bold text-slate-700 text-base shrink-0">
-                                                    Surface (m²) :
-                                                </Label>
-                                                <Input
-                                                    id="surface"
-                                                    type="number"
-                                                    min="1"
-                                                    value={formData.surface}
-                                                    onChange={(e) => setFormData({ ...formData, surface: e.target.value })}
-                                                    className="w-32 text-center font-bold text-lg border-primary/20 focus-visible:ring-primary h-11"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Planning */}
-                                        <div>
-                                            <h3 className="text-xl font-bold bg-primary text-white p-3 rounded-lg mb-4 text-center">
-                                                Planning pour votre demande
-                                            </h3>
-                                            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                                                    {/* Column 1: Fixed Time */}
-                                                    <div className="space-y-3">
-                                                        <div className="flex items-center space-x-2.5">
-                                                            <input
-                                                                type="radio"
-                                                                id="fixed"
-                                                                name="schedulingType"
-                                                                checked={formData.schedulingType === "fixed"}
-                                                                onChange={() => setFormData({ ...formData, schedulingType: "fixed" })}
-                                                                className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
-                                                            />
-                                                            <label htmlFor="fixed" className="font-extrabold text-slate-800 text-sm cursor-pointer">
-                                                                Je souhaite une heure fixe
-                                                            </label>
-                                                        </div>
-                                                        <Input
-                                                            type="time"
-                                                            required
-                                                            value={formData.fixedTime}
-                                                            onChange={(e) => setFormData({ ...formData, fixedTime: e.target.value })}
-                                                            disabled={formData.schedulingType !== "fixed"}
-                                                            className="w-full max-w-[160px] text-center text-lg font-extrabold h-11 border-slate-200 rounded-xl"
-                                                        />
-                                                    </div>
-
-                                                    {/* Column 2: Flexible */}
-                                                    <div className="space-y-3">
-                                                        <div className="flex items-center space-x-2.5">
-                                                            <input
-                                                                type="radio"
-                                                                id="flexible"
-                                                                name="schedulingType"
-                                                                checked={formData.schedulingType === "flexible"}
-                                                                onChange={() => setFormData({ ...formData, schedulingType: "flexible" })}
-                                                                className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
-                                                            />
-                                                            <label htmlFor="flexible" className="font-extrabold text-slate-800 text-sm cursor-pointer">
-                                                                Je suis flexible
-                                                            </label>
-                                                        </div>
-                                                        <RadioGroup
-                                                            value={formData.schedulingTime}
-                                                            onValueChange={(value) => setFormData({ ...formData, schedulingTime: value })}
-                                                            disabled={formData.schedulingType !== "flexible"}
-                                                            className="space-y-2 pl-6"
-                                                        >
-                                                            <div className="flex items-center space-x-2.5">
-                                                                <RadioGroupItem value="morning" id="morning" className="border-primary text-primary" />
-                                                                <label htmlFor="morning" className="text-sm font-bold text-slate-700 cursor-pointer">
-                                                                    Le matin
-                                                                </label>
-                                                            </div>
-                                                            <div className="flex items-center space-x-2.5">
-                                                                <RadioGroupItem value="afternoon" id="afternoon" className="border-primary text-primary" />
-                                                                <label htmlFor="afternoon" className="text-sm font-bold text-slate-700 cursor-pointer">
-                                                                    L'après midi
-                                                                </label>
-                                                            </div>
-                                                        </RadioGroup>
-                                                    </div>
-
-                                                    {/* Column 3: Date */}
-                                                    <div className="space-y-3">
-                                                        <div className="font-extrabold text-slate-800 text-sm">Date d'intervention</div>
-                                                        <Input
-                                                            type="date"
-                                                            required
-                                                            value={formData.schedulingDate}
-                                                            onChange={(e) => setFormData({ ...formData, schedulingDate: e.target.value })}
-                                                            className="w-full border-slate-200 rounded-xl h-11 text-slate-700 font-medium"
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <HolidayNotice dateStr={formData.schedulingDate} holidays={holidays} />
-                                            </div>
-                                        </div>
-
-
-
-                                        {/* Où aura lieu votre ménage */}
-                                        <div>
-                                            <h3 className="text-xl font-bold bg-primary text-white p-3 rounded-lg mb-4 text-center">
-                                                Où aura lieu votre ménage ?
-                                            </h3>
-                                            <div className="grid md:grid-cols-2 gap-4 p-4 border rounded-xl bg-white mb-4">
-                                                <div className="space-y-1">
-                                                    <Label className="text-[10px] font-bold text-primary uppercase ml-1 underline">Ville*</Label>
-                                                    <Input
-                                                        required
-                                                        value={formData.city}
-                                                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                                                        className="h-12 font-medium border-primary/20"
-                                                        placeholder="Ex: Casablanca, Rabat"
-                                                    />
-                                                </div>
-                                                <div className="space-y-1">
-                                                    <Label className="text-[10px] font-bold text-primary uppercase ml-1 underline">Quartier*</Label>
-                                                    <Input
-                                                        placeholder="Votre quartier"
-                                                        ref={neighborhoodRef}
-                                                        className="h-12 border-primary/20 bg-white"
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="p-4 border rounded-xl bg-white shadow-sm">
-                                                <Label className="font-bold text-primary text-sm mb-2 block">Champs de repère</Label>
-                                                <Textarea
-                                                    placeholder="Précisez-nous des repères pour faciliter le travail de notre équipe (Ex: En face de l'école ou à côté de la boulangerie) ainsi que les particularités de l'espace..."
-                                                    ref={changeRepereNotesRef}
-                                                    className="min-h-[120px] font-medium leading-relaxed border-slate-200"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        {/* Mes Informations */}
-                                        <div className="bg-white border rounded-xl overflow-hidden shadow-sm">
-                                            <h3 className="text-xl font-bold bg-primary text-white p-3 text-center">
-                                                Mes informations
-                                            </h3>
-                                            <div className="p-6 grid md:grid-cols-2 gap-6">
-                                                <div className="space-y-2">
-                                                    <Label className="font-bold text-primary text-sm">Numéro de téléphone*</Label>
-                                                    <div className="space-y-3">
-                                                        <div className="flex gap-2">
-                                                            <PhonePrefixSelect
-                                                                ref={phonePrefixRef}
-                                                                defaultValue="+212"
-                                                                className="h-11 border-slate-300"
-                                                            />
-                                                            <Input
-                                                                type="tel"
-                                                                inputMode="tel"
-                                                                autoComplete="tel-national"
-                                                                placeholder="6 12 00 00 00"
-                                                                ref={phoneNumberRef}
-                                                                required
-                                                                className="border-slate-300 h-11 flex-1"
-                                                            />
-                                                        </div>
-                                                        <div className="flex items-center space-x-2">
-                                                            <Checkbox
-                                                                id="useWhatsapp"
-                                                                checked={formData.useWhatsappForPhone}
-                                                                onCheckedChange={(checked) => {
-                                                                    setFormData(prev => ({ ...prev, useWhatsappForPhone: !!checked }));
-                                                                }}
-                                                                className="data-[state=checked]:bg-primary border-primary"
-                                                            />
-                                                            <label
-                                                                htmlFor="useWhatsapp"
-                                                                className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-slate-600"
-                                                            >
-                                                                Utilisez-vous ce numéro pour WhatsApp ?
-                                                            </label>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label className="font-bold text-primary text-sm">Numéro whatsapp</Label>
-                                                    <div className="flex gap-2">
-                                                        <PhonePrefixSelect
-                                                            ref={whatsappPrefixRef}
-                                                            defaultValue="+212"
-                                                            className="h-11 border-slate-300"
-                                                            disabled={formData.useWhatsappForPhone}
-                                                            ariaLabel="Indicatif WhatsApp du pays"
-                                                        />
-                                                        <Input
-                                                            type="tel"
-                                                            inputMode="tel"
-                                                            autoComplete="tel-national"
-                                                            placeholder="6 12 00 00 00"
-                                                            ref={whatsappNumberRef}
-                                                            className="border-slate-300 h-11 flex-1"
-                                                            disabled={formData.useWhatsappForPhone}
-                                                        />
-                                                    </div>
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label className="font-bold text-primary text-sm">Nom*</Label>
-                                                    <Input
-                                                        ref={lastNameRef}
-                                                        required
-                                                        className="h-11 border-slate-300 font-bold"
-                                                        placeholder="Votre nom"
-                                                    />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <Label className="font-bold text-primary text-sm">Prénom*</Label>
-                                                    <Input
-                                                        ref={firstNameRef}
-                                                        required
-                                                        className="h-11 border-slate-300 capitalize font-bold"
-                                                        placeholder="Votre prénom"
-                                                    />
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <PromoCodeInput
-                                            segment="particulier"
-                                            service="nettoyage post-sinistre"
-                                            onApplyPromo={setPromoCode}
-                                            getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
-                                        />
- 
-                                        <div className="flex justify-center pt-8">
-                                            <Button
-                                                type="submit"
-                                                disabled={isSubmitting}
-                                                className="bg-primary hover:bg-primary/90 text-white px-8 py-4 text-base font-bold shadow-lg shadow-primary/20 h-auto rounded-full w-full md:w-auto md:min-w-[260px] transition-all hover:scale-105 active:scale-95 tracking-widest disabled:opacity-70 disabled:cursor-not-allowed"
-                                            >
-                                                {isSubmitting ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                                        Envoi en cours...
-                                                    </div>
-                                                ) : (
-                                                    "Demander un devis"
-                                                )}
-                                            </Button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </section>
-
-                    <OtherServices type="particulier" currentServiceUrl="/services/particulier/menage-post-sinistre" />
-                </main>
-            </div>
-            <Footer />
-
-            <Dialog open={showConfirmation} onOpenChange={handleCloseConfirmation}>
-                <DialogContent className="sm:max-w-md bg-white border-primary/20">
-                    <DialogHeader>
-                        <DialogTitle className="text-primary text-2xl font-bold">Confirmation</DialogTitle>
-                        <DialogDescription className="text-slate-700 text-lg mt-4 leading-relaxed">
-                            {getConfirmationMessage(customerName, true)}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="mt-6">
-                        <Button
-                            onClick={() => handleCloseConfirmation(false)}
-                            className="bg-primary hover:bg-primary/90 text-white rounded-full px-8"
-                        >
-                            Fermer
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
-};
+const FAQ_ITEMS: Array<{ q: string; a: string }> = [
+  {
+    q: "Quel est le prix d’un nettoyage après sinistre ?",
+    a: "Chaque demande est étudiée au cas par cas. Aucun prix d’appel ni minimum public.",
+  },
+  {
+    q: "Comment régler mon nettoyage après sinistre ?",
+    a: "Un acompte de 50 % du montant du devis accepté est demandé avant intervention. Le solde est réglé à la réception, en espèces, par virement bancaire ou par chèque. La demande d’évaluation ne constitue pas une réservation.",
+  },
+  {
+    q: "Mon assurance prend en charge le nettoyage : qui règle la prestation ?",
+    a: "Vous réglez directement Agence Ménage selon les conditions du devis (50 % avant intervention, solde à la réception). Vous effectuez ensuite vos démarches de remboursement auprès de votre assurance, selon les garanties de votre contrat. Agence Ménage ne facture pas directement votre assureur.",
+  },
+  {
+    q: "Quelles sont les conditions d’annulation de ma prestation ?",
+    a: "Si vous annulez au moins 48 h avant le début prévu de l’intervention, votre acompte est intégralement remboursé. Si vous annulez moins de 48 h avant, l’acompte est retenu, sous réserve de vos droits légaux.",
+  },
+  {
+    q: "Puis-je reporter ma prestation après avoir versé un acompte ?",
+    a: "Vous pouvez reporter une première fois votre intervention sans supplément si vous nous prévenez au moins 48 h avant le début prévu, selon les disponibilités. Votre acompte est conservé pour la prestation reprogrammée. Les demandes de report supplémentaires ou reçues moins de 48 h avant sont examinées au cas par cas par notre service client, sous réserve de vos droits légaux.",
+  },
+  {
+    q: "Que se passe-t-il si Agence Ménage annule ma prestation ?",
+    a: "Si Agence Ménage annule votre intervention, nous vous proposons en priorité un nouveau créneau sans supplément, selon les disponibilités. Vous pouvez choisir de reprogrammer la prestation ou de recevoir le remboursement intégral de votre acompte.",
+  },
+  {
+    q: "Quel est le délai de remboursement ?",
+    a: "Lorsqu’un remboursement vous est dû par Agence Ménage, il est effectué sous 7 jours ouvrés, ou plus tôt si la loi l’exige.",
+  },
+  {
+    q: "Intervenez-vous en urgence 24h/24 ?",
+    a: "Non, nous n’assurons pas de permanence 24h/24. Nous vous rappelons pour évaluer la situation, puis nous vous donnons un délai d’intervention.",
+  },
+  {
+    q: "Dans quelles villes intervenez-vous ?",
+    a: "Casablanca, Rabat et Marrakech, sous réserve de la faisabilité et de la disponibilité.",
+  },
+  {
+    q: "Puis-je demander un devis si les lieux ne sont pas sécurisés ?",
+    a: "Oui pour une étude uniquement. Ne vous exposez pas à un danger ; l’intervention exige la sécurisation préalable.",
+  },
+  {
+    q: "Nettoyez-vous après un incendie ?",
+    a: "Une évaluation est indispensable. Nous ne promettons pas de décontamination spécialisée.",
+  },
+  {
+    q: "Faites-vous l’assèchement technique ?",
+    a: "Non. Nous étudions uniquement les prestations de remise en propreté compatibles avec nos moyens.",
+  },
+  {
+    q: "Dois-je envoyer des photos ?",
+    a: "Non. Elles facilitent l’étude si elles sont déjà disponibles et peuvent être transmises en sécurité.",
+  },
+  {
+    q: "Une visite technique est-elle obligatoire ?",
+    a: "Non systématiquement. Elle dépend de la nature du sinistre, de l’accès et de la complexité.",
+  },
+  {
+    q: "Le devis garantit-il un résultat de remise à neuf ?",
+    a: "Non. Le périmètre porte sur la remise en propreté des surfaces récupérables, pas sur la réparation des dommages.",
+  },
+  {
+    q: "Que faire si je ne suis pas satisfait de mon ménage ?",
+    a: "Contactez notre service client. Nous examinons chaque réclamation et, si une mauvaise exécution de la prestation convenue relève de notre responsabilité, nous organisons une intervention corrective gratuite, selon nos disponibilités. La correction reste limitée au périmètre convenu et à un site sécurisé. Les prestations complémentaires font l’objet d’un devis.",
+  },
+];
 
 export default function NettoyageUrgenceClient() {
-    return (
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-bold text-2xl text-primary animate-pulse">Chargement...</div>}>
-            <NettoyageUrgenceContent />
-        </Suspense>
-    );
+  const { config } = useSiteConfig();
+  const phoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
+  const phoneDisplay = config.phone_mobile_1 || "06 64 22 67 90";
+  const todayISO = useMemo(() => getTodayCasablancaISO(), []);
+
+  const [step, setStep] = useState<1 | 2>(1);
+  const [audience, setAudience] = useState<"private" | "business">("private");
+  const [city, setCity] = useState("");
+  const [company, setCompany] = useState("");
+  const [kind, setKind] = useState("");
+  const [safety, setSafety] = useState("");
+  const [property, setProperty] = useState("");
+  const [surface, setSurface] = useState("");
+  const [description, setDescription] = useState("");
+  const [access, setAccess] = useState("");
+  const [date, setDate] = useState("");
+  const [photos, setPhotos] = useState<File[]>([]);
+
+  // Step 2
+  const [contact, setContact] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [district, setDistrict] = useState("");
+
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedRef, setSubmittedRef] = useState<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
+  const startedRef = useRef(false);
+
+  const isBusiness = audience === "business";
+  const showSafetyRisk = safety === "no" || safety === "unknown";
+
+  const markStarted = () => {
+    if (!startedRef.current) {
+      startedRef.current = true;
+      trackBookingStart("post_sinistre", isBusiness ? "entreprise" : "particulier");
+    }
+  };
+
+  const scrollToForm = () => {
+    const el = document.getElementById("devis");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handlePhotosChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files || []);
+    if (
+      selected.length > MAX_PHOTOS ||
+      selected.some((f) => !ALLOWED_PHOTO_TYPES.has(f.type) || f.size > MAX_PHOTO_BYTES)
+    ) {
+      setError("Maximum 5 images JPG, PNG ou WebP de 10 Mo chacune.");
+      setPhotos([]);
+      e.target.value = "";
+      return;
+    }
+    setError("");
+    setPhotos(selected);
+  };
+
+  const validateStep1 = (): boolean => {
+    if (!city) {
+      setError("Veuillez sélectionner la ville du logement ou des locaux.");
+      return false;
+    }
+    if (isBusiness && !company.trim()) {
+      setError("Veuillez indiquer le nom de l’entreprise ou du syndic.");
+      return false;
+    }
+    if (!kind) {
+      setError("Veuillez sélectionner la nature du sinistre.");
+      return false;
+    }
+    if (!safety) {
+      setError("Veuillez préciser si le danger est écarté et les lieux sécurisés.");
+      return false;
+    }
+    if (!property) {
+      setError("Veuillez préciser le type de logement ou de locaux.");
+      return false;
+    }
+    if (!description.trim()) {
+      setError("Veuillez décrire brièvement les zones touchées par le sinistre.");
+      return false;
+    }
+    setError("");
+    return true;
+  };
+
+  const handleNext = () => {
+    markStarted();
+    if (validateStep1()) {
+      setStep(2);
+      scrollToForm();
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (step === 1) {
+      handleNext();
+      return;
+    }
+
+    if (!contact.trim()) {
+      setError("Veuillez indiquer votre nom complet.");
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      setError("Veuillez saisir un numéro de téléphone marocain ou international valide.");
+      return;
+    }
+    setError("");
+
+    setSubmitting(true);
+    try {
+      let attachmentIds: string[] = [];
+      if (photos.length > 0) {
+        const uploaded = await uploadPublicAttachments(photos, "post_sinistre");
+        attachmentIds = uploaded.map((u) => u.id);
+      }
+
+      if (!idempotencyKeyRef.current) {
+        idempotencyKeyRef.current =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? crypto.randomUUID()
+            : `psb2c-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
+
+      // Routage CRM strict selon le profil choisi (AM25)
+      const resolvedSegment: "entreprise" | "particulier" = isBusiness
+        ? "entreprise"
+        : "particulier";
+
+      const res = await createDemande({
+        service: "Post-sinistre",
+        segment: resolvedSegment,
+        audience: resolvedSegment,
+        client_nom: contact.trim(),
+        client_entity: isBusiness ? company.trim() : null,
+        client_phone: normalizePhone(phone),
+        client_email: email.trim() || null,
+        client_ville: city,
+        client_quartier: district.trim() || null,
+        date_intervention: date || null,
+        is_devis: true,
+        prix: null,
+        idempotency_key: idempotencyKeyRef.current,
+        attachment_ids: attachmentIds,
+        formulaire_data: {
+          service_code: isBusiness ? "post_sinistre_b2b" : "post_sinistre_b2c",
+          source_url: "/services/particulier/menage-post-sinistre",
+          audience_selected: resolvedSegment,
+          city,
+          company: isBusiness ? company.trim() : null,
+          sinistre_kind: kind,
+          safety_status: safety,
+          safety_label: SAFETY_LABELS[safety] || safety,
+          property_type: property,
+          surface_m2: surface ? Number(surface) : null,
+          description: description.trim(),
+          access_constraints: access.trim() || null,
+          desired_date: date || null,
+          attachments_count: attachmentIds.length,
+        },
+      });
+
+      setSubmittedRef(res?.id ? `PS-${res.id}` : "Confirmée");
+      idempotencyKeyRef.current = null;
+      scrollToForm();
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : `Votre demande n’a pas pu être envoyée pour le moment. Veuillez réessayer ou nous contacter au ${phoneDisplay}.`
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetForm = () => {
+    setSubmittedRef(null);
+    setStep(1);
+    setAudience("private");
+    setCity("");
+    setCompany("");
+    setKind("");
+    setSafety("");
+    setProperty("");
+    setSurface("");
+    setDescription("");
+    setAccess("");
+    setDate("");
+    setPhotos([]);
+    setContact("");
+    setPhone("");
+    setEmail("");
+    setDistrict("");
+    setError("");
+    idempotencyKeyRef.current = null;
+  };
+
+  return (
+    <div className="rc3-page rc3-b2b">
+      <Header />
+
+      <main id="main-content">
+        <section className="hero">
+          <div className="container herogrid">
+            <div className="heroCopy">
+              <span className="tag">Particuliers et entreprises • Casablanca · Rabat · Marrakech</span>
+              <h1>Nettoyage après sinistre : retrouvez un espace propre</h1>
+              <p className="lead">
+                Après un dégât des eaux, un incendie ou des intempéries, notre équipe étudie votre
+                situation pour proposer une remise en propreté adaptée, lorsque les conditions le
+                permettent.
+              </p>
+
+              <div className="selling">
+                <span>Étude au cas par cas</span>
+                <span>Locaux sécurisés</span>
+                <span>Sur devis</span>
+              </div>
+
+              <a className="btn" href="#devis">
+                Demander une évaluation →
+              </a>
+
+              <p className="micro rhMicro">
+                Pas de réservation immédiate. Délai et faisabilité confirmés après évaluation.
+              </p>
+
+              <div className="heroPhoto">
+                <img
+                  alt="Intervenante Agence Ménage en tenue professionnelle"
+                  src="/assets/embedded/30c8d403a78447488dd6.jpg"
+                />
+                <small>
+                  Équipe Agence Ménage • illustration générale, pas une réalisation post-sinistre
+                </small>
+              </div>
+            </div>
+
+            <div className="booking" id="devis" aria-labelledby="formTitle">
+              <div className="bookHead">
+                <span className="eyebrow">Évaluation préalable · Sur devis</span>
+                <h2 id="formTitle">Décrivez votre sinistre</h2>
+                <p aria-live="polite" className="micro" id="stepLabel">
+                  {submittedRef
+                    ? "Demande enregistrée"
+                    : step === 1
+                      ? "Étape 1 sur 2 — Votre situation"
+                      : "Étape 2 sur 2 — Vos coordonnées"}
+                </p>
+                <div aria-hidden="true" className="progress">
+                  <span className="on" />
+                  <span className={step === 2 || submittedRef ? "on" : ""} />
+                </div>
+              </div>
+
+              {submittedRef ? (
+                <div className="success" role="status" aria-live="polite">
+                  <div className="done">✓</div>
+                  <h2>Votre demande d’évaluation est enregistrée.</h2>
+                  <p>
+                    Notre équipe examinera votre demande avant de confirmer la faisabilité et un
+                    devis.
+                  </p>
+                  <button type="button" className="btn secondary" onClick={resetForm}>
+                    Nouvelle demande
+                  </button>
+                </div>
+              ) : (
+                <form id="sinForm" onSubmit={handleSubmit} noValidate>
+                  {step === 1 && (
+                    <div className="bookBody" id="step1">
+                      <div className="row2">
+                        <div className="fieldset">
+                          <label className="fieldlabel" htmlFor="ps-audience">
+                            Vous êtes *
+                          </label>
+                          <select
+                            id="ps-audience"
+                            className="field"
+                            value={audience}
+                            onChange={(e) => {
+                              markStarted();
+                              setAudience(e.target.value as "private" | "business");
+                            }}
+                            required
+                          >
+                            <option value="private">Particulier</option>
+                            <option value="business">Entreprise</option>
+                          </select>
+                        </div>
+                        <div className="fieldset">
+                          <label className="fieldlabel" htmlFor="ps-city">
+                            Ville *
+                          </label>
+                          <select
+                            id="ps-city"
+                            className="field"
+                            value={city}
+                            onChange={(e) => {
+                              markStarted();
+                              setCity(e.target.value);
+                            }}
+                            required
+                          >
+                            <option value="">Choisir une ville</option>
+                            <option value="Casablanca">Casablanca</option>
+                            <option value="Rabat">Rabat</option>
+                            <option value="Marrakech">Marrakech</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {isBusiness && (
+                        <div className="fieldset">
+                          <label className="fieldlabel" htmlFor="ps-company">
+                            Entreprise *
+                          </label>
+                          <input
+                            id="ps-company"
+                            autoComplete="organization"
+                            className="field"
+                            type="text"
+                            value={company}
+                            onChange={(e) => setCompany(e.target.value)}
+                            required
+                          />
+                        </div>
+                      )}
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-kind">
+                          Nature du sinistre *
+                        </label>
+                        <select
+                          id="ps-kind"
+                          className="field"
+                          value={kind}
+                          onChange={(e) => {
+                            markStarted();
+                            setKind(e.target.value);
+                          }}
+                          required
+                        >
+                          <option value="">Choisir le type de sinistre</option>
+                          <option value="Dégât des eaux / fuite">Dégât des eaux / fuite</option>
+                          <option value="Incendie / fumée">Incendie / fumée</option>
+                          <option value="Intempéries / inondation">Intempéries / inondation</option>
+                          <option value="Autre sinistre">Autre sinistre</option>
+                        </select>
+                      </div>
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-safety">
+                          Les lieux sont-ils sécurisés ? *
+                        </label>
+                        <select
+                          id="ps-safety"
+                          className="field"
+                          value={safety}
+                          onChange={(e) => setSafety(e.target.value)}
+                          required
+                        >
+                          <option value="">Choisir une réponse</option>
+                          <option value="yes">Oui, danger écarté</option>
+                          <option value="no">Non, danger encore présent</option>
+                          <option value="unknown">Je ne sais pas</option>
+                        </select>
+                        {showSafetyRisk && (
+                          <p className="risk" role="status">
+                            Ne pénétrez pas dans les lieux s’ils sont dangereux. Contactez les
+                            secours ou les professionnels compétents en cas de danger. Notre équipe
+                            ne pourra intervenir qu’après sécurisation. Vous pouvez transmettre une
+                            demande d’étude, sans réservation.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="row2">
+                        <div className="fieldset">
+                          <label className="fieldlabel" htmlFor="ps-property">
+                            Type de locaux *
+                          </label>
+                          <select
+                            id="ps-property"
+                            className="field"
+                            value={property}
+                            onChange={(e) => setProperty(e.target.value)}
+                            required
+                          >
+                            <option value="">Choisir</option>
+                            <option value="Appartement">Appartement</option>
+                            <option value="Maison / villa">Maison / villa</option>
+                            <option value="Bureaux / cabinet">Bureaux / cabinet</option>
+                            <option value="Commerce / showroom">Commerce / showroom</option>
+                            <option value="Entrepôt / hangar">Entrepôt / hangar</option>
+                            <option value="Hôtel / établissement">Hôtel / établissement</option>
+                            <option value="Autre">Autre</option>
+                          </select>
+                        </div>
+                        <div className="fieldset">
+                          <label className="fieldlabel" htmlFor="ps-surface">
+                            Surface touchée (m²)
+                          </label>
+                          <input
+                            id="ps-surface"
+                            className="field"
+                            type="number"
+                            min={1}
+                            step={1}
+                            value={surface}
+                            onChange={(e) => setSurface(e.target.value)}
+                            placeholder="Si connue"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-description">
+                          Décrivez les dégâts *
+                        </label>
+                        <textarea
+                          id="ps-description"
+                          className="field"
+                          rows={3}
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Pièces touchées, résidus, état actuel…"
+                          required
+                        />
+                      </div>
+
+                      <details className="accordion">
+                        <summary>Ajouter des précisions ou des photos (facultatif)</summary>
+                        <div className="inside">
+                          <div className="fieldset">
+                            <label className="fieldlabel" htmlFor="ps-access">
+                              Accès et contraintes
+                            </label>
+                            <input
+                              id="ps-access"
+                              className="field"
+                              type="text"
+                              value={access}
+                              onChange={(e) => setAccess(e.target.value)}
+                              placeholder="Étage, ascenseur, accès véhicule…"
+                            />
+                          </div>
+                          <div className="fieldset">
+                            <label className="fieldlabel" htmlFor="ps-date">
+                              Date souhaitée
+                            </label>
+                            <input
+                              id="ps-date"
+                              className="field"
+                              type="date"
+                              min={todayISO}
+                              value={date}
+                              onChange={(e) => setDate(e.target.value)}
+                            />
+                          </div>
+                          <div className="fieldset">
+                            <label className="fieldlabel" htmlFor="ps-photos">
+                              Photos déjà disponibles
+                            </label>
+                            <input
+                              id="ps-photos"
+                              className="field"
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              multiple
+                              onChange={handlePhotosChange}
+                            />
+                            <p className="micro">
+                              Facultatif : 5 photos JPG, PNG ou WebP de 10 Mo maximum chacune. Ne
+                              prenez pas de photos si cela vous expose à un danger.
+                              {photos.length > 0 && ` ${photos.length} photo(s) sélectionnée(s).`}
+                            </p>
+                          </div>
+                        </div>
+                      </details>
+
+                      {error && (
+                        <p className="error" role="alert">
+                          {error}
+                        </p>
+                      )}
+
+                      <button type="button" className="btn full" onClick={handleNext}>
+                        Continuer →
+                      </button>
+                    </div>
+                  )}
+
+                  {step === 2 && (
+                    <div className="bookBody" id="step2">
+                      <button
+                        type="button"
+                        className="am-help-context"
+                        onClick={() => window.dispatchEvent(new Event("am-open-help-dialog"))}
+                      >
+                        Besoin d’aide ?
+                      </button>
+                      <button
+                        type="button"
+                        className="back"
+                        onClick={() => {
+                          setError("");
+                          setStep(1);
+                        }}
+                      >
+                        ← Modifier ma demande
+                      </button>
+
+                      <div className="summaryBox" aria-live="polite" style={{ marginBottom: 14 }}>
+                        <p>
+                          <strong>Profil :</strong> {isBusiness ? "Entreprise" : "Particulier"}
+                        </p>
+                        <p>
+                          <strong>Ville :</strong> {city}
+                        </p>
+                        <p>
+                          <strong>Sinistre :</strong> {kind}
+                        </p>
+                        <p>
+                          <strong>Lieux sécurisés :</strong> {SAFETY_LABELS[safety] || safety}
+                        </p>
+                        <p>
+                          <strong>Locaux :</strong> {property}
+                          {surface ? ` · ${surface} m²` : ""}
+                        </p>
+                        <p>
+                          <strong>Photos jointes :</strong> {photos.length} fichier(s)
+                        </p>
+                        {safety !== "yes" && (
+                          <p className="risk" style={{ marginTop: 8 }}>
+                            Demande d’étude uniquement — intervention impossible avant sécurisation.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-contact">
+                          Nom et prénom *
+                        </label>
+                        <input
+                          id="ps-contact"
+                          autoComplete="name"
+                          className="field"
+                          type="text"
+                          value={contact}
+                          onChange={(e) => setContact(e.target.value)}
+                          required
+                        />
+                      </div>
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-phone">
+                          Téléphone *
+                        </label>
+                        <input
+                          id="ps-phone"
+                          autoComplete="tel"
+                          className="field"
+                          type="tel"
+                          inputMode="tel"
+                          dir="ltr"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="06… ou +212…"
+                          required
+                        />
+                      </div>
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-email">
+                          E-mail (facultatif)
+                        </label>
+                        <input
+                          id="ps-email"
+                          autoComplete="email"
+                          className="field"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="fieldset">
+                        <label className="fieldlabel" htmlFor="ps-district">
+                          Quartier / adresse (facultatif)
+                        </label>
+                        <input
+                          id="ps-district"
+                          autoComplete="street-address"
+                          className="field"
+                          type="text"
+                          value={district}
+                          onChange={(e) => setDistrict(e.target.value)}
+                        />
+                      </div>
+
+                      {error && (
+                        <p className="error" role="alert">
+                          {error}
+                        </p>
+                      )}
+
+                      <p className="micro">
+                        Vos coordonnées serviront à traiter votre demande d’étude. Aucun prix ni
+                        délai n’est garanti avant validation technique.
+                      </p>
+                      <p className="am-privacy-notice">
+                        Vos informations servent à traiter votre demande.{" "}
+                        <Link href="/confidentialite">Confidentialité</Link> ·{" "}
+                        <Link href="/conditions-generales">Conditions générales</Link>.
+                      </p>
+
+                      <button type="submit" className="btn full" disabled={submitting}>
+                        {submitting ? "Envoi en cours…" : "Envoyer ma demande d’évaluation"}
+                      </button>
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="sections white" id="prestations">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Types de sinistres</span>
+              <h2>Chaque situation est étudiée individuellement</h2>
+            </div>
+            <div className="rhGrid four">
+              <article className="rhCard">
+                <h3>Dégât des eaux</h3>
+                <p>
+                  Fuites, débordements et infiltrations : évaluation de la nature de l’eau, des
+                  résidus et de l’état des surfaces.
+                </p>
+              </article>
+              <article className="rhCard">
+                <h3>Incendie et fumées</h3>
+                <p>
+                  Évaluation préalable des surfaces récupérables et des risques. Aucune
+                  décontamination spécialisée promise.
+                </p>
+              </article>
+              <article className="rhCard">
+                <h3>Intempéries</h3>
+                <p>
+                  Boue et salissures après intempéries, uniquement dans des locaux sécurisés et
+                  sans contamination dangereuse.
+                </p>
+              </article>
+              <article className="rhCard">
+                <h3>Autre sinistre</h3>
+                <p>
+                  Étude de faisabilité avant toute proposition. Chaque demande peut être acceptée,
+                  adaptée ou refusée.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="sections soft">
+          <div className="container">
+            <div className="heading">
+              <h2>Vous représentez une entreprise ?</h2>
+              <p>
+                Découvrez notre parcours professionnel de remise en propreté des bureaux, commerces
+                et autres locaux.
+              </p>
+              <Link className="btn secondary" href="/services/entreprise/menage-post-sinistre">
+                Nettoyage post-sinistre entreprises →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="sections white" id="inclus">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Périmètre sur devis</span>
+              <h2>Ce que nous pouvons étudier</h2>
+            </div>
+            <div className="rhGrid">
+              <article className="rhCard">
+                <h3>Sols et surfaces lavables</h3>
+                <p>Nettoyage approfondi des sols, murs lavables et surfaces accessibles selon le devis.</p>
+              </article>
+              <article className="rhCard">
+                <h3>Mobilier récupérable</h3>
+                <p>Nettoyage des éléments accessibles et récupérables, sans garantie de restauration.</p>
+              </article>
+              <article className="rhCard">
+                <h3>Sanitaires et vitrages</h3>
+                <p>Nettoyage et désinfection courante des sanitaires ; vitrages accessibles.</p>
+              </article>
+              <article className="rhCard">
+                <h3>Résidus non dangereux</h3>
+                <p>Enlèvement des salissures et résidus compatibles avec nos moyens.</p>
+              </article>
+              <article className="rhCard">
+                <h3>Équipements spécifiques</h3>
+                <p>
+                  Aspiration d’eaux résiduelles non contaminées et nettoyage mécanique uniquement si
+                  les moyens et la sécurité le permettent.
+                </p>
+              </article>
+              <article className="rhCard">
+                <h3>Options sur devis</h3>
+                <p>Évacuation de mobilier endommagé et traitement d’odeurs uniquement après étude et accord.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="sections soft" id="exclus">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Limites de notre intervention</span>
+              <h2>Ce que nous ne prenons pas en charge</h2>
+            </div>
+            <div className="rhGrid four">
+              <article className="rhCard">
+                <h3>Travaux techniques</h3>
+                <p>Assèchement du bâtiment, plomberie, électricité, peinture, rénovation et réparation.</p>
+              </article>
+              <article className="rhCard">
+                <h3>Risques spécialisés</h3>
+                <p>
+                  Décontamination incendie, amiante, produits toxiques, eaux contaminées,
+                  moisissures importantes et risques biologiques.
+                </p>
+              </article>
+              <article className="rhCard">
+                <h3>Restauration des biens</h3>
+                <p>Restauration de mobilier, remise à neuf des revêtements et réparation de dommages.</p>
+              </article>
+              <article className="rhCard">
+                <h3>Situations non couvertes</h3>
+                <p>Nettoyage après décès ; aucune intervention en présence d’un danger actif.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="sections white" id="methode">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Notre méthode</span>
+              <h2>De la demande à la réception</h2>
+            </div>
+            <div className="rhGrid four">
+              <article className="rhCard">
+                <h3>1. Décrivez votre situation</h3>
+                <p>Ville, nature du sinistre, état des lieux, accès et surface si connue.</p>
+              </article>
+              <article className="rhCard">
+                <h3>2. Évaluation de faisabilité</h3>
+                <p>Analyse des risques, des moyens disponibles et, si nécessaire, visite technique.</p>
+              </article>
+              <article className="rhCard">
+                <h3>3. Devis personnalisé</h3>
+                <p>
+                  Périmètre, exclusions, prix et délai proposés avant tout engagement. Acompte de
+                  50 % du devis accepté avant intervention.
+                </p>
+              </article>
+              <article className="rhCard">
+                <h3>4. Intervention et réception</h3>
+                <p>
+                  Après accord et sécurisation, intervention selon le périmètre validé, puis contrôle
+                  de la prestation et règlement du solde à la réception.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="sections soft" id="faq">
+          <div className="container">
+            <div className="heading">
+              <span className="eyebrow">Questions fréquentes</span>
+              <h2>Vos questions sur le nettoyage après sinistre</h2>
+            </div>
+            <div className="faqCols">
+              {FAQ_ITEMS.map((item, idx) => (
+                <details key={idx}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="seoCta">
+          <div className="container">
+            <h2>Décrivez votre sinistre à notre équipe.</h2>
+            <a className="btn" href="#devis">
+              Demander une évaluation →
+            </a>
+            <a
+              className="btn secondary"
+              href={phoneHref}
+              onClick={() => trackPhoneClick("post_sinistre_b2c_bottom")}
+            >
+              Appeler
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  );
 }

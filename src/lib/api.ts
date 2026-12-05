@@ -59,9 +59,12 @@ export interface BlogPost {
   content: string;
   featured_image: string | null;
   banner_color: string;
+  is_featured?: boolean;
   category: number | null;
-  category_name: string;
-  author_name: string;
+  category_name?: string;
+  category_details?: { id: number; name: string; slug: string } | null;
+  author_name?: string;
+  author_details?: { id: number; first_name?: string; last_name?: string; full_name?: string } | null;
   published_at: string | null;
   created_at: string;
   tags: Tag[];
@@ -69,18 +72,60 @@ export interface BlogPost {
   related_services?: RelatedService[];
 }
 
+const TECHNICAL_ERROR_PATTERNS = [
+  /\bhttp\s*\d{3}\b/i,
+  /\bstatus\s*code\b/i,
+  /\bfailed\s+to\s+fetch\b/i,
+  /\bload\s+failed\b/i,
+  /\bnetwork\s*error\b/i,
+  /\btypeerror\b/i,
+  /\bsyntaxerror\b/i,
+  /\btraceback\b/i,
+  /\bexception\b/i,
+  /\bserializer\b/i,
+  /\bcsrf\b/i,
+  /\bsql\b/i,
+  /\bjson\b/i,
+  /\beconn/i,
+  /\bthis\s+field\b/i,
+  /\benter\s+a\s+valid\b/i,
+  /\bensure\s+this\b/i,
+  /\binternal\s+server\s+error\b/i,
+  /\bbad\s+gateway\b/i,
+  /\bservice\s+unavailable\b/i,
+  /\bmime\b/i,
+  /\bmaquette\b/i,
+  /\bcôté\s+serveur\b/i,
+];
+
+function isFriendlyMessage(msg: string): boolean {
+  const clean = msg.trim();
+  if (!clean || clean.length > 260) return false;
+  return !TECHNICAL_ERROR_PATTERNS.some((p) => p.test(clean));
+}
+
 function extractFriendlyApiError(rawText: string, status: number): string {
+  if (status === 413) {
+    return "Les fichiers sélectionnés sont trop volumineux. Merci de réduire leur taille ou leur nombre.";
+  }
+  if (status === 429) {
+    return "Vous avez effectué plusieurs tentatives rapprochées. Merci de patienter quelques instants ou de nous contacter par téléphone / WhatsApp.";
+  }
+  if (status >= 500) {
+    return "Le service est momentanément indisponible. Merci de réessayer dans quelques instants ou de nous contacter par téléphone / WhatsApp.";
+  }
+
   try {
     const parsed = JSON.parse(rawText);
-    if (typeof parsed === 'string' && parsed.trim()) return parsed.trim();
+    if (typeof parsed === 'string' && isFriendlyMessage(parsed)) return parsed.trim();
     if (parsed && typeof parsed === 'object') {
-      if (typeof parsed.detail === 'string' && parsed.detail.trim()) return parsed.detail.trim();
-      if (typeof parsed.message === 'string' && parsed.message.trim()) return parsed.message.trim();
+      if (typeof parsed.detail === 'string' && isFriendlyMessage(parsed.detail)) return parsed.detail.trim();
+      if (typeof parsed.message === 'string' && isFriendlyMessage(parsed.message)) return parsed.message.trim();
       for (const val of Object.values(parsed)) {
-        if (Array.isArray(val) && typeof val[0] === 'string' && val[0].trim()) {
+        if (Array.isArray(val) && typeof val[0] === 'string' && isFriendlyMessage(val[0])) {
           return val[0].trim();
         }
-        if (typeof val === 'string' && val.trim()) {
+        if (typeof val === 'string' && isFriendlyMessage(val)) {
           return val.trim();
         }
       }
@@ -88,10 +133,14 @@ function extractFriendlyApiError(rawText: string, status: number): string {
   } catch {
     // non-JSON response
   }
-  if (status === 429) {
-    return "Vous avez effectué plusieurs tentatives rapprochées. Merci de patienter quelques instants ou de nous contacter par téléphone / WhatsApp.";
-  }
   return "Votre demande n'a pas pu être enregistrée. Vérifiez vos informations et réessayez, ou contactez-nous directement par téléphone / WhatsApp.";
+}
+
+function toFriendlyNetworkError(error: unknown, fallback: string): Error {
+  if (error instanceof Error && isFriendlyMessage(error.message)) {
+    return error;
+  }
+  return new Error(fallback);
 }
 
 export async function uploadPublicAttachments(
@@ -105,10 +154,18 @@ export async function uploadPublicAttachments(
     formData.append('files', file);
   }
 
-  const response = await fetch(`${API_URL}/api/public/attachments/`, {
-    method: 'POST',
-    body: formData,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api/public/attachments/`, {
+      method: 'POST',
+      body: formData,
+    });
+  } catch (err) {
+    console.error('Network error during uploadPublicAttachments:', err);
+    throw new Error(
+      "L'envoi de vos fichiers a échoué. Vérifiez votre connexion internet et réessayez."
+    );
+  }
 
   if (!response.ok) {
     const errorText = await response.text();
@@ -172,7 +229,10 @@ export async function createDemande(payload: DemandePayload) {
     return result;
   } catch (error) {
     console.error('Fetch error during createDemande:', error);
-    throw error;
+    throw toFriendlyNetworkError(
+      error,
+      "Impossible d'enregistrer votre demande pour le moment. Vérifiez votre connexion internet et réessayez, ou contactez-nous par téléphone / WhatsApp."
+    );
   }
 }
 
@@ -270,14 +330,17 @@ export async function createContactLead(
     return result;
   } catch (error) {
     console.error('Fetch error during createContactLead:', error);
-    throw error;
+    throw toFriendlyNetworkError(
+      error,
+      "Impossible d'envoyer votre message pour le moment. Vérifiez votre connexion internet et réessayez, ou contactez-nous par téléphone / WhatsApp."
+    );
   }
 }
 
 export async function getBlogPosts(): Promise<BlogPost[]> {
   try {
     const response = await fetch(`${API_URL}/api/public/blog/posts/`, {
-      next: { revalidate: 3600 },
+      next: { revalidate: 60 },
     });
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
     const data = await response.json();
@@ -295,7 +358,7 @@ export async function getBlogPostBySlug(slug: string): Promise<BlogPost | null> 
   }
   try {
     const response = await fetch(`${API_URL}/api/public/blog/posts/${encodeURIComponent(cleanSlug)}/`, {
-      next: { revalidate: 3600 },
+      next: { revalidate: 60 },
     });
     if (!response.ok) return null;
     return await response.json();

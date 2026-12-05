@@ -1,13 +1,23 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import MobileServiceDock from "@/components/MobileServiceDock";
 
 export default function GlobalMobileDock() {
   const pathname = usePathname() || "/";
+  const [isRtl, setIsRtl] = useState(false);
 
-  if (pathname === "/" || pathname.startsWith("/merci") || pathname.endsWith("/merci")) {
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const syncDir = () => setIsRtl(document.documentElement.dir === "rtl");
+    syncDir();
+    const observer = new MutationObserver(syncDir);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["dir"] });
+    return () => observer.disconnect();
+  }, [pathname]);
+
+  if (pathname === "/") {
     return null;
   }
 
@@ -15,7 +25,7 @@ export default function GlobalMobileDock() {
     return (
       <MobileServiceDock
         mode="recruitment"
-        ctaLabel="Postuler en ligne"
+        ctaLabel={isRtl ? "سجل باش تخدم معانا" : "Déposer ma candidature"}
         onCtaClick={() => {
           const target =
             document.getElementById("candidature") ||
@@ -52,15 +62,22 @@ export default function GlobalMobileDock() {
     if (pathname.includes("/menage-fin-chantier")) {
       return {
         label: "Demander un devis",
-        href: "#reservation",
+        href: isProPage ? "#devis" : "#reservation",
         service: isProPage ? "fin-de-chantier-b2b" : "fin-de-chantier-b2c",
       };
     }
     if (pathname.includes("/menage-post-sinistre")) {
       return {
         label: "Évaluation",
-        href: "#reservation",
+        href: "#devis",
         service: isProPage ? "post-sinistre-b2b" : "post-sinistre-b2c",
+      };
+    }
+    if (pathname.includes("/gestion-rh") || pathname.includes("/gestion-360")) {
+      return {
+        label: "Demander un devis",
+        href: "#devis",
+        service: pathname.includes("/gestion-360") ? "gestion-360" : "gestion-rh",
       };
     }
     if (isProPage) {

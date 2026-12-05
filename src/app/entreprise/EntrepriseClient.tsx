@@ -2,13 +2,13 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
-import "@/styles/rc3-mockup.css";
-import "@/styles/rc3-b2b.css";
-import Rc3Header from "@/components/rc3/Rc3Header";
-import Rc3Footer from "@/components/rc3/Rc3Footer";
-import Rc3B2bReferences from "@/components/rc3/Rc3B2bReferences";
+import "@/styles/base.css";
+import "@/styles/b2b.css";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import B2bReferences from "@/components/B2bReferences";
 import { createContactLead } from "@/lib/api";
-import { isValidRc3Phone, normalizeRc3Phone } from "@/lib/phone-validation";
+import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
 
 const SECTORS = [
   {
@@ -145,7 +145,7 @@ export default function EntrepriseClient() {
       setError("Veuillez renseigner votre nom et prénom.");
       return;
     }
-    if (!isValidRc3Phone(phone)) {
+    if (!isValidPhone(phone)) {
       setError("Vérifiez votre numéro de téléphone (format marocain ou international avec indicatif).");
       return;
     }
@@ -178,7 +178,7 @@ export default function EntrepriseClient() {
         channel: "contact_form",
         entity_name: company.trim(),
         contact_name: name.trim(),
-        phone: normalizeRc3Phone(phone),
+        phone: normalizePhone(phone),
         email: email.trim() || undefined,
         city: cities.trim(),
         service: offer,
@@ -204,7 +204,7 @@ export default function EntrepriseClient() {
 
   return (
     <div className="rc3-page rc3-b2b">
-      <Rc3Header />
+      <Header />
 
       <main id="main-content">
         {/* 1. HERO ENTREPRISES */}
@@ -230,7 +230,7 @@ export default function EntrepriseClient() {
                 <a
                   className="btn secondary"
                   download="Presentation_B2B_Agence_Menage.pdf"
-                  href="/assets/rc3/Presentation_B2B_Web.pdf"
+                  href="/assets/Presentation_B2B_Web.pdf"
                 >
                   Télécharger la présentation PDF
                 </a>
@@ -239,7 +239,7 @@ export default function EntrepriseClient() {
             <div className="entPhoto">
               <img
                 alt="Équipe de nettoyage en tenue, illustration de notre activité professionnelle"
-                src="/assets/rc3/embedded/47003573bfa53fa5d416.jpg"
+                src="/assets/embedded/47003573bfa53fa5d416.jpg"
               />
             </div>
           </div>
@@ -374,7 +374,7 @@ export default function EntrepriseClient() {
         </section>
 
         {/* 4. RÉFÉRENCES CLIENTS */}
-        <Rc3B2bReferences />
+        <B2bReferences />
 
         {/* 5. 12 SECTEURS D'INTERVENTION */}
         <section className="sections soft" id="secteurs">
@@ -585,8 +585,8 @@ export default function EntrepriseClient() {
                 <div className="entDone" role="status">
                   <h3>Votre demande a bien été enregistrée</h3>
                   <p>
-                    Référence : <strong>{submittedRef}</strong>. Notre équipe entreprises étudie
-                    votre besoin et vous recontacte selon le canal choisi.
+                    Notre équipe entreprises étudie votre besoin et vous recontacte selon le canal
+                    choisi.
                   </p>
                   <button
                     className="btn secondary"
@@ -817,7 +817,7 @@ export default function EntrepriseClient() {
         </section>
       </main>
 
-      <Rc3Footer />
+      <Footer />
     </div>
   );
 }

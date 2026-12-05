@@ -1,582 +1,883 @@
 "use client";
-import { useState, Suspense, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { SERVICE_COLORS } from "@/constants/service-colors";
-import { ChevronDown, ChevronUp } from "lucide-react";
+
+import React, { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import "@/styles/base.css";
+import "@/styles/fin-chantier.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ServiceHeroSection from "@/components/ServiceHeroSection";
-import OtherServices from "@/components/OtherServices";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { toast } from "sonner";
-import PromoCodeInput from "@/components/PromoCodeInput";
-import { PhonePrefixSelect, type PhonePrefixHandle, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
-import serviceChantier from "@/assets/service-fin-chantier-particulier.webp";
-import { createWhatsAppLink, formatBookingMessage, DESTINATION_PHONE_NUMBER, getConfirmationMessage } from "@/lib/whatsapp";
-import { sendBookingEmail } from "@/lib/email";
-import { useJoursFeries } from "@/hooks/useJoursFeries";
-import { HolidayNotice } from "@/components/booking/HolidayNotice";
-import "@/styles/sticky-summary.css";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog";
-import { CASABLANCA_NEIGHBORHOODS, DEFAULT_CITY, CITIES, SURCHARGE_CITIES, NEIGHBORHOODS_BY_CITY } from "@/constants/locations";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { createDemande, uploadPublicAttachments } from "@/lib/api";
+import { getTodayCasablancaISO } from "@/lib/v6-pricing";
+import { useSiteConfig } from "@/context/SiteConfigContext";
+import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
+import { trackBookingStart, trackWhatsappClick } from "@/lib/analytics";
 
-const INITIAL_FORM_DATA = {
-    propertyType: "studio",
-    surfaceArea: 50,
-    city: DEFAULT_CITY,
-    neighborhood: "",
-    schedulingTime: "morning",
-    schedulingType: "flexible",
-    schedulingHours: "09:00 - 12:00",
-    schedulingDate: "",
-    fixedTime: "14:00",
-    additionalServices: {},
-    phoneNumber: "",
-    phonePrefix: "+212",
-    useWhatsappForPhone: true,
-    whatsappPrefix: "+212",
-    whatsappNumber: "",
-    firstName: "",
-    lastName: "",
-    changeRepereNotes: ""
-};
+const EXTRA_OPTIONS = [
+  "Grattage important de peinture ou ciment",
+  "Traitement du marbre",
+  "Vitrages difficiles d’accès",
+  "Retrait de colle ou silicone",
+  "Évacuation de déchets de chantier",
+] as const;
 
-const MenageFinChantierContent = () => {
-    const [wasValidated, setWasValidated] = useState(false);
-    const [showConfirmation, setShowConfirmation] = useState(false);
-    const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
-    const [formData, setFormData] = useState(INITIAL_FORM_DATA);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [customerName, setCustomerName] = useState("");
-    const [promoCode, setPromoCode] = useState<any>(null);
-    const { data: holidays = [] } = useJoursFeries();
-    const router = useRouter();
+function newUuid(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `am_fc_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
-    // Champs texte non-contrôlés (lus au submit) pour éviter de re-rendre tout
-    // le formulaire à chaque frappe (optimisation INP).
-    const firstNameRef = useRef<HTMLInputElement>(null);
-    const lastNameRef = useRef<HTMLInputElement>(null);
-    const phonePrefixRef = useRef<PhonePrefixHandle>(null);
-    const phoneNumberRef = useRef<HTMLInputElement>(null);
-    const whatsappPrefixRef = useRef<PhonePrefixHandle>(null);
-    const whatsappNumberRef = useRef<HTMLInputElement>(null);
-    const neighborhoodRef = useRef<HTMLInputElement>(null);
-    const changeRepereNotesRef = useRef<HTMLTextAreaElement>(null);
+const ConditionSvg = ({ level }: { level: "light" | "medium" | "heavy" }) => {
+  const dots =
+    level === "light"
+      ? [
+          [20, 39, 1.2],
+          [57, 52, 1.75],
+          [94, 65, 2.3],
+          [49, 50, 1.2],
+          [86, 63, 1.75],
+        ]
+      : level === "medium"
+      ? [
+          [20, 39, 1.2],
+          [57, 52, 1.75],
+          [94, 65, 2.3],
+          [49, 50, 1.2],
+          [86, 63, 1.75],
+          [41, 48, 2.3],
+          [78, 61, 1.2],
+          [33, 46, 1.75],
+          [70, 59, 2.3],
+          [25, 44, 1.2],
+          [62, 57, 1.75],
+          [99, 42, 2.3],
+        ]
+      : [
+          [20, 39, 1.2],
+          [57, 52, 1.75],
+          [94, 65, 2.3],
+          [49, 50, 1.2],
+          [86, 63, 1.75],
+          [41, 48, 2.3],
+          [78, 61, 1.2],
+          [33, 46, 1.75],
+          [70, 59, 2.3],
+          [25, 44, 1.2],
+          [62, 57, 1.75],
+          [99, 42, 2.3],
+          [54, 55, 1.2],
+          [91, 40, 1.75],
+          [46, 53, 2.3],
+          [83, 66, 1.2],
+          [38, 51, 1.75],
+          [75, 64, 2.3],
+          [30, 49, 1.2],
+          [67, 62, 1.75],
+          [22, 47, 2.3],
+        ];
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        setWasValidated(true);
-
-        if (!e.currentTarget.checkValidity()) {
-            e.currentTarget.reportValidity();
-            return;
-        }
-
-        const firstName = firstNameRef.current?.value.trim() ?? "";
-        const lastName = lastNameRef.current?.value.trim() ?? "";
-        const phonePrefix = phonePrefixRef.current?.value.trim() || "+212";
-        const phoneNumber = phoneNumberRef.current?.value.trim() ?? "";
-        const whatsappPrefix = whatsappPrefixRef.current?.value.trim() || "+212";
-        const whatsappNumber = whatsappNumberRef.current?.value.trim() ?? "";
-        const neighborhood = neighborhoodRef.current?.value.trim() ?? "";
-        const changeRepereNotes = changeRepereNotesRef.current?.value.trim() ?? "";
-
-        if (!firstName || !lastName || !phoneNumber || !formData.city || !neighborhood) {
-            toast.error("Veuillez remplir tous les champs obligatoires");
-            return;
-        }
-
-        setIsSubmitting(true);
-        try {
-            const bookingData = {
-                ...formData,
-                firstName,
-                lastName,
-                neighborhood,
-                changeRepereNotes,
-                phonePrefix,
-                whatsappPrefix,
-                phoneNumber: formatPhoneWithPrefix(phonePrefix, phoneNumber),
-                whatsappNumber: formData.useWhatsappForPhone
-                    ? formatPhoneWithPrefix(phonePrefix, phoneNumber)
-                    : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber),
-                promoCodeId: promoCode ? promoCode.id : undefined,
-                promoCodeInput: promoCode ? promoCode.code : undefined
-            };
-
-            setCustomerName(`${firstName} ${lastName}`);
-
-            const message = formatBookingMessage("Nettoyage Fin de chantier", bookingData, "Sur devis", false);
-            const whatsappLink = createWhatsAppLink(DESTINATION_PHONE_NUMBER, message);
-
-            // Send email notification (await to ensure back-office recording)
-            const result = await sendBookingEmail("Nettoyage Fin de chantier", bookingData, "Sur devis", false);
-
-            if (result.success) {
-                setShowConfirmation(true);
-            } else {
-                if (result.emailSent) {
-                    setShowConfirmation(true);
-                } else {
-                    setShowConfirmation(true);
-                }
-            }
-        } catch (error) {
-            console.error(error);
-            toast.error("Une erreur est survenue lors de la réservation.");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
-    const handleCloseConfirmation = (open: boolean) => {
-        setShowConfirmation(open);
-        if (!open) {
-            setWasValidated(false);
-            setFormData(INITIAL_FORM_DATA);
-            router.push(window.location.pathname + "/merci");
-        }
-    };
-
-    return (
-        <div className="min-h-screen flex flex-col">
-            <Header />
-
-            <div className="bg-[hsl(var(--primary)/0.05)]" style={{ "--primary": SERVICE_COLORS.CHANTIER_P.hsl, "--secondary": `${SERVICE_COLORS.CHANTIER_P.hsl.split(' ').slice(0, 2).join(' ')} 90%` } as React.CSSProperties}>
-                <ServiceHeroSection
-                    title="Nettoyage Fin de chantier"
-                    description={`Le ménage de fin de chantier consiste à effectuer un nettoyage approfondi du logement ou des locaux après des travaux, afin de les rendre propres, sains et prêts à être utilisés.
-
-La prestation comprend : L’évacuation des poussières et résidus de chantier, Le nettoyage des sols (balayage, aspiration et lavage),Le dépoussiérage et le nettoyage des surfaces, murs et plinthes accessibles, Le nettoyage des vitres accessibles et encadrements, La désinfection des sanitaires, Le nettoyage de la cuisine, L’entretien des escaliers, balcons, terrasses et autres espaces accessibles.`}
-                    image={serviceChantier.src}
-                    primaryColor={SERVICE_COLORS.CHANTIER_P.hex}
-                    faqs={[
-                        {
-                            question: "Intervenez-vous avec du matériel industriel spécifique ?",
-                            answer: "Oui, un nettoyage post-travaux exige un équipement lourd et professionnel. Nos équipes interviennent sur votre site avec l'intégralité du matériel industriel nécessaire (aspirateurs de chantier à eau et poussière, monobrosses, raclettes professionnelles) pour garantir une remise en état parfaite de vos espaces fraîchement construits ou rénovés à Casablanca et Rabat."
-                        },
-                        {
-                            question: "Êtes-vous capables d'éliminer les traces tenaces (ciment, colle, peinture) ?",
-                            answer: "Absolument. Nos agents maîtrisent les techniques de nettoyage de fin de chantier. En combinant l'action de nos machines et de produits spécifiques rigoureusement adaptés à la nature de chaque tâche (voile de ciment, gouttes de peinture, résidus de scotch ou de colle), nous éliminons les salissures les plus tenaces tout en préservant l'intégrité de vos matériaux neufs et de vos sols fragiles."
-                        },
-                        {
-                            question: "Prenez-vous en charge l'évacuation des gravats et déchets de chantier ?",
-                            answer: "L'évacuation des gros encombrants et des gravats lourds n'est pas incluse dans notre prestation de nettoyage de base. Cependant, pour vous offrir une solution clé en main et vous faire gagner du temps avant la livraison de votre chantier, nous proposons le déblaiement en tant qu'option payante supplémentaire. Il suffit de nous le préciser lors de votre demande de devis."
-                        },
-                        {
-                            question: "Faut-il que l'eau et l'électricité soient raccordées pour votre intervention ?",
-                            answer: "Oui, c'est une condition indispensable à la réussite de notre mission. Pour pouvoir faire fonctionner nos équipements industriels et procéder au lessivage complet de vos surfaces, le chantier doit obligatoirement être raccordé à l'eau courante et à l'électricité le jour de l'intervention de nos équipes."
-                        }
-                    ]}
-                />
-
-                <main className="flex-1 bg-transparent py-12">
-                    <div className="container max-w-5xl">
-                        <div className="bg-primary/5 rounded-lg p-6 text-center mb-8 border border-primary/20">
-                            <h2 className="text-2xl font-bold text-primary mb-2 uppercase tracking-wide">
-                                FORMULAIRE DE RESERVATION
-                            </h2>
-                        </div>
-                        <form id="booking-form" onSubmit={handleSubmit} noValidate className={`flex flex-col lg:grid lg:grid-cols-3 gap-8 ${wasValidated ? 'was-validated' : ''}`}>
-                            <div className="lg:col-span-1 lg:order-last sticky-reservation-summary-container">
-                                <div className="lg:sticky lg:top-24 space-y-6">
-                                    <div className="bg-primary/5 rounded-lg border shadow-sm p-6 space-y-4 relative">
-                                        <h3 className="text-xl font-bold text-primary border-b pb-2 text-center">
-                                            Ma Réservation
-                                        </h3>
-                                        <div className="space-y-3">
-                                            <div className="flex justify-between gap-4 border-b border-primary/10 pb-2">
-                                                <span className="text-muted-foreground">Service:</span>
-                                                <span className="font-medium text-right text-slate-700 text-xs">Nettoyage Fin de chantier</span>
-                                            </div>
-
-                                            {/* Detailed info - hidden on mobile when collapsed */}
-                                            <div className={`space-y-3 ${!isSummaryExpanded ? 'max-lg:hidden' : ''}`}>
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-muted-foreground">Surface:</span>
-                                                    <span className="font-medium text-right text-slate-700">{formData.surfaceArea} m²</span>
-                                                </div>
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-muted-foreground">Date:</span>
-                                                    <span className="font-medium text-right text-slate-700">{formData.schedulingDate || "Non définie"}</span>
-                                                </div>
-                                                <div className="flex justify-between gap-4">
-                                                    <span className="text-muted-foreground">Heure:</span>
-                                                    <span className="font-medium text-right text-slate-700">
-                                                        {formData.schedulingType === "fixed" ? formData.fixedTime : (formData.schedulingTime === "morning" ? "Le matin" : "L'après midi")}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="pt-4 border-t">
-                                            {promoCode && (
-                                                <div className="flex justify-between text-emerald-600 font-medium mb-2 text-sm">
-                                                    <span>Code promo :</span>
-                                                    <span className="font-bold">{promoCode.code}</span>
-                                                </div>
-                                            )}
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-lg font-bold">Total</span>
-                                                <span className="text-xl font-bold text-primary italic">Sur devis</span>
-                                            </div>
-                                        </div>
-
-                                        {/* Toggle Button for Mobile */}
-                                        <button
-                                            type="button"
-                                            onClick={() => setIsSummaryExpanded(!isSummaryExpanded)}
-                                            className="lg:hidden absolute -bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center shadow-lg border-2 border-white z-20 hover:bg-primary/90 transition-transform active:scale-90"
-                                        >
-                                            {isSummaryExpanded ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="lg:col-span-2 space-y-8">
-
-                                <div className="bg-card rounded-lg p-4 md:p-6 border shadow-sm space-y-6">
-                                    <div>
-                                        <h3 className="text-xl font-bold bg-primary/10 text-primary p-3 rounded-lg mb-4 text-center">
-                                            Type d'habitation
-                                        </h3>
-                                        <RadioGroup
-                                            value={formData.propertyType}
-                                            onValueChange={(value) => setFormData({ ...formData, propertyType: value })}
-                                            className="flex flex-wrap gap-8 p-4"
-                                        >
-                                            {["Studio", "Appartement", "Duplex", "Villa", "Maison"].map((type) => (
-                                                <div key={type} className="flex items-center space-x-3">
-                                                    <RadioGroupItem value={type.toLowerCase()} id={type} className="border-primary text-primary" />
-                                                    <Label htmlFor={type} className="font-medium text-slate-700">{type}</Label>
-                                                </div>
-                                            ))}
-                                        </RadioGroup>
-                                    </div>
-
-                                    <div className="bg-card rounded-lg border shadow-sm space-y-6">
-                                        <h3 className="text-xl font-bold bg-primary/10 text-primary p-3 rounded-lg mb-4 text-center">
-                                            Indiquez la superficie de votre espace en m².
-                                        </h3>
-                                        <div className="p-8 space-y-8">
-                                            <div className="flex items-center gap-4">
-                                                <Label htmlFor="surface" className="font-bold text-slate-700 whitespace-nowrap">Surface (m²) :</Label>
-                                                <Input
-                                                    id="surface"
-                                                    type="number"
-                                                    min="1"
-                                                    required
-                                                    value={formData.surfaceArea}
-                                                    onChange={(e) => setFormData({ ...formData, surfaceArea: parseInt(e.target.value) || 0 })}
-                                                    className="text-lg font-bold border-slate-300 w-32"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Planning */}
-                                    <div>
-                                        <h3 className="text-xl font-bold bg-primary/10 text-primary p-3 rounded-lg mb-4 text-center">
-                                            Planning pour votre demande
-                                        </h3>
-                                        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
-                                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                                                {/* Column 1: Fixed Time */}
-                                                <div className="space-y-3">
-                                                    <div className="flex items-center space-x-2.5">
-                                                        <input
-                                                            type="radio"
-                                                            id="fixed"
-                                                            name="schedulingType"
-                                                            checked={formData.schedulingType === "fixed"}
-                                                            onChange={() => setFormData({ ...formData, schedulingType: "fixed" })}
-                                                            className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
-                                                        />
-                                                        <label htmlFor="fixed" className="font-bold text-slate-700 text-sm cursor-pointer">
-                                                            Je souhaite une heure fixe
-                                                        </label>
-                                                    </div>
-                                                    <Input
-                                                        type="time"
-                                                        required
-                                                        value={formData.fixedTime}
-                                                        onChange={(e) => setFormData({ ...formData, fixedTime: e.target.value })}
-                                                        disabled={formData.schedulingType !== "fixed"}
-                                                        className="w-full max-w-[160px] text-center text-lg font-bold h-11 border-slate-300 rounded-xl"
-                                                    />
-                                                </div>
-
-                                                {/* Column 2: Flexible */}
-                                                <div className="space-y-3">
-                                                    <div className="flex items-center space-x-2.5">
-                                                        <input
-                                                            type="radio"
-                                                            id="flexible"
-                                                            name="schedulingType"
-                                                            checked={formData.schedulingType === "flexible"}
-                                                            onChange={() => setFormData({ ...formData, schedulingType: "flexible" })}
-                                                            className="w-4 h-4 text-primary focus:ring-primary border-slate-300"
-                                                        />
-                                                        <label htmlFor="flexible" className="font-bold text-slate-700 text-sm cursor-pointer">
-                                                            Je suis flexible
-                                                        </label>
-                                                    </div>
-                                                    <RadioGroup
-                                                        value={formData.schedulingTime}
-                                                        onValueChange={(value) => setFormData({ ...formData, schedulingTime: value })}
-                                                        disabled={formData.schedulingType !== "flexible"}
-                                                        className="space-y-2 pl-6"
-                                                    >
-                                                        <div className="flex items-center space-x-2.5">
-                                                            <RadioGroupItem value="morning" id="morning" className="border-primary text-primary" />
-                                                            <label htmlFor="morning" className="text-sm font-medium text-slate-700 cursor-pointer">
-                                                                Le matin
-                                                            </label>
-                                                        </div>
-                                                        <div className="flex items-center space-x-2.5">
-                                                            <RadioGroupItem value="afternoon" id="afternoon" className="border-primary text-primary" />
-                                                            <label htmlFor="afternoon" className="text-sm font-medium text-slate-700 cursor-pointer">
-                                                                L'après midi
-                                                            </label>
-                                                        </div>
-                                                    </RadioGroup>
-                                                </div>
-
-                                                {/* Column 3: Date */}
-                                                <div className="space-y-3">
-                                                    <div className="font-bold text-slate-700 text-sm">Date</div>
-                                                    <Input
-                                                        type="date"
-                                                        required
-                                                        value={formData.schedulingDate}
-                                                        onChange={(e) => setFormData({ ...formData, schedulingDate: e.target.value })}
-                                                        className="w-full border-slate-300 rounded-xl h-11 text-slate-700 font-medium"
-                                                    />
-                                                </div>
-                                            </div>
-                                            <HolidayNotice dateStr={formData.schedulingDate} holidays={holidays} />
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <h3 className="text-xl font-bold bg-primary/10 text-primary p-3 rounded-lg mb-4 text-center">
-                                            Où aura lieu votre ménage ?
-                                        </h3>
-                                        <div className="grid md:grid-cols-2 gap-4 p-4 border rounded-xl bg-white mb-4">
-                                            <div className="space-y-2">
-                                                <Label className="text-xs font-bold text-slate-400">Ville</Label>
-                                                <Select
-                                                    value={formData.city}
-                                                    onValueChange={(value) => {
-                                                        setFormData({ ...formData, city: value });
-                                                        if (neighborhoodRef.current) neighborhoodRef.current.value = "";
-                                                    }}
-                                                >
-                                                    <SelectTrigger className="border-slate-300">
-                                                        <SelectValue placeholder="Sélectionner une ville" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {CITIES.map((c) => (
-                                                            <SelectItem key={c} value={c}>
-                                                                {c}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="text-xs font-bold text-slate-400">Quartier</Label>
-                                                <Input
-                                                    placeholder="Votre quartier"
-                                                    ref={neighborhoodRef}
-                                                    className="border-slate-300 h-11"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div className="flex items-start gap-3 p-3 mt-4 mb-4 bg-orange-50 border border-orange-100 rounded-xl shadow-sm">
-                                            <div className="mt-0.5 text-orange-500 flex-shrink-0">
-                                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <circle cx="12" cy="12" r="10" />
-                                                    <line x1="12" y1="8" x2="12" y2="12" />
-                                                    <line x1="12" y1="16" x2="12.01" y2="16" />
-                                                </svg>
-                                            </div>
-                                            <p className="text-xs font-medium text-orange-800 leading-relaxed">
-                                                Si vous êtes dans les zones <span className="font-bold">Bouskoura, Dar Bouazza, Mansouria, Almaz, Sidi Rahal, Benslimane, Mohammédia, Ville Verte...</span> un supplément de <span className="font-bold whitespace-nowrap px-1 bg-orange-200/50 rounded-md text-orange-700">50 MAD par intervenante et par passage</span> vous sera facturé pour faciliter le déplacement.
-                                            </p>
-                                        </div>
-                                        <div className="p-4 border rounded-xl bg-white">
-                                            <Label className="font-bold text-slate-700">Champs de repère</Label>
-                                            <Textarea
-                                                placeholder="Donnez-nous des repères pour faciliter le travail de ménage (points de référence pour la tournée du nettoyeur) après les points de repère"
-                                                required
-                                                ref={changeRepereNotesRef}
-                                                className="mt-2 border-slate-300"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                                        <h3 className="text-xl font-bold bg-primary/10 text-primary p-3 text-center">
-                                            Mes informations
-                                        </h3>
-                                        <div className="p-4 bg-primary/5 text-center">
-                                            <p className="text-sm font-bold text-primary">
-                                                Un chargé de clientèle prendra contact avec vous dans les plus brefs délais.
-                                            </p>
-                                        </div>
-                                        <div className="p-6 grid md:grid-cols-2 gap-4">
-                                            <div className="space-y-2">
-                                                <Label className="font-bold text-slate-700 text-sm">Numéro de téléphone*</Label>
-                                                <div className="space-y-3">
-                                                    <div className="flex gap-2">
-                                                        <PhonePrefixSelect
-                                                            ref={phonePrefixRef}
-                                                            defaultValue="+212"
-                                                            className="h-11 border-slate-300 text-slate-600"
-                                                        />
-                                                        <Input
-                                                            type="tel"
-                                                            inputMode="tel"
-                                                            autoComplete="tel-national"
-                                                            placeholder="6 12 00 00 00"
-                                                            ref={phoneNumberRef}
-                                                            required
-                                                            className="border-slate-300 h-11 flex-1"
-                                                        />
-                                                    </div>
-                                                    <div className="flex items-center space-x-2">
-                                                        <Checkbox
-                                                            id="useWhatsapp"
-                                                            checked={formData.useWhatsappForPhone}
-                                                            onCheckedChange={(checked) => {
-                                                                setFormData(prev => ({ ...prev, useWhatsappForPhone: !!checked }));
-                                                            }}
-                                                        />
-                                                        <label
-                                                            htmlFor="useWhatsapp"
-                                                            className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 text-slate-600"
-                                                        >
-                                                            Utilisez-vous ce numéro pour WhatsApp ?
-                                                        </label>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="font-bold text-slate-700 text-sm">Numéro whatsapp</Label>
-                                                <div className="flex gap-2">
-                                                    <PhonePrefixSelect
-                                                        ref={whatsappPrefixRef}
-                                                        defaultValue="+212"
-                                                        className="h-11 border-slate-300"
-                                                        disabled={formData.useWhatsappForPhone}
-                                                        ariaLabel="Indicatif WhatsApp du pays"
-                                                    />
-                                                    <Input
-                                                        type="tel"
-                                                        inputMode="tel"
-                                                        autoComplete="tel-national"
-                                                        placeholder="6 12 00 00 00"
-                                                        ref={whatsappNumberRef}
-                                                        className="border-slate-300 h-11 flex-1"
-                                                        disabled={formData.useWhatsappForPhone}
-                                                    />
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="font-bold text-slate-700 text-sm">Nom*</Label>
-                                                <Input
-                                                    ref={lastNameRef}
-                                                    required
-                                                    className="mt-1 border-slate-300 h-11"
-                                                    placeholder="Votre nom"
-                                                />
-                                            </div>
-                                            <div className="space-y-2">
-                                                <Label className="font-bold text-slate-700 text-sm">Prénom*</Label>
-                                                <Input
-                                                    ref={firstNameRef}
-                                                    required
-                                                    className="mt-1 border-slate-300 h-11"
-                                                    placeholder="Votre prénom"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <PromoCodeInput
-                                        segment="particulier"
-                                        service="nettoyage fin de chantier"
-                                        onApplyPromo={setPromoCode}
-                                        getPhoneNumber={() => formatPhoneWithPrefix(phonePrefixRef.current?.value || '+212', phoneNumberRef.current?.value || '')}
-                                    />
-
-                                    <div className="flex justify-center pt-8">
-                                        <Button
-                                            type="submit"
-                                            disabled={isSubmitting}
-                                            className="bg-primary hover:bg-primary/90 text-white px-8 py-4 text-base font-bold shadow-lg shadow-primary/20 h-auto rounded-full w-full md:w-auto md:min-w-[260px] transition-all hover:scale-105 active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
-                                        >
-                                            {isSubmitting ? (
-                                                <div className="flex items-center gap-2">
-                                                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                                    Envoi en cours...
-                                                </div>
-                                            ) : (
-                                                "Demander un devis"
-                                            )}
-                                        </Button>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </main>
-                <OtherServices type="particulier" currentServiceUrl="/services/particulier/menage-fin-chantier" />
-            </div>
-
-            <Footer />
-
-            <Dialog open={showConfirmation} onOpenChange={handleCloseConfirmation}>
-                <DialogContent className="sm:max-w-md bg-white border-primary/20">
-                    <DialogHeader>
-                        <DialogTitle className="text-primary text-2xl font-bold">Confirmation</DialogTitle>
-                        <DialogDescription className="text-slate-700 text-lg mt-4 leading-relaxed">
-                            {getConfirmationMessage(customerName, true)}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="mt-6">
-                        <Button
-                            onClick={() => handleCloseConfirmation(false)}
-                            className="bg-primary hover:bg-primary/90 text-white rounded-full px-8"
-                        >
-                            Fermer
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        </div>
-    );
+  return (
+    <svg aria-hidden="true" viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0 0h120v80H0z" fill="#e5ede7" />
+      <path d="M9 9h102v43H9z" fill="#fffdf7" />
+      <path d="M0 56 27 36h66l27 20v24H0z" fill="#dce5de" />
+      <path d="M0 62h120M0 72h120M60 36v44M27 36 12 80M93 36l15 44" fill="none" stroke="#b7c9bd" />
+      {dots.map(([cx, cy, r], i) => (
+        <circle key={i} cx={cx} cy={cy} r={r} fill="#af9070" opacity=".85" />
+      ))}
+    </svg>
+  );
 };
 
 export default function MenageFinChantierClient() {
-    return (
-        <Suspense fallback={<div className="min-h-screen flex items-center justify-center font-bold text-2xl text-primary animate-pulse">Chargement...</div>}>
-            <MenageFinChantierContent />
-        </Suspense>
+  const { config } = useSiteConfig();
+  const todayISO = useMemo(() => getTodayCasablancaISO(), []);
+  const bookingRef = useRef<HTMLDivElement>(null);
+
+  const [step, setStep] = useState<1 | 2>(1);
+  const [property, setProperty] = useState("");
+  const [area, setArea] = useState("");
+  const [work, setWork] = useState("");
+  const [condition, setCondition] = useState<"" | "light" | "medium" | "heavy">("");
+  const [extras, setExtras] = useState<string[]>([]);
+
+  // Step 2
+  const [city, setCity] = useState("");
+  const [district, setDistrict] = useState("");
+  const [date, setDate] = useState(todayISO);
+  const [name, setName] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [notes, setNotes] = useState("");
+  const [uploadedFiles, setUploadedFiles] = useState<
+    Array<{ id: string; original_name: string }>
+  >([]);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const [err1, setErr1] = useState("");
+  const [err2, setErr2] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
+  const [submittedId, setSubmittedId] = useState<number | null>(null);
+
+  const toggleExtra = (label: string) => {
+    setExtras((prev) =>
+      prev.includes(label) ? prev.filter((x) => x !== label) : [...prev, label]
     );
+  };
+
+  const handleNext = () => {
+    if (!property || !area.trim() || !work || !condition) {
+      setErr1("Merci de renseigner le type de bien, la superficie, la nature des travaux et l'état du chantier.");
+      return;
+    }
+    setErr1("");
+    trackBookingStart("fin-de-chantier-b2c", "part");
+    setStep(2);
+    bookingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    setErr2("");
+    if (uploadedFiles.length + files.length > 5) {
+      setErr2("Vous pouvez joindre jusqu'à 5 photos maximum.");
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const res = await uploadPublicAttachments(files, "chantier");
+      setUploadedFiles((prev) => [
+        ...prev,
+        ...res.map((a) => ({ id: a.id, original_name: a.original_name })),
+      ]);
+    } catch (err) {
+      setErr2(
+        err instanceof Error
+          ? err.message
+          : "Impossible d'envoyer ces fichiers. Utilisez des images JPEG, PNG, WebP ou PDF (10 Mo max)."
+      );
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr2("");
+    if (!city || !district.trim() || !date || !name.trim() || !phoneNumber.trim()) {
+      setErr2("Merci de compléter tous les champs obligatoires (ville, quartier, date, nom et téléphone).");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
+      const result = await createDemande({
+        service: "Ménage Fin de chantier",
+        segment: "particulier",
+        audience: "particulier",
+        client_nom: name.trim(),
+        client_phone: fullPhone,
+        client_whatsapp: fullPhone,
+        client_ville: city,
+        client_quartier: district.trim(),
+        client_address: `${district.trim()}, ${city}`,
+        date_intervention: date,
+        frequency: "oneshot",
+        frequency_label: "Intervention sur devis après évaluation",
+        is_devis: true,
+        prix: null,
+        source: "Site Web V6 — Fin de chantier Particuliers",
+        idempotency_key: idempotencyKey,
+        attachment_ids: uploadedFiles.map((f) => f.id),
+        formulaire_data: {
+          pricing_engine: "v6_rc3",
+          is_devis: true,
+          property_type: property,
+          surface_m2: area.trim(),
+          work_type: work,
+          dirtiness_level: condition,
+          special_works: extras,
+          city,
+          quartier: district.trim(),
+          notes: notes.trim() || undefined,
+        },
+      });
+      setSubmittedId(result.id);
+    } catch (err) {
+      setErr2(
+        err instanceof Error
+          ? err.message
+          : "Votre demande n'a pas pu être envoyée pour le moment. Vos informations sont conservées."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRestart = () => {
+    setSubmittedId(null);
+    setStep(1);
+    setName("");
+    setPhoneNumber("");
+    setDistrict("");
+    setNotes("");
+    setUploadedFiles([]);
+    setErr1("");
+    setErr2("");
+    setIdempotencyKey(newUuid());
+    bookingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const conditionLabel =
+    condition === "light"
+      ? "Légèrement sale"
+      : condition === "medium"
+      ? "Moyennement sale"
+      : condition === "heavy"
+      ? "Très sale"
+      : "—";
+
+  const waNumber =
+    config.whatsapp_number || config.phone_mobile_2_intl || DESTINATION_PHONE_NUMBER;
+  const waConfirmHref = createWhatsAppLink(
+    waNumber,
+    submittedId
+      ? `Bonjour Agence Ménage, je viens d'envoyer une demande Fin de chantier à ${city}.`
+      : "Bonjour Agence Ménage, j'ai une question sur le nettoyage Fin de chantier."
+  );
+
+  return (
+    <div className="rc3-page rc3-fc">
+      <Header />
+
+      <main id="main-content" style={{ flex: 1 }}>
+        <div id="haut" />
+        <section className="hero">
+          <div className="container hero-grid">
+            <div className="hero-copy">
+              <div className="pill">✦ FIN DE CHANTIER · PARTICULIERS</div>
+              <h1>
+                Nettoyage de fin de chantier, <span className="green">après vos travaux.</span>
+              </h1>
+              <p className="lead">
+                Après une construction ou une rénovation, retrouvez un espace propre grâce à une
+                équipe professionnelle et équipée, selon un périmètre défini à l’avance.
+              </p>
+              <div className="hero-pricing">
+                <div className="hero-price">
+                  À partir de 20 DH<small>/m²</small>
+                </div>
+                <div className="hero-fine">
+                  <strong>Minimum d’intervention : 1 500 DH</strong>
+                  <br />
+                  Devis personnalisé selon la surface et l’état du chantier.
+                </div>
+              </div>
+              <div className="chips">
+                <span className="chip">✓ Produits et matériel inclus au forfait standard</span>
+                <span className="chip">✓ Contrôle qualité</span>
+                <span className="chip">✓ Devis avant intervention</span>
+              </div>
+              <div className="hero-actions">
+                <a className="btn" href="#reservation">
+                  Obtenir mon devis →
+                </a>
+                <a className="btn outline" href="#prestations">
+                  Ce qui est inclus
+                </a>
+              </div>
+            </div>
+
+            <div className="hero-booking" id="reservation" ref={bookingRef}>
+              <div className="booking-area">
+                <div className="booking-card">
+                  <div className="booking-heading">
+                    <div className="label">DEMANDE DE DEVIS · SANS ENGAGEMENT</div>
+                    <h2>
+                      {submittedId
+                        ? "Demande transmise"
+                        : step === 1
+                        ? "Votre chantier"
+                        : "Vos coordonnées"}
+                    </h2>
+                    <div aria-label="Progression du formulaire" className="progress">
+                      <div className={`prog-step ${step === 1 && !submittedId ? "current" : "done"}`}>
+                        <span className="ball">1</span> Votre chantier
+                      </div>
+                      <div className="prog-line" />
+                      <div className={`prog-step ${step === 2 || submittedId ? "current" : ""}`}>
+                        <span className="ball">2</span> Vos coordonnées
+                      </div>
+                    </div>
+                  </div>
+
+                  {submittedId ? (
+                    <div className="stage-end">
+                      <div className="ok">✓</div>
+                      <h2>Demande de devis enregistrée</h2>
+                      <p>
+                        Notre équipe étudie votre chantier et vous recontacte
+                        rapidement pour établir votre devis personnalisé.
+                      </p>
+                      <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap", marginTop: 14 }}>
+                        <a
+                          href={waConfirmHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackWhatsappClick("fin_chantier_b2c_confirmation", "particulier")}
+                          className="btn"
+                          style={{ background: "#1fa855" }}
+                        >
+                          Envoyer des photos sur WhatsApp
+                        </a>
+                        <button type="button" className="btn outline" onClick={handleRestart}>
+                          Nouvelle demande
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSubmit} noValidate>
+                      {step === 1 ? (
+                        <div className="booking-body">
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-property">
+                              Type de bien *
+                            </label>
+                            <select
+                              id="fc-property"
+                              className="field"
+                              value={property}
+                              onChange={(e) => setProperty(e.target.value)}
+                            >
+                              <option value="">Sélectionner</option>
+                              <option>Appartement</option>
+                              <option>Villa</option>
+                              <option>Maison</option>
+                              <option>Autre</option>
+                            </select>
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-area">
+                              Superficie à nettoyer (m²) *
+                            </label>
+                            <input
+                              id="fc-area"
+                              className="field"
+                              type="number"
+                              min={1}
+                              inputMode="decimal"
+                              value={area}
+                              onChange={(e) => setArea(e.target.value)}
+                              placeholder="Ex. 100"
+                            />
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-work">
+                              Nature des travaux *
+                            </label>
+                            <select
+                              id="fc-work"
+                              className="field"
+                              value={work}
+                              onChange={(e) => setWork(e.target.value)}
+                            >
+                              <option value="">Sélectionner</option>
+                              <option>Construction neuve</option>
+                              <option>Rénovation complète</option>
+                              <option>Rafraîchissement / peinture</option>
+                              <option>Travaux partiels</option>
+                            </select>
+                          </div>
+
+                          <fieldset className="form-section" style={{ border: 0, padding: 0 }}>
+                            <legend className="form-title">
+                              Dans quel état se trouve votre chantier ? *
+                            </legend>
+                            <div className="condition-stack">
+                              {(
+                                [
+                                  {
+                                    id: "light",
+                                    title: "Légèrement sale",
+                                    desc: "Poussières et quelques traces de travaux.",
+                                  },
+                                  {
+                                    id: "medium",
+                                    title: "Moyennement sale",
+                                    desc: "Poussières importantes et résidus de travaux.",
+                                  },
+                                  {
+                                    id: "heavy",
+                                    title: "Très sale",
+                                    desc: "Résidus incrustés et nettoyage difficile.",
+                                  },
+                                ] as const
+                              ).map((c) => (
+                                <label key={c.id} className="condition">
+                                  <input
+                                    type="radio"
+                                    name="condition"
+                                    value={c.id}
+                                    checked={condition === c.id}
+                                    onChange={() => setCondition(c.id)}
+                                  />
+                                  <span className="cond-art">
+                                    <ConditionSvg level={c.id} />
+                                  </span>
+                                  <span>
+                                    <strong>{c.title}</strong>
+                                    <small>{c.desc}</small>
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                            <p className="hint">
+                              Schémas indicatifs : notre équipe confirme le niveau après évaluation.
+                            </p>
+                          </fieldset>
+
+                          <fieldset className="form-section" style={{ border: 0, padding: 0 }}>
+                            <legend className="form-title">Besoins particuliers (facultatif)</legend>
+                            {EXTRA_OPTIONS.map((label) => (
+                              <label key={label} className="check">
+                                <input
+                                  type="checkbox"
+                                  checked={extras.includes(label)}
+                                  onChange={() => toggleExtra(label)}
+                                />
+                                <span>{label}</span>
+                              </label>
+                            ))}
+                          </fieldset>
+
+                          <div className="price-note">
+                            <strong>À partir de 20 DH/m²</strong>
+                            <p>
+                              Minimum : 1 500 DH. Aucun montant définitif n’est calculé avant
+                              évaluation.
+                            </p>
+                          </div>
+
+                          {err1 && (
+                            <div className="error-text" role="alert">
+                              {err1}
+                            </div>
+                          )}
+
+                          <button type="button" className="btn full" onClick={handleNext}>
+                            Continuer →
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="booking-body">
+                          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                            <button
+                              type="button"
+                              onClick={() => window.dispatchEvent(new Event("am-open-help-dialog"))}
+                              style={{
+                                border: 0,
+                                background: "none",
+                                color: "#075b50",
+                                fontSize: 13,
+                                textDecoration: "underline",
+                                padding: "0 0 10px",
+                              }}
+                            >
+                              Besoin d’aide ?
+                            </button>
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-city">
+                              Ville d’intervention *
+                            </label>
+                            <select
+                              id="fc-city"
+                              className="field"
+                              value={city}
+                              onChange={(e) => setCity(e.target.value)}
+                            >
+                              <option value="">Sélectionner</option>
+                              <option>Casablanca</option>
+                              <option>Rabat</option>
+                              <option>Marrakech</option>
+                            </select>
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-district">
+                              Quartier *
+                            </label>
+                            <input
+                              id="fc-district"
+                              className="field"
+                              value={district}
+                              onChange={(e) => setDistrict(e.target.value)}
+                              placeholder="Votre quartier"
+                            />
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-date">
+                              Date souhaitée *
+                            </label>
+                            <input
+                              id="fc-date"
+                              className="field"
+                              type="date"
+                              min={todayISO}
+                              value={date}
+                              onChange={(e) => setDate(e.target.value)}
+                            />
+                            <p className="hint">Date indicative, à confirmer par notre équipe.</p>
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-name">
+                              Nom et prénom *
+                            </label>
+                            <input
+                              id="fc-name"
+                              className="field"
+                              autoComplete="name"
+                              value={name}
+                              onChange={(e) => setName(e.target.value)}
+                              placeholder="Votre nom complet"
+                            />
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-phone">
+                              Téléphone *
+                            </label>
+                            <div style={{ display: "flex", gap: 6 }}>
+                              <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                              <input
+                                id="fc-phone"
+                                type="tel"
+                                autoComplete="tel"
+                                className="field"
+                                value={phoneNumber}
+                                onChange={(e) => setPhoneNumber(e.target.value)}
+                                placeholder="06 XX XX XX XX"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-notes">
+                              Informations complémentaires (facultatif)
+                            </label>
+                            <textarea
+                              id="fc-notes"
+                              className="field"
+                              rows={3}
+                              value={notes}
+                              onChange={(e) => setNotes(e.target.value)}
+                              placeholder="Précisions, accès, fin des travaux…"
+                            />
+                          </div>
+
+                          <div className="form-section">
+                            <label className="field-label" htmlFor="fc-photos">
+                              Photos du chantier (facultatif)
+                            </label>
+                            <input
+                              id="fc-photos"
+                              className="field"
+                              type="file"
+                              multiple
+                              accept="image/jpeg,image/png,image/webp,application/pdf"
+                              onChange={handleFiles}
+                              disabled={isUploading}
+                            />
+                            <p className="hint">
+                              Jusqu’à 5 fichiers (JPEG, PNG, WebP ou PDF, 10 Mo max). Stockage privé
+                              réservé à notre équipe.
+                            </p>
+                            {isUploading && <p className="hint">Envoi sécurisé en cours…</p>}
+                            {uploadedFiles.length > 0 && (
+                              <div className="file-list" aria-live="polite">
+                                {uploadedFiles.map((f, i) => (
+                                  <div key={f.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                                    <span>✓ {f.original_name}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setUploadedFiles((prev) => prev.filter((_, idx) => idx !== i))
+                                      }
+                                      style={{ border: 0, background: "none", color: "#af4b3d" }}
+                                    >
+                                      Retirer
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="recap">
+                            <strong>Récapitulatif de votre demande</strong>
+                            <dl>
+                              <dt>Bien</dt>
+                              <dd>
+                                {property} · {area} m²
+                              </dd>
+                              <dt>Travaux</dt>
+                              <dd>{work}</dd>
+                              <dt>État</dt>
+                              <dd>{conditionLabel}</dd>
+                              {extras.length > 0 && (
+                                <>
+                                  <dt>Besoins</dt>
+                                  <dd>{extras.join(", ")}</dd>
+                                </>
+                              )}
+                            </dl>
+                            <p className="hint">
+                              Devis personnalisé, sans engagement sur le prix ni la disponibilité.
+                            </p>
+                          </div>
+
+                          {err2 && (
+                            <div className="error-text" role="alert">
+                              {err2}
+                            </div>
+                          )}
+
+                          <p className="am-privacy-notice">
+                            Vos informations servent à traiter votre demande.{" "}
+                            <Link href="/confidentialite">Confidentialité</Link> ·{" "}
+                            <Link href="/conditions-generales">Conditions générales</Link>.
+                          </p>
+
+                          <div className="step-action">
+                            <button
+                              type="button"
+                              className="btn outline"
+                              onClick={() => {
+                                setStep(1);
+                                setErr2("");
+                              }}
+                            >
+                              ← Retour
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={isSubmitting || isUploading}
+                              className="btn"
+                            >
+                              {isSubmitting ? "Envoi…" : "Envoyer ma demande de devis"}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </form>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="hero-visual">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                alt="Illustration du service de nettoyage professionnel"
+                src="/assets/embedded/30c8d403a78447488dd6.jpg"
+              />
+              <div className="photo-caption">
+                Une équipe professionnelle, un périmètre clair.
+                <small>Visuel illustratif — équipe Agence Ménage.</small>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Confidence strip */}
+        <div className="container confidence">
+          <div className="conf-item">
+            <span className="conf-icon">✓</span>
+            <div>
+              <strong>Produits et machines</strong>
+              <span>Adaptés au nettoyage convenu.</span>
+            </div>
+          </div>
+          <div className="conf-item">
+            <span className="conf-icon">✓</span>
+            <div>
+              <strong>Équipe encadrée</strong>
+              <span>Organisation et contrôle qualité.</span>
+            </div>
+          </div>
+          <div className="conf-item">
+            <span className="conf-icon">✓</span>
+            <div>
+              <strong>Devis détaillé</strong>
+              <span>Un périmètre établi avant intervention.</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Périmètre */}
+        <section className="section white" id="prestations">
+          <div className="container">
+            <div className="section-head center">
+              <div className="label">Le périmètre de votre service</div>
+              <h2>Ce qui est inclus dans votre nettoyage.</h2>
+              <p>
+                Un nettoyage complet après travaux, avec des limites claires pour protéger vos
+                surfaces et éviter les malentendus.
+              </p>
+            </div>
+            <div className="two-grid">
+              <article className="info-card included">
+                <h3>✓ Inclus dans le forfait standard</h3>
+                <ul className="bullet-list">
+                  <li><span className="tick">✓</span><span>Aspiration des poussières de chantier et lavage des sols.</span></li>
+                  <li><span className="tick">✓</span><span>Dépoussiérage léger des murs et plafonds accessibles et compatibles.</span></li>
+                  <li><span className="tick">✓</span><span>Portes, encadrements, plinthes, prises et interrupteurs en surface.</span></li>
+                  <li><span className="tick">✓</span><span>Intérieur des placards vides et nettoyage de la cuisine.</span></li>
+                  <li><span className="tick">✓</span><span>Nettoyage et désinfection des sanitaires.</span></li>
+                  <li><span className="tick">✓</span><span>Terrasses et balcons compris dans le périmètre convenu.</span></li>
+                  <li><span className="tick">✓</span><span>Grattage léger des résidus sur surfaces compatibles.</span></li>
+                  <li><span className="tick">✓</span><span>Nettoyage courant des vitres accessibles.</span></li>
+                </ul>
+              </article>
+              <article className="info-card excluded">
+                <h3>+ Prestations sur supplément ou devis</h3>
+                <ul className="bullet-list">
+                  <li><span className="cross">+</span><span>Grattage intensif de ciment ou peinture sèche.</span></li>
+                  <li><span className="cross">+</span><span>Retrait de colle, silicone ou résine.</span></li>
+                  <li><span className="cross">+</span><span>Décapage mécanique intensif et cristallisation du marbre.</span></li>
+                  <li><span className="cross">+</span><span>Grattage approfondi des vitrages.</span></li>
+                  <li><span className="cross">+</span><span>Évacuation des déchets de chantier et vitrages à accès spécial : devis spécifique, sous réserve de faisabilité.</span></li>
+                </ul>
+                <div className="notice">Tout supplément doit être évalué et accepté avant réalisation.</div>
+              </article>
+            </div>
+
+            <article className="info-card" style={{ marginTop: 20 }}>
+              <h3>Non inclus ou non garantis</h3>
+              <ul className="bullet-list">
+                <li><span className="cross">×</span><span>Réparations, restauration et correction des défauts de peinture, joints ou carrelage.</span></li>
+                <li><span className="cross">×</span><span>Élimination garantie des rayures, surfaces abîmées ou taches pénétrées dans les matériaux.</span></li>
+                <li><span className="cross">×</span><span>Évacuation des gravats dans le forfait standard.</span></li>
+                <li><span className="cross">×</span><span>Intervention dans des conditions dangereuses.</span></li>
+                <li><span className="cross">×</span><span>Nouveau nettoyage gratuit après le passage d’autres artisans.</span></li>
+              </ul>
+              <p className="hint">
+                Les travaux doivent être achevés, les accès sécurisés et les surfaces compatibles
+                avec les traitements envisagés.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        {/* Déroulement en 6 étapes */}
+        <section className="section white" id="deroulement">
+          <div className="container">
+            <div className="section-head center">
+              <div className="label">Comment ça marche ?</div>
+              <h2>De votre demande à la réception.</h2>
+            </div>
+            <div className="grid-steps">
+              <article className="step-info"><div className="num">1</div><h3>Décrivez votre chantier</h3><p>Surface, travaux, état, besoins et coordonnées.</p></article>
+              <article className="step-info"><div className="num">2</div><h3>Évaluation par notre équipe</h3><p>Échange téléphonique, photos et visite si nécessaire.</p></article>
+              <article className="step-info"><div className="num">3</div><h3>Recevez votre devis</h3><p>Périmètre, tarifs et éventuels suppléments définis avant accord.</p></article>
+              <article className="step-info"><div className="num">4</div><h3>Planification</h3><p>Après validation du devis et confirmation du créneau. Acompte de 50 % avant intervention.</p></article>
+              <article className="step-info"><div className="num">5</div><h3>Nettoyage</h3><p>Intervention de l’équipe avec le matériel adapté.</p></article>
+              <article className="step-info"><div className="num">6</div><h3>Contrôle et réception</h3><p>Vérification du périmètre convenu en fin de prestation et règlement du solde à la réception.</p></article>
+            </div>
+          </div>
+        </section>
+
+        {/* Confiance */}
+        <section className="section soft" id="confiance">
+          <div className="container">
+            <div className="section-head">
+              <div className="label">Pourquoi Agence Ménage ?</div>
+              <h2>Un service organisé, de bout en bout.</h2>
+            </div>
+            <div className="proof-grid">
+              <article className="info-card"><h3>Un interlocuteur dédié</h3><p>Votre demande est qualifiée avant la planification du chantier.</p></article>
+              <article className="info-card"><h3>Une équipe dimensionnée</h3><p>La durée et le matériel sont adaptés à l’état du bien.</p></article>
+              <article className="info-card"><h3>Des limites transparentes</h3><p>Les traitements techniques et suppléments sont définis dans le devis.</p></article>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ 14 questions */}
+        <section className="section white" id="faq">
+          <div className="container">
+            <div className="section-head center">
+              <div className="label">Questions fréquentes</div>
+              <h2>Tout savoir sur le nettoyage après travaux.</h2>
+            </div>
+            <div className="faq-grid">
+              <div className="faq-stack">
+                <details><summary>Quel est le prix d’un nettoyage de fin de chantier ?</summary><p>À partir de 20 DH/m², avec un minimum d’intervention de 1 500 DH. Le devis tient compte de la superficie, de l’état réel, des accès et des traitements supplémentaires.</p></details>
+                <details><summary>Intervenez-vous à Casablanca, Rabat et Marrakech ?</summary><p>Oui, les trois villes sont opérationnelles (Casablanca, Rabat et Marrakech sur étude). Le créneau et les conditions de déplacement sont précisés par notre équipe avant intervention.</p></details>
+                <details><summary>Les produits et machines sont-ils inclus ?</summary><p>Oui, le forfait comprend les produits et le matériel nécessaires au périmètre de nettoyage standard convenu. Les traitements spécialisés font l’objet d’une évaluation séparée.</p></details>
+                <details><summary>Retirez-vous la peinture et le ciment ?</summary><p>Le grattage léger est inclus sur les surfaces compatibles. Les résidus nombreux ou incrustés nécessitent une évaluation et peuvent faire l’objet d’un supplément.</p></details>
+                <details><summary>Les vitres sont-elles comprises ?</summary><p>Le nettoyage courant des vitres accessibles est inclus. Le grattage approfondi et les vitrages nécessitant des moyens d’accès particuliers sont évalués séparément.</p></details>
+              </div>
+              <div className="faq-stack">
+                <details><summary>Quand organiser le nettoyage ?</summary><p>Idéalement après la fin des travaux, lorsque les artisans ont terminé et que les lieux sont accessibles et sécurisés. Un nouveau passage après d’autres travaux n’est pas gratuit.</p></details>
+                <details><summary>Dois-je envoyer des photos ou prévoir une visite ?</summary><p>Les photos sont facultatives. Elles peuvent aider à qualifier le besoin. Notre équipe peut demander une visite si elle est nécessaire pour établir un devis fiable.</p></details>
+                <details><summary>La demande de devis confirme-t-elle mon intervention ?</summary><p>Non. Notre équipe vérifie le périmètre, les conditions et les disponibilités, puis transmet un devis à valider avant planification. Un acompte de 50 % du montant du devis accepté est demandé avant intervention ; le solde est réglé à la réception.</p></details>
+                <details><summary>Quelles sont les conditions d’annulation de ma prestation ?</summary><p>Si vous annulez au moins 48 h avant le début prévu de l’intervention, votre acompte est intégralement remboursé. Si vous annulez moins de 48 h avant, l’acompte est retenu, sous réserve de vos droits légaux.</p></details>
+                <details><summary>Puis-je reporter ma prestation après avoir versé un acompte ?</summary><p>Vous pouvez reporter une première fois votre intervention sans supplément si vous nous prévenez au moins 48 h avant le début prévu, selon les disponibilités. Votre acompte est conservé pour la prestation reprogrammée.</p></details>
+                <details><summary>Que se passe-t-il si Agence Ménage annule ma prestation ?</summary><p>Si Agence Ménage annule votre intervention, nous vous proposons en priorité un nouveau créneau sans supplément, selon les disponibilités. Vous pouvez choisir de reprogrammer la prestation ou de recevoir le remboursement intégral de votre acompte.</p></details>
+                <details><summary>Quel est le délai de remboursement ?</summary><p>Lorsqu’un remboursement vous est dû par Agence Ménage, il est effectué sous 7 jours ouvrés, ou plus tôt si la loi l’exige.</p></details>
+                <details><summary>Que faire si je ne suis pas satisfait de mon ménage ?</summary><p>Contactez notre service client. Nous examinons chaque réclamation et, si une mauvaise exécution de la prestation convenue relève de notre responsabilité, nous organisons une intervention corrective gratuite, selon nos disponibilités.</p></details>
+                <details><summary>Nettoyez-vous également les locaux professionnels ?</summary><p>Oui. Les demandes professionnelles font l’objet d’une étude spécifique et d’une tarification affichée hors taxes.</p></details>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Services complémentaires */}
+        <section className="section soft" id="services">
+          <div className="container">
+            <div className="section-head">
+              <div className="label">Services complémentaires</div>
+              <h2>Et après vos travaux ?</h2>
+            </div>
+            <div className="comparison">
+              <div className="compare-col">
+                <strong>Grand Ménage</strong>
+                <p>Nettoyage approfondi de votre logement, hors remise en état après chantier.</p>
+                <Link href="/services/particulier/grand-menage">Découvrir le Grand Ménage →</Link>
+              </div>
+              <div className="compare-col">
+                <strong>Ménage Standard</strong>
+                <p>Entretien courant, en ponctuel ou en abonnement.</p>
+                <Link href="/services/particulier/menage-standard">Découvrir le Ménage Standard →</Link>
+              </div>
+            </div>
+            <p className="hint" style={{ marginTop: 22 }}>
+              Professionnels :{" "}
+              <Link
+                href="/entreprise"
+                style={{ color: "var(--green)", fontWeight: 800, textDecoration: "underline" }}
+              >
+                découvrir nos solutions entreprises
+              </Link>
+              . Tarification professionnelle sur devis, exprimée en HT.
+            </p>
+            <a className="btn" href="#reservation" style={{ marginTop: 10 }}>
+              Demander mon devis →
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <Footer />
+    </div>
+  );
 }

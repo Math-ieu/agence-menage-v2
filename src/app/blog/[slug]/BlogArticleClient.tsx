@@ -1,133 +1,103 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import ShareButtons from "@/components/ShareButtons";
-import ArticleGallery from "@/components/ArticleGallery";
-import { particulierServices, entrepriseServices } from "@/components/BlogCategorySection";
-import { ArrowLeft, Phone, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import "@/styles/base.css";
+import "@/styles/b2b.css";
+import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import ServicesShowcase from "@/components/ServicesShowcase";
-import ContactSection from "@/components/ContactSection";
+import { BlogPost } from "@/lib/api";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
-export default function BlogArticleClient({ initialPost }: { initialPost: any }) {
-  const [showAllServices, setShowAllServices] = useState(false);
-  const [activeTab, setActiveTab] = useState<"particuliers" | "entreprises">("particuliers");
+interface BlogArticleClientProps {
+  initialPost: BlogPost;
+}
 
-  const isEntreprise = 
-    initialPost.category === 2 || 
-    (initialPost.category_name || "").toLowerCase().includes("entreprise");
+function formatDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return "";
+  try {
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(dateStr));
+  } catch {
+    return "";
+  }
+}
 
-  const post = {
-    ...initialPost,
-    category: isEntreprise ? "entreprise" : "particulier",
-    imageUrl: initialPost.featured_image,
-    fullContent: initialPost.content,
-    tags: (initialPost.tags || []).map((t: any) => typeof t === 'string' ? t : t.name),
-    gallery: (initialPost.gallery || []).map((img: any) => ({
-      src: img.image,
-      alt: img.alt,
-      caption: img.caption
-    })),
-    services: initialPost.related_services || [],
-    bannerColor: (initialPost.banner_color && initialPost.banner_color !== "#BCC6D0")
-      ? initialPost.banner_color
-      : (isEntreprise ? "#67E8F9" : "#93C5FD")
-  };
+function resolveServiceHref(name: string, explicitUrl?: string): string {
+  if (explicitUrl && explicitUrl.trim() && explicitUrl !== "#") {
+    return explicitUrl;
+  }
+  const n = name.toLowerCase();
+  if (n.includes("airbnb")) return "/services/menage-airbnb";
+  if (n.includes("b2b") && n.includes("chantier")) return "/services/entreprise/menage-fin-chantier";
+  if (n.includes("chantier")) return "/services/particulier/menage-fin-chantier";
+  if (n.includes("sinistre") && (n.includes("entreprise") || n.includes("b2b"))) {
+    return "/services/entreprise/menage-post-sinistre";
+  }
+  if (n.includes("sinistre")) return "/services/particulier/menage-post-sinistre";
+  if (n.includes("360") || n.includes("complet")) return "/services/entreprise/gestion-360";
+  if (n.includes("rh") || n.includes("placement")) return "/services/entreprise/gestion-rh";
+  if (n.includes("bureau")) return "/services/entreprise/menage-bureaux";
+  if (n.includes("grand")) return "/services/particulier/grand-menage";
+  if (n.includes("déménagement") || n.includes("demenagement")) {
+    return "/services/particulier/grand-menage";
+  }
+  if (n.includes("standard") || n.includes("domicile")) return "/services/particulier/menage-standard";
+  return "/contact";
+}
 
-  // Unified category handling using isEntreprise
-
-  useEffect(() => {
-    if (post) {
-      setActiveTab(post.category === "particulier" ? "particuliers" : "entreprises");
-    }
-  }, [post.category]);
-
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const tab = (e as CustomEvent).detail as "particuliers" | "entreprises";
-      setActiveTab(tab);
-    };
-    window.addEventListener('switch-tab', handler);
-    return () => window.removeEventListener('switch-tab', handler);
-  }, []);
-
-  const articleUrl = `https://www.agencemenage.ma/blog/${post.slug}`;
-
-  // Helper to find full service object by name with robust normalization
-  const findService = (name: string) => {
-    const normalize = (str: string) => 
-      (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    
-    const normName = normalize(name);
-    const allAvailable = [...particulierServices, ...entrepriseServices];
-    
-    return allAvailable.find(s => normalize(s.name) === normName);
-  };
-
-  // Filter services into sections and DEDUPLICATE by normalized name
-  const uniqueServices = (post.services || []).reduce((acc: any[], current: any) => {
-    if (!current || !current.name) return acc;
-    
-    const normalize = (str: string) => 
-      (str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-    
-    const currNorm = normalize(current.name);
-    const existing = acc.find(s => normalize(s.name) === currNorm);
-    
-    if (existing) {
-      if (current.is_recommended || current.is_recommended === undefined) existing.is_recommended = true;
-    } else {
-      const isRecommended = current.is_recommended !== false; 
-      acc.push({ ...current, is_recommended: isRecommended });
-    }
-    return acc;
-  }, []);
-
-  const recommendedServicesData = uniqueServices
-    .filter((s: any) => s.is_recommended)
-    .map((s: any) => ({ ...s, ...findService(s.name) }));
-
-  const extraServicesData = uniqueServices
-    .filter((s: any) => !s.is_recommended)
-    .map((s: any) => ({ ...s, ...findService(s.name) }));
-
-  // Always show all services for the category in the "Other Services" grid
-  const finalExtraServices = post.category === "particulier" ? particulierServices : entrepriseServices;
+export default function BlogArticleClient({ initialPost }: BlogArticleClientProps) {
+  const post = initialPost;
+  const publishedDate = formatDate(post.published_at || post.created_at);
+  const categoryLabel = post.category_name || post.category_details?.name || "Guide pratique";
+  const authorLabel = post.author_name || post.author_details?.full_name || "Équipe Agence Ménage";
+  const rawContent = post.content || "";
+  const tags = Array.isArray(post.tags)
+    ? post.tags.map((t) => (typeof t === "string" ? t : t.name)).filter(Boolean)
+    : [];
+  const gallery = Array.isArray(post.gallery) ? post.gallery : [];
+  const relatedServices = Array.isArray(post.related_services) ? post.related_services : [];
 
   const renderContent = (text: string) => {
-    // Check if the content is HTML (from Tiptap) or plain text with Markdown-style formatting
     if (text.trim().startsWith("<")) {
-      return <div className="rich-text-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }} />;
+      return (
+        <div
+          className="rich-text-content"
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }}
+        />
+      );
     }
 
-    return text.split("\n").map((line, i) => {
-      if (line.startsWith("**") && line.endsWith("**")) {
-        return <h3 key={i} className="text-lg font-bold text-foreground mt-6 mb-2">{line.replace(/\*\*/g, "")}</h3>;
+    return text.split("\n").map((line, idx) => {
+      const trimmed = line.trim();
+      if (!trimmed) return <div key={idx} style={{ height: 10 }} />;
+      if (trimmed.startsWith("## ")) {
+        return <h2 key={idx}>{trimmed.slice(3)}</h2>;
       }
-      if (line.startsWith("- ")) {
-        return <li key={i} className="text-muted-foreground ml-4">{line.slice(2)}</li>;
+      if (trimmed.startsWith("### ") || (trimmed.startsWith("**") && trimmed.endsWith("**"))) {
+        const heading = trimmed.replace(/^###\s+/, "").replace(/\*\*/g, "");
+        return <h3 key={idx}>{heading}</h3>;
       }
-      if (line.startsWith("✅") || line.startsWith("❌")) {
-        return <p key={i} className="text-muted-foreground ml-2">{line}</p>;
+      if (trimmed.startsWith("- ")) {
+        return (
+          <ul key={idx}>
+            <li>{trimmed.slice(2)}</li>
+          </ul>
+        );
       }
-      if (/^\d+\./.test(line)) {
-        return <li key={i} className="text-muted-foreground ml-4 list-decimal">{line.replace(/^\d+\.\s*/, "")}</li>;
-      }
-      if (line.trim() === "") {
-        return <div key={i} className="h-3" />;
-      }
-      const parts = line.split(/(\*\*[^*]+\*\*)/g);
+      const parts = trimmed.split(/(\*\*[^*]+\*\*)/g);
       return (
-        <p key={i} className="text-muted-foreground leading-relaxed">
-          {parts.map((part, j) =>
-            part.startsWith("**") && part.endsWith("**")
-              ? <strong key={j} className="text-foreground font-semibold">{part.replace(/\*\*/g, "")}</strong>
-              : part
+        <p key={idx}>
+          {parts.map((part, partIdx) =>
+            part.startsWith("**") && part.endsWith("**") ? (
+              <strong key={partIdx}>{part.replace(/\*\*/g, "")}</strong>
+            ) : (
+              part
+            )
           )}
         </p>
       );
@@ -135,142 +105,133 @@ export default function BlogArticleClient({ initialPost }: { initialPost: any })
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="rc3-page rc3-b2b">
       <Header />
-      <main className="flex-1">
-        {/* Banner Sync with Card */}
-        <div className="h-5 w-full shadow-sm relative z-10" style={{ backgroundColor: post.bannerColor }} />
 
-        <div className="max-w-3xl mx-auto px-4 py-8">
-          {/* Back link */}
-          <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-primary mb-6 transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            Retour au blog
-          </Link>
-
-          {/* Tags */}
-          <div className="flex flex-wrap gap-2 mb-4">
-            {post.tags.map((tag: string) => (
-              <Badge key={tag} variant="secondary" className="text-xs font-medium rounded-full">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-
-          {/* Title */}
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-6 leading-tight">{post.title}</h1>
-
-          {/* Share buttons - top */}
-          <div className="mb-8">
-            <ShareButtons url={articleUrl} title={post.title} />
-          </div>
-
-          {/* Article content */}
-          <article className="prose-sm space-y-1">
-            {renderContent(post.fullContent)}
-          </article>
-
-          {/* Gallery */}
-          {post.gallery.length > 0 && <ArticleGallery images={post.gallery} />}
-
-          {/* Services liés */}
-          {recommendedServicesData.length > 0 && (
-            <div className="mt-12 p-6 rounded-2xl border border-border bg-card">
-              <h3 className="text-lg font-bold text-foreground mb-4">Nos services recommandés</h3>
-              <div className="flex flex-wrap gap-3">
-                {recommendedServicesData.map((service: any) => (
-                  <a
-                    key={service.name}
-                    href={service.url || "#"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Button variant="outline" className="rounded-full">
-                      {service.name}
-                    </Button>
-                  </a>
-                ))}
-              </div>
+      <main id="main-content">
+        <section className="blogHero">
+          <div className="container">
+            <Link className="blogBack" href="/blog">
+              ← Retour aux guides
+            </Link>
+            <div>
+              <span className="tag" style={{ textTransform: "uppercase" }}>
+                {categoryLabel}
+              </span>
             </div>
-          )}
+            <h1>{post.title}</h1>
+            {post.excerpt && <p>{post.excerpt}</p>}
+            <p className="blogNote">
+              {authorLabel}
+              {publishedDate ? ` · ${publishedDate}` : ""}
+            </p>
+          </div>
+        </section>
 
-          <div className="mt-8 p-8 rounded-2xl text-center" style={{ backgroundColor: post.bannerColor + "20" }}>
-            <h3 className="text-xl font-bold text-foreground mb-2">Prêt à passer à l'action ?</h3>
-            <p className="text-foreground font-medium text-lg mb-8">Faites confiance à Agence Ménage pour un intérieur impeccable.</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {recommendedServicesData.map((service: any) => (
-                <a
-                  key={service.name}
-                  href={service.url || post.cta_contact_link || "/contact"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Button className="rounded-full gap-2" size="lg">
-                    {service.icon && <span className="w-5 h-5">{service.icon}</span>}
-                    {service.name}
-                  </Button>
-                </a>
-              ))}
-              <a href={post.cta_contact_link || "/contact"}>
-                <Button variant="outline" className="rounded-full" size="lg">
-                  <Phone className="w-4 h-4 mr-2" />
-                  {post.cta_phone || "Contactez-nous"}
-                </Button>
-              </a>
-            </div>
-
-            {/* Voir d'autres services */}
-            <div className="mt-6">
-              <Button
-                variant="ghost"
-                className="rounded-full gap-2 text-primary hover:text-primary"
-                onClick={() => setShowAllServices((v) => !v)}
-              >
-                <Sparkles className="w-4 h-4" />
-                {showAllServices ? "Masquer les services" : "Voir d'autres services"}
-                {showAllServices ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </Button>
-
-              {showAllServices && (
-                <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {finalExtraServices.map((service: any) => (
-                    <a
-                      key={service.name}
-                      href={service.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border hover:border-primary/30 hover:bg-accent transition-colors text-left"
+        <section className="blogSection">
+          <div className="container">
+            <article
+              className="blogArticle"
+              style={
+                post.banner_color
+                  ? { borderTop: `5px solid ${post.banner_color}` }
+                  : undefined
+              }
+            >
+              {tags.length > 0 && (
+                <div className="blogFilters" style={{ marginTop: 0, marginBottom: 20 }}>
+                  {tags.map((tag) => (
+                    <span
+                      key={tag}
+                      style={{
+                        border: "1px solid var(--line)",
+                        borderRadius: 24,
+                        padding: "5px 12px",
+                        fontSize: 12,
+                        color: "var(--muted)",
+                        background: "var(--mint2)",
+                      }}
                     >
-                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-                        {service.icon}
-                      </div>
-                      <span className="text-sm font-medium text-foreground">{service.name}</span>
-                    </a>
+                      {tag}
+                    </span>
                   ))}
                 </div>
               )}
-            </div>
-          </div>
 
-          {/* Share buttons - bottom */}
-          <div className="mt-8 pt-6 border-t border-border">
-            <ShareButtons url={articleUrl} title={post.title} />
-          </div>
+              {post.featured_image && (
+                <figure style={{ margin: "0 0 22px" }}>
+                  <img
+                    src={post.featured_image}
+                    alt={post.title}
+                    style={{
+                      width: "100%",
+                      maxHeight: 420,
+                      objectFit: "cover",
+                      borderRadius: 14,
+                      display: "block",
+                    }}
+                  />
+                </figure>
+              )}
 
-          {/* Back to blog */}
-          <div className="mt-8 text-center">
-            <Link href="/blog">
-              <Button variant="ghost" className="rounded-full">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Retour au blog
-              </Button>
-            </Link>
-          </div>
-        </div>
+              <div>{renderContent(rawContent)}</div>
 
-        <ServicesShowcase activeTab={activeTab} />
-        <ContactSection />
+              {gallery.length > 0 && (
+                <div style={{ marginTop: 28 }}>
+                  <h3>Galerie</h3>
+                  <div
+                    className="blogGrid"
+                    style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+                  >
+                    {gallery.map((item, idx) => (
+                      <figure key={item.id ?? idx} style={{ margin: 0 }}>
+                        <img
+                          src={item.image}
+                          alt={item.caption || post.title}
+                          style={{
+                            width: "100%",
+                            height: 200,
+                            objectFit: "cover",
+                            borderRadius: 12,
+                            display: "block",
+                          }}
+                        />
+                        {item.caption && (
+                          <figcaption className="blogNote" style={{ marginTop: 6 }}>
+                            {item.caption}
+                          </figcaption>
+                        )}
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {relatedServices.length > 0 && (
+                <div style={{ marginTop: 28 }}>
+                  <h3>Services associés</h3>
+                  <div className="blogServices" style={{ marginTop: 12 }}>
+                    {relatedServices.map((srv) => (
+                      <Link key={srv.name} href={resolveServiceHref(srv.name, srv.url)}>
+                        {srv.name} →
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="blogCTA">
+                <h2>Vous hésitez entre deux prestations ?</h2>
+                <p>Décrivez votre besoin à notre équipe.</p>
+                <Link className="blogBtn" href="/contact">
+                  Contacter Agence Ménage
+                </Link>
+              </div>
+            </article>
+          </div>
+        </section>
       </main>
+
       <Footer />
     </div>
   );

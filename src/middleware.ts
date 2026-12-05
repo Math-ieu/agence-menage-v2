@@ -16,6 +16,25 @@ function isLocalhost(req: NextRequest): boolean {
 }
 
 export function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  // Service arrêté : renvoyer 410 Gone (AM44 / 7.2)
+  if (
+    pathname === "/services/particulier/garde-malade" ||
+    pathname.startsWith("/services/particulier/garde-malade/")
+  ) {
+    return new NextResponse(
+      `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Prestation non proposée | Agence Ménage</title></head><body style="font-family:system-ui,sans-serif;max-width:640px;margin:64px auto;padding:0 20px;color:#173d37"><h1>Cette prestation n’est plus proposée</h1><p>Agence Ménage concentre ses services sur le ménage à domicile, le grand ménage, la fin de chantier, le ménage Airbnb et les solutions entreprises.</p><p><a href="/" style="color:#007e6d;font-weight:700">Retour à l’accueil →</a></p></body></html>`,
+      {
+        status: 410,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Robots-Tag": "noindex, nofollow, noarchive",
+        },
+      }
+    );
+  }
+
   const isProd = isProductionRequest(req);
 
   if (!isProd) {

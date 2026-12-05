@@ -1,140 +1,314 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import BlogCategorySection, { particulierServices, entrepriseServices } from "@/components/BlogCategorySection";
-import ServicesShowcase from "@/components/ServicesShowcase";
-import ContactSection from "@/components/ContactSection";
-import { Users, Building2 } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import "@/styles/base.css";
+import "@/styles/b2b.css";
+import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-
-type TabType = "particuliers" | "entreprises";
+import { BlogPost, getBlogPosts } from "@/lib/api";
 
 interface BlogClientPageProps {
-  initialPosts?: any[];
+  initialPosts?: BlogPost[];
+}
+
+const OFFICIAL_BLOG_CATEGORIES = [
+  "Ménage à domicile",
+  "Grand ménage et entretien",
+  "Nettoyage après travaux",
+  "Airbnb et conciergeries",
+  "Nettoyage professionnel",
+  "Gestion du personnel de nettoyage",
+];
+
+const SERVICE_SHORTCUTS = [
+  { label: "Ménage standard et abonnements", href: "/services/particulier/menage-standard" },
+  { label: "Grand ménage", href: "/services/particulier/grand-menage" },
+  { label: "Fin de chantier", href: "/services/particulier/menage-fin-chantier" },
+  { label: "Airbnb et conciergeries", href: "/services/menage-airbnb" },
+  { label: "Ménage de bureaux", href: "/services/entreprise/menage-bureaux" },
+  { label: "Gestion RH", href: "/services/entreprise/gestion-rh" },
+  { label: "Gestion intégrale 360°", href: "/services/entreprise/gestion-360" },
+  { label: "Post-sinistre", href: "/services/particulier/menage-post-sinistre" },
+];
+
+function formatPostDate(dateStr: string | null | undefined): string {
+  if (!dateStr) return "";
+  try {
+    return new Intl.DateTimeFormat("fr-FR", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(dateStr));
+  } catch {
+    return "";
+  }
 }
 
 export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProps) {
-  const [activeTab, setActiveTab] = useState<TabType>("particuliers");
+  const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState("Tous");
 
+  // Rafraîchissement client pour refléter immédiatement les publications du back-office
   useEffect(() => {
-    const handler = (e: Event) => {
-      const tab = (e as CustomEvent).detail as TabType;
-      setActiveTab(tab);
+    let active = true;
+    getBlogPosts().then((fresh) => {
+      if (active && Array.isArray(fresh) && fresh.length > 0) {
+        setPosts(fresh);
+      }
+    });
+    return () => {
+      active = false;
     };
-    window.addEventListener('switch-tab', handler);
-    return () => window.removeEventListener('switch-tab', handler);
   }, []);
 
-  // Map API posts to the format expected by the frontend components
-  const mappedPosts = initialPosts.map(post => {
-    const isEntreprise = (post.category_name || "").toLowerCase().includes("entreprise");
-    const category = isEntreprise ? "entreprise" : "particulier";
-    
-    // Better fallbacks for aesthetics
-    const tags = (post.tags && post.tags.length > 0) 
-      ? post.tags.map((t: any) => typeof t === 'string' ? t : t.name)
-      : (isEntreprise ? ["Entreprise", "Conseils"] : ["Ménage", "Astuces"]);
+  const categories = useMemo(() => {
+    const ordered = new Set<string>(OFFICIAL_BLOG_CATEGORIES);
+    for (const post of posts) {
+      const catName = (post.category_name || post.category_details?.name || "").trim();
+      if (catName) {
+        ordered.add(catName);
+      }
+    }
+    return ["Tous", ...Array.from(ordered)];
+  }, [posts]);
 
-    const bannerColor = post.banner_color && post.banner_color !== "#BCC6D0" 
-      ? post.banner_color 
-      : (isEntreprise ? "#67E8F9" : "#93C5FD"); // Sky or Blue default
+  // Seul l'article explicitement désigné "À la une" dans le back-office s'affiche en vedette
+  const featuredPost = useMemo(
+    () => posts.find((post) => Boolean(post.is_featured)) || null,
+    [posts]
+  );
 
-    return {
-      ...post,
-      id: post.id.toString(),
-      category,
-      imageUrl: post.featured_image,
-      description: post.excerpt,
-      tags,
-      gallery: post.gallery || [],
-      services: post.related_services || [],
-      bannerColor
-    };
-  });
-
-  const particulierPosts = mappedPosts.filter(p => p.category === "particulier");
-  const entreprisePosts = mappedPosts.filter(p => p.category === "entreprise");
+  const filteredPosts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return posts.filter((post) => {
+      const cat = (post.category_name || post.category_details?.name || "").trim();
+      const matchesCategory = activeCategory === "Tous" || cat === activeCategory;
+      if (!matchesCategory) return false;
+      if (!query) return true;
+      const inTitle = (post.title || "").toLowerCase().includes(query);
+      const inExcerpt = (post.excerpt || "").toLowerCase().includes(query);
+      const inTags = Array.isArray(post.tags)
+        ? post.tags.some((tag) => (tag?.name || "").toLowerCase().includes(query))
+        : false;
+      return inTitle || inExcerpt || inTags;
+    });
+  }, [posts, search, activeCategory]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="rc3-page rc3-b2b">
       <Header />
-      <main className="flex-1">
-        {/* Blog Intro with Tabs */}
-        <section className="py-16 px-4 bg-background">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Notre Blog
-            </h1>
-            <p className="text-lg text-muted-foreground mb-10 max-w-2xl mx-auto">
-              Conseils, guides et astuces pour un intérieur impeccable et des locaux
-              professionnels toujours propres. Que vous soyez un particulier ou une
-              entreprise, trouvez l'inspiration ici.
+
+      <main id="main-content">
+        <section className="blogHero">
+          <div className="container">
+            <span className="tag">LE MAGAZINE AGENCE MÉNAGE</span>
+            <h1>Conseils, guides et expertise du nettoyage</h1>
+            <p>
+              Des réponses concrètes pour entretenir votre logement, gérer vos locations et
+              organiser la propreté de vos locaux professionnels.
             </p>
-
-            <div className="flex justify-center gap-2 max-w-sm mx-auto">
-              <button
-                onClick={() => setActiveTab("particuliers")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-full border text-sm font-medium transition-all ${
-                  activeTab === "particuliers"
-                    ? "border-primary bg-primary text-primary-foreground shadow-md"
-                    : "border-border bg-card text-foreground hover:bg-accent"
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                Particuliers
-              </button>
-
-              <button
-                onClick={() => setActiveTab("entreprises")}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-full border text-sm font-medium transition-all ${
-                  activeTab === "entreprises"
-                    ? "border-primary bg-primary text-primary-foreground shadow-md"
-                    : "border-border bg-card text-foreground hover:bg-accent"
-                }`}
-              >
-                <Building2 className="w-4 h-4" />
-                Entreprises
-              </button>
-            </div>
+            <a className="blogBtn" href="#guides">
+              Explorer nos guides
+            </a>
           </div>
         </section>
 
-        {/* Tab Content */}
-        {activeTab === "particuliers" && (
-          <BlogCategorySection
-            id="particuliers"
-            title="Pour les particuliers"
-            icon={<Users className="w-8 h-8 text-primary" />}
-            description="Conseils, guides et astuces pour un intérieur toujours propre et un quotidien simplifié."
-            posts={particulierPosts}
-            services={particulierServices}
-            ctaButtons={[
-              { label: "Réserver mon ménage", url: "", action: "show-services" },
-            ]}
-            bgColor="#EFF3F8"
-          />
+        {featuredPost && (
+          <section className="blogSection">
+            <div className="container">
+              <div className="blogFeature">
+                <div>
+                  <span className="blogKicker">GUIDE À LA UNE</span>
+                  <h2
+                    style={{
+                      fontSize: "clamp(22px, 2.5vw, 30px)",
+                      fontWeight: 800,
+                      margin: "10px 0 12px",
+                      lineHeight: 1.2,
+                    }}
+                  >
+                    {featuredPost.title}
+                  </h2>
+                  <p style={{ color: "var(--muted)", marginBottom: 18 }}>
+                    {featuredPost.excerpt ||
+                      "Découvrez nos recommandations pratiques étape par étape."}
+                  </p>
+                  <Link className="blogBtn" href={`/blog/${featuredPost.slug}`}>
+                    Lire le guide
+                  </Link>
+                </div>
+
+                <div
+                  className="featureVisual"
+                  style={{
+                    borderTop: featuredPost.banner_color
+                      ? `5px solid ${featuredPost.banner_color}`
+                      : undefined,
+                  }}
+                >
+                  {featuredPost.featured_image ? (
+                    <img
+                      src={featuredPost.featured_image}
+                      alt={featuredPost.title}
+                      style={{
+                        width: "100%",
+                        height: 190,
+                        objectFit: "cover",
+                        borderRadius: 10,
+                        marginBottom: 14,
+                        display: "block",
+                      }}
+                    />
+                  ) : null}
+                  <span className="blogKicker" style={{ color: "#bce2d7", marginBottom: 8 }}>
+                    GUIDE PRATIQUE
+                  </span>
+                  <strong style={{ fontSize: 20, lineHeight: 1.3 }}>
+                    {featuredPost.title}
+                  </strong>
+                  <p style={{ marginTop: 10, fontSize: 13 }}>
+                    {featuredPost.category_name ||
+                      featuredPost.category_details?.name ||
+                      "Agence Ménage"}
+                    {formatPostDate(featuredPost.published_at || featuredPost.created_at)
+                      ? ` · ${formatPostDate(featuredPost.published_at || featuredPost.created_at)}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
         )}
 
-        {activeTab === "entreprises" && (
-          <BlogCategorySection
-            id="entreprises"
-            title="Pour les entreprises"
-            icon={<Building2 className="w-8 h-8 text-primary" />}
-            description="Bureaux, normes d'hygiène, externalisation : tout ce que les entreprises doivent savoir."
-            posts={entreprisePosts}
-            services={entrepriseServices}
-            ctaButtons={[
-              { label: "Contacter un conseiller", url: "/contact" },
-              { label: "Demander un devis", url: "/contact", variant: "outline" },
-            ]}
-            bgColor="#F0F9FF"
-          />
-        )}
+        <section className="blogSection" id="guides">
+          <div className="container">
+            <h2>Explorez nos conseils</h2>
 
-        <ServicesShowcase activeTab={activeTab} />
-        <ContactSection />
+            <label htmlFor="blogSearch">Rechercher un sujet</label>
+            <br />
+            <input
+              id="blogSearch"
+              type="search"
+              className="blogSearch"
+              placeholder="Ex. Airbnb, bureaux, grand ménage"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+
+            <div className="blogFilters" role="group" aria-label="Catégories">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={activeCategory === cat}
+                  onClick={() => setActiveCategory(cat)}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {posts.length > 0 ? (
+              <>
+                <p className="blogNote" id="blogCount" role="status" style={{ marginBottom: 16 }}>
+                  {filteredPosts.length}{" "}
+                  {filteredPosts.length > 1 ? "articles affichés" : "article affiché"}
+                </p>
+
+                {filteredPosts.length > 0 ? (
+                  <div className="blogGrid">
+                    {filteredPosts.map((post) => (
+                      <article
+                        key={post.id}
+                        className="blogCard"
+                        style={
+                          post.banner_color
+                            ? { borderTop: `4px solid ${post.banner_color}` }
+                            : undefined
+                        }
+                      >
+                        {post.featured_image && (
+                          <img
+                            src={post.featured_image}
+                            alt={post.title}
+                            style={{
+                              width: "100%",
+                              height: 155,
+                              objectFit: "cover",
+                              borderRadius: 10,
+                              display: "block",
+                            }}
+                          />
+                        )}
+                        <span className="blogKicker">
+                          {post.category_name ||
+                            post.category_details?.name ||
+                            "Ménage à domicile"}
+                        </span>
+                        <h3>{post.title}</h3>
+                        <p>{post.excerpt}</p>
+                        {(post.published_at || post.created_at) && (
+                          <span className="blogNote">
+                            {formatPostDate(post.published_at || post.created_at)}
+                          </span>
+                        )}
+                        <Link href={`/blog/${post.slug}`}>Lire le guide →</Link>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="blogEmpty" id="blogEmpty">
+                    <p style={{ marginBottom: 12 }}>Aucun sujet ne correspond à votre recherche.</p>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      onClick={() => {
+                        setSearch("");
+                        setActiveCategory("Tous");
+                      }}
+                    >
+                      Afficher tous les guides
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="blogEmpty">
+                <p style={{ margin: 0 }}>
+                  Nos premiers guides pratiques sont en cours de publication.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <section className="blogSection" id="services">
+          <div className="container">
+            <h2>Besoin d’un professionnel du nettoyage ?</h2>
+            <p>Nos prestations selon vos besoins et les services disponibles dans votre ville.</p>
+
+            <div className="blogServices">
+              {SERVICE_SHORTCUTS.map((service) => (
+                <Link key={service.href} href={service.href}>
+                  {service.label} →
+                </Link>
+              ))}
+            </div>
+
+            <div className="blogCTA">
+              <h2>Parlons de votre besoin</h2>
+              <p>Particuliers et entreprises, contactez notre équipe.</p>
+              <Link className="blogBtn" href="/contact">
+                Nous contacter
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
+
       <Footer />
     </div>
   );

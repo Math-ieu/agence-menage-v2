@@ -217,6 +217,11 @@ export function formatPhoneWithPrefix(prefix: string, rawNumber: string): string
     return rest ? `${cleanPrefix} ${rest}` : cleanPrefix;
   }
 
+  if (cleanPrefix === "+212" && /^0[5-7]\d{8}$/.test(cleanNumber.replace(/[\s().-]/g, ""))) {
+    const stripped = cleanNumber.replace(/^0+/, "").trim();
+    return stripped ? `${cleanPrefix} ${stripped}` : cleanPrefix;
+  }
+
   return `${cleanPrefix} ${cleanNumber}`;
 }
 

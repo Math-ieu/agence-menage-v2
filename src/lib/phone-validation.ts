@@ -4,7 +4,7 @@
  * - Accepte les numéros marocains nationaux (05/06/07xxxxxxxx) et internationaux (+212 / 00212 / 212)
  * - Accepte les numéros internationaux E.164 hors Maroc (+[1-9]...)
  */
-export function normalizeRc3Phone(value: string): string {
+export function normalizePhone(value: string): string {
   return value
     .trim()
     .replace(/[٠-٩۰-۹]/g, (c) =>
@@ -14,8 +14,8 @@ export function normalizeRc3Phone(value: string): string {
     .replace(/^00/, "+");
 }
 
-export function isValidRc3Phone(value: string): boolean {
-  const x = normalizeRc3Phone(value);
+export function isValidPhone(value: string): boolean {
+  const x = normalizePhone(value);
   return (
     /^(?:0[5-7]\d{8}|[5-7]\d{8}|(?:\+)?212[5-7]\d{8})$/.test(x) ||
     (/^\+[1-9]\d{7,14}$/.test(x) && !x.startsWith("+212"))

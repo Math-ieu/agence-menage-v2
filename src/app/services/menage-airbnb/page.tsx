@@ -1,9 +1,11 @@
 import { Metadata } from "next";
-import MenageAirbnbClient from "../particulier/menage-airbnb/MenageAirbnbClient";
+import MenageAirbnbClient from "./MenageAirbnbClient";
+import JsonLdBreadcrumb from "@/components/seo/JsonLdBreadcrumb";
 
 export const metadata: Metadata = {
-    title: "Ménage Airbnb Casablanca & Rabat | Agence de Ménage Pro",
-    description: "Ménage Airbnb à Casablanca et Rabat par notre agence de ménage. Services de femmes de ménage pour un accueil impeccable et une satisfaction garantie de vos voyageurs.",
+    title: "Ménage Airbnb et conciergeries à Casablanca, Rabat et Marrakech | Agence Ménage",
+    description:
+        "Ménage entre voyageurs, tarifs par logement pour hôtes et conciergeries. Casablanca, Rabat et Marrakech. Linge et réassort à Casablanca. Contactez un chargé de compte.",
     alternates: {
         canonical: "/services/menage-airbnb",
         languages: {
@@ -12,8 +14,9 @@ export const metadata: Metadata = {
         },
     },
     openGraph: {
-        title: "Ménage Airbnb Casablanca & Rabat | Agence de Ménage Pro",
-        description: "Ménage Airbnb à Casablanca et Rabat par notre agence de ménage. Services de femmes de ménage pour un accueil impeccable et une satisfaction garantie de vos voyageurs.",
+        title: "Ménage Airbnb et conciergeries à Casablanca, Rabat et Marrakech | Agence Ménage",
+        description:
+            "Ménage entre voyageurs, tarifs par logement pour hôtes et conciergeries à Casablanca, Rabat et Marrakech. Linge et réassort à Casablanca.",
         url: "https://www.agencemenage.ma/services/menage-airbnb",
         type: "website",
         images: [
@@ -21,7 +24,7 @@ export const metadata: Metadata = {
                 url: "/og-main.png",
                 width: 1200,
                 height: 630,
-                alt: "Ménage Airbnb Agence de Ménage Casablanca et Rabat",
+                alt: "Ménage Airbnb et conciergeries — Agence Ménage",
             },
         ],
     },
@@ -31,12 +34,13 @@ export default function MenageAirbnbPage() {
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "Service",
-        "serviceType": "Ménage Airbnb",
-        "provider": {
-            "@id": "https://www.agencemenage.ma/#organization"
+        serviceType: "Ménage Airbnb et conciergeries",
+        provider: {
+            "@id": "https://www.agencemenage.ma/#organization",
         },
-        "areaServed": ["Casablanca", "Rabat"],
-        "description": "Service de ménage et entretien pour locations Airbnb à Casablanca et Rabat"
+        areaServed: ["Casablanca", "Rabat", "Marrakech"],
+        description:
+            "Service de ménage entre deux voyageurs pour hôtes et conciergeries Airbnb à Casablanca, Rabat et Marrakech (service linge à Casablanca).",
     };
 
     return (
@@ -44,6 +48,12 @@ export default function MenageAirbnbPage() {
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+            />
+            <JsonLdBreadcrumb
+                items={[
+                    { name: "Accueil", url: "/" },
+                    { name: "Ménage Airbnb et conciergeries", url: "/services/menage-airbnb" },
+                ]}
             />
             <MenageAirbnbClient />
         </>
