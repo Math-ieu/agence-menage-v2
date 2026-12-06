@@ -190,9 +190,16 @@ html[dir="rtl"] .rc3-page .am-footer,
 html[dir="rtl"] .rc3-page .am-footer .footerCols,
 html[dir="rtl"] .rc3-page .am-footer .footBottom,
 html[dir="rtl"] .rc3-page .v5-header,
+html[dir="rtl"] .rc3-page .v5-mobile,
 html[dir="rtl"] .rc3-page .reIntro,
 html[dir="rtl"] .rc3-page .heading {
   text-align: right;
+}
+
+@media (max-width: 900px) {
+  html[dir="rtl"] .rc3-page .v5-mobile .v5-panel {
+    padding: 0 10px 8px 0;
+  }
 }
 
 .rc3-b2b .reIntro h2 {
@@ -236,6 +243,13 @@ html[dir="rtl"] .rc3-page .heading {
 
   .rc3-page .am-footer .footerCols > div:first-child {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .rc3-page .am-footer .footerCols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
 }
 
@@ -557,6 +571,12 @@ html[dir="rtl"] .rc3-page .heading {
   margin-top: 3px;
 }
 
+.rc3-b2b .reConsent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
 .rc3-b2b .reProgress {
   display: flex;
   gap: 8px;
@@ -626,6 +646,84 @@ html[dir="rtl"] .rc3-page .heading {
   padding-top: 10px;
 }
 
+.rc3-b2b .reFileBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff;
+  min-width: 0;
+}
+
+.rc3-b2b .reFileBox.hasError {
+  outline: 2px solid #a61b15;
+}
+
+.rc3-b2b .reFileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rc3-b2b .reFileInput:focus-visible + .reFileTrigger {
+  outline: 3px solid #74cfc0;
+  outline-offset: 2px;
+}
+
+.rc3-b2b .reFileTrigger {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #a4d0c2;
+  background: var(--mint);
+  color: var(--dark);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.rc3-b2b .reFileTrigger:hover {
+  background: #d8efe6;
+}
+
+.rc3-b2b .reFileName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc3-b2b .reFileClear {
+  flex: none;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: var(--ink);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .rc3-b2b .reForm input[type="tel"] {
   text-align: start;
 }
@@ -654,8 +752,29 @@ html[dir="rtl"] .rc3-page .heading {
   border: 1px solid var(--line);
 }
 
+html[dir="rtl"] .rc3-b2b,
+html[dir="rtl"] .rc3-b2b * {
+  letter-spacing: normal !important;
+}
+
 html[dir="rtl"] .rc3-b2b {
   font-family: var(--font-sans), Tahoma, Arial, sans-serif;
+}
+
+html[dir="rtl"] .rc3-b2b .heroCopy {
+  padding-inline-end: 6px;
+  padding-right: 0;
+}
+
+html[dir="rtl"] .rc3-b2b .heroCopy h1,
+html[dir="rtl"] .rc3-b2b .reIntro h2,
+html[dir="rtl"] .rc3-b2b .heading h2 {
+  line-height: 1.28;
+}
+
+html[dir="rtl"] .rc3-b2b .heroCopy .lead,
+html[dir="rtl"] .rc3-b2b .rhCard p {
+  line-height: 1.65;
 }
 
 html[dir="rtl"] .rc3-b2b .heroCopy,
@@ -668,6 +787,10 @@ html[dir="rtl"] .rc3-b2b .reSuccess {
 }
 
 @media (max-width: 770px) {
+  .rc3-recruit {
+    scroll-padding-bottom: 84px;
+  }
+
   .rc3-b2b .reFormWrap {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -690,6 +813,13 @@ html[dir="rtl"] .rc3-b2b .reSuccess {
   }
 }
 
+@media (max-width: 540px) {
+  .rc3-b2b .rechoices,
+  .rc3-recruit .rhGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 400px) {
   .rc3-b2b .reLang {
     gap: 3px;
@@ -698,12 +828,6 @@ html[dir="rtl"] .rc3-b2b .reSuccess {
   .rc3-b2b .reLang button {
     padding: 5px 7px;
     font-size: 12px;
-  }
-}
-
-@media (max-width: 380px) {
-  .rc3-b2b .rechoices {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 

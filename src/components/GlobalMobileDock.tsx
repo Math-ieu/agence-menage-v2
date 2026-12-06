@@ -25,6 +25,7 @@ export default function GlobalMobileDock() {
     return (
       <MobileServiceDock
         mode="recruitment"
+        ariaLabel={isRtl ? "التسجيل للعمل" : "Action recrutement"}
         ctaLabel={isRtl ? "سجل باش تخدم معانا" : "Déposer ma candidature"}
         onCtaClick={() => {
           const target =

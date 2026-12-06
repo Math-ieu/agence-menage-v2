@@ -449,16 +449,14 @@ export default function EspaceEmployeClient() {
   const resolvedCityFR = city === "other" ? otherCity.trim() : findLabel(CITIES, city, "fr");
   const resolvedCityDisplay = city === "other" ? otherCity.trim() : findLabel(CITIES, city);
 
-  const summaryLine = [
+  const summaryItems = [
     job ? findLabel(JOBS, job) : "",
     resolvedCityDisplay,
     district.trim(),
     experience ? findLabel(EXPERIENCES, experience) : "",
     availability ? findLabel(AVAILABILITIES, availability) : "",
-    missions.map((m) => findLabel(MISSIONS, m)).join(", "),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    missions.map((m) => findLabel(MISSIONS, m)).join(lang === "ar" ? "، " : ", "),
+  ].filter(Boolean);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -598,11 +596,15 @@ export default function EspaceEmployeClient() {
   };
 
   return (
-    <div className="rc3-page rc3-b2b">
+    <div className="rc3-page rc3-b2b rc3-recruit">
       {/* Header fidèle à la maquette 14_Recrutement_V1.html */}
       <header className="v5-header" data-version="V5" ref={headerRef}>
         <div className="v5-inner">
-          <Link className="v5-logo" href="/" aria-label="Agence Ménage – Accueil">
+          <Link
+            className="v5-logo"
+            href="/"
+            aria-label={txt("Agence Ménage – Accueil", "Agence Ménage – الرئيسية")}
+          >
             <img
               src="/assets/embedded/1b1891a868b5c9dc37a8.png"
               alt="Agence Ménage"
@@ -658,7 +660,7 @@ export default function EspaceEmployeClient() {
 
         <nav
           id="v5-mobile"
-          className="v5-mobile"
+          className={`v5-mobile ${mobileMenuOpen ? "open" : ""}`}
           aria-label={txt("Navigation mobile", "قائمة الهاتف")}
           hidden={!mobileMenuOpen}
         >
@@ -687,9 +689,16 @@ export default function EspaceEmployeClient() {
                 )}
               </h1>
               <p className="lead">
-                {txt(
-                  "Vous recherchez des opportunités de travail dans le nettoyage ? Déposez votre candidature auprès d’Agence Ménage.",
-                  "عمر هاد الاستمارة باش تسجل معانا فـ Agence Ménage. إلا كنت كتقلب على خدمة فمجال النظافة، مرحبا بيك."
+                {lang === "ar" ? (
+                  <>
+                    عمر هاد الاستمارة باش تسجل معانا فـ{" "}
+                    <bdi dir="ltr" style={{ display: "inline-block" }}>
+                      Agence Ménage
+                    </bdi>
+                    . إلا كنت كتقلب على خدمة فمجال النظافة، مرحبا بيك.
+                  </>
+                ) : (
+                  "Vous recherchez des opportunités de travail dans le nettoyage ? Déposez votre candidature auprès d’Agence Ménage."
                 )}
               </p>
               <a className="btn" href="#candidature">
@@ -1021,17 +1030,47 @@ export default function EspaceEmployeClient() {
                       <label htmlFor="cv">
                         <span>{txt("CV (facultatif)", "السيرة الذاتية (إلا كانت عندك)")}</span>
                       </label>
-                      <input
-                        ref={cvInputRef}
-                        accept=".pdf,.doc,.docx"
-                        className="field"
-                        id="cv"
-                        name="cv"
-                        type="file"
-                        onChange={handleCvChange}
-                        aria-invalid={fieldError?.field === "cv" ? "true" : undefined}
-                        aria-describedby={fieldError?.field === "cv" ? "reFieldError" : undefined}
-                      />
+                      <div
+                        className={`reFileBox ${fieldError?.field === "cv" ? "hasError" : ""}`}
+                      >
+                        <input
+                          ref={cvInputRef}
+                          accept=".pdf,.doc,.docx"
+                          className="reFileInput"
+                          id="cv"
+                          name="cv"
+                          type="file"
+                          onChange={handleCvChange}
+                          aria-invalid={fieldError?.field === "cv" ? "true" : undefined}
+                          aria-describedby={fieldError?.field === "cv" ? "reFieldError" : undefined}
+                        />
+                        <button
+                          type="button"
+                          className="reFileTrigger"
+                          onClick={() => cvInputRef.current?.click()}
+                        >
+                          {txt("Choisir un fichier", "اختار ملف")}
+                        </button>
+                        <span className="reFileName" dir="auto">
+                          {cvFile
+                            ? cvFile.name
+                            : txt("Aucun fichier choisi", "ما كاين تا ملف مختار")}
+                        </span>
+                        {cvFile && (
+                          <button
+                            type="button"
+                            className="reFileClear"
+                            aria-label={txt("Retirer le fichier", "حيد الملف")}
+                            onClick={() => {
+                              setCvFile(null);
+                              if (cvInputRef.current) cvInputRef.current.value = "";
+                              clearFieldError("cv");
+                            }}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
                       {renderFieldError("cv")}
                       <p className="reNote">
                         {txt(
@@ -1042,7 +1081,12 @@ export default function EspaceEmployeClient() {
                     </fieldset>
 
                     <div className="summaryBox" id="summary" style={{ marginBottom: 12 }}>
-                      {summaryLine}
+                      {summaryItems.map((item, idx) => (
+                        <React.Fragment key={`${idx}-${item}`}>
+                          {idx > 0 && <span aria-hidden="true"> · </span>}
+                          <bdi dir="auto">{item}</bdi>
+                        </React.Fragment>
+                      ))}
                     </div>
 
                     <p className="am-privacy-notice">
@@ -1052,7 +1096,6 @@ export default function EspaceEmployeClient() {
                           "سرية المعلومات ديال طلب الخدمة"
                         )}
                       </Link>
-                      .
                     </p>
 
                     <label className="reConsent">
@@ -1072,9 +1115,16 @@ export default function EspaceEmployeClient() {
                         }
                       />
                       <span>
-                        {txt(
-                          "J’accepte que mes informations soient utilisées pour traiter ma candidature. *",
-                          "كنوافق تستعمل Agence Ménage المعلومات ديالي باش تدرس طلب الخدمة ديالي. *"
+                        {lang === "ar" ? (
+                          <>
+                            كنوافق تستعمل{" "}
+                            <bdi dir="ltr" style={{ display: "inline-block" }}>
+                              Agence Ménage
+                            </bdi>{" "}
+                            المعلومات ديالي باش تدرس طلب الخدمة ديالي. *
+                          </>
+                        ) : (
+                          "J’accepte que mes informations soient utilisées pour traiter ma candidature. *"
                         )}
                       </span>
                     </label>
@@ -1249,7 +1299,8 @@ export default function EspaceEmployeClient() {
             <Link href="/confidentialite#recrutement">
               {txt("Confidentialité des candidatures", "سرية معلومات طلب الخدمة")}
             </Link>
-            <br />© Agence Ménage — Maroc
+            <br />
+            <bdi dir="ltr">© Agence Ménage — Maroc</bdi>
           </div>
         </div>
       </footer>

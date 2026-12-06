@@ -13,6 +13,7 @@ export type MobileDockMode = "commercial" | "contact" | "recruitment";
 export interface MobileServiceDockProps {
   mode?: MobileDockMode;
   audience?: AudienceType;
+  ariaLabel?: string;
   ctaLabel?: string;
   ctaHref?: string;
   onCtaClick?: () => void;
@@ -23,6 +24,7 @@ export interface MobileServiceDockProps {
 export default function MobileServiceDock({
   mode = "commercial",
   audience = "part",
+  ariaLabel,
   ctaLabel,
   ctaHref = "/services/particulier/menage-standard",
   onCtaClick,
@@ -48,7 +50,7 @@ export default function MobileServiceDock({
     return (
       <div
         role="region"
-        aria-label="Action recrutement"
+        aria-label={ariaLabel || "Action recrutement"}
         className="font-v32 flex md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/[0.97] border-t border-[#dbe9e2] shadow-[0_-4px_23px_rgba(9,45,32,0.11)] gap-[7px] px-[10px] pt-[7px] pb-[calc(8px+env(safe-area-inset-bottom))]"
       >
         {onCtaClick ? (
