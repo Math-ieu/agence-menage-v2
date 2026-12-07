@@ -117,7 +117,7 @@ export default async function BlogArticlePage(props: Props) {
       url: "https://www.agencemenage.ma",
       logo: {
         "@type": "ImageObject",
-        url: "https://www.agencemenage.ma/logo.png",
+        url: "https://www.agencemenage.ma/assets/logo-agence-menage.png",
       },
     },
     mainEntityOfPage: {

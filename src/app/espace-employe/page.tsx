@@ -22,7 +22,7 @@ export const metadata: Metadata = {
       "Déposez votre candidature : femme de ménage, agent de nettoyage, vitrier, machiniste et housekeeping à Casablanca, Rabat, Marrakech et au Maroc.",
     url: "https://www.agencemenage.ma/espace-employe",
     type: "website",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-main.png", width: 1200, height: 630 }],
   },
 };
 

@@ -18,7 +18,7 @@ export const metadata: Metadata = {
       "Guides pour particuliers et entreprises : entretien, grand ménage, nettoyage après travaux, Airbnb et gestion de la propreté.",
     url: "https://www.agencemenage.ma/blog",
     type: "website",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-blog.png", width: 1200, height: 630 }],
   },
 };
 

@@ -54,7 +54,7 @@ export default function CookieConsentBanner() {
             <p>
               Nous utilisons des traceurs techniques indispensables et, avec votre accord, des cookies de mesure d&apos;audience et publicitaires pour améliorer nos services.{" "}
               <Link
-                href="/politique-de-confidentialite"
+                href="/confidentialite"
                 className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
               >
                 En savoir plus

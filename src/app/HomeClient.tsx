@@ -11,7 +11,9 @@ import MobileStickyBar from "@/components/home/MobileStickyBar";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
 import {
+  appendPromoCodeToUrl,
   GOOGLE_REVIEWS_URL,
+  isBlockedDemoPromoCode,
   type AudienceType,
 } from "@/lib/v32-utils";
 import { trackBookingStart, trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
@@ -103,11 +105,84 @@ function HomeClientInner() {
     "Bonjour Agence Ménage, j'ai une question sur vos services."
   );
 
+  const promoBanner =
+    config.active_promo_banner &&
+    config.active_promo_banner.code &&
+    !isBlockedDemoPromoCode(config.active_promo_banner.code)
+      ? config.active_promo_banner
+      : null;
+
   return (
     <div className="rc3-page rc3-home">
       <Header />
 
       <main id="main-content" style={{ flex: 1 }}>
+        {promoBanner && (
+          <div
+            role="region"
+            aria-label="Offre promotionnelle en cours"
+            style={{
+              background: "#075c51",
+              color: "#ffffff",
+              padding: "10px 16px",
+              fontSize: 13,
+              lineHeight: 1.45,
+            }}
+          >
+            <div
+              className="wrap"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px 14px",
+                textAlign: "center",
+              }}
+            >
+              {promoBanner.label && (
+                <span
+                  style={{
+                    background: "rgba(255,255,255,0.16)",
+                    padding: "2px 8px",
+                    borderRadius: 99,
+                    fontWeight: 700,
+                    fontSize: 11.5,
+                  }}
+                >
+                  {promoBanner.label}
+                </span>
+              )}
+              <span>
+                {promoBanner.text || "Offre spéciale disponible avec le code"}{" "}
+                <strong
+                  style={{
+                    background: "#ffffff",
+                    color: "#075c51",
+                    padding: "2px 8px",
+                    borderRadius: 6,
+                    fontWeight: 800,
+                    marginInlineStart: 4,
+                  }}
+                >
+                  {promoBanner.code}
+                </strong>
+              </span>
+              {promoBanner.cta_label && (
+                <Link
+                  href={appendPromoCodeToUrl(promoBanner.target_url, promoBanner.code)}
+                  style={{
+                    color: "#9ce7ce",
+                    fontWeight: 700,
+                    textDecoration: "underline",
+                  }}
+                >
+                  {promoBanner.cta_label} →
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
         <div id="accueil" />
         {/* 1. HERO */}
         <section className="hero">

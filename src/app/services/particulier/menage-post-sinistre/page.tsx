@@ -25,7 +25,7 @@ export const metadata: Metadata = {
       "Remise en état après dégât des eaux, incendie ou sinistre domestique après sécurisation des lieux. Devis détaillé pour votre assurance.",
     url: "https://www.agencemenage.ma/services/particulier/menage-post-sinistre",
     type: "website",
-    images: [{ url: "/og-image.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-main.png", width: 1200, height: 630 }],
   },
 };
 

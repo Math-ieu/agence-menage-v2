@@ -37,7 +37,7 @@ export default function AProposPage() {
     "@id": "https://www.agencemenage.ma/#organization",
     name: "Agence Ménage",
     url: "https://www.agencemenage.ma",
-    logo: "https://www.agencemenage.ma/logo.png",
+    logo: "https://www.agencemenage.ma/assets/logo-agence-menage.png",
     description:
       "Services de ménage professionnel pour particuliers et entreprises au Maroc : ménage régulier, Airbnb, fin de chantier, post-sinistre et gestion RH dédiée.",
     areaServed: ["Casablanca", "Rabat", "Marrakech", "Maroc"],
