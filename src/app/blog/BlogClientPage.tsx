@@ -8,6 +8,7 @@ import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { BlogPost, getBlogPosts, normalizeMediaUrl } from "@/lib/api";
+import { extractRelatedServices, formatBlogDate } from "@/lib/blogUtils";
 
 interface BlogClientPageProps {
   initialPosts?: BlogPost[];
@@ -32,21 +33,6 @@ const SERVICE_SHORTCUTS = [
   { label: "Gestion intégrale 360°", href: "/services/entreprise/gestion-360" },
   { label: "Post-sinistre", href: "/services/particulier/menage-post-sinistre" },
 ];
-
-function formatPostDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return "";
-  try {
-    const parsed = new Date(dateStr);
-    if (Number.isNaN(parsed.getTime())) return "";
-    return new Intl.DateTimeFormat("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(parsed);
-  } catch {
-    return "";
-  }
-}
 
 export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProps) {
   const [posts, setPosts] = useState<BlogPost[]>(initialPosts);
@@ -81,6 +67,11 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
   const featuredPost = useMemo(
     () => posts.find((post) => Boolean(post.is_featured)) || null,
     [posts]
+  );
+
+  const featuredServices = useMemo(
+    () => (featuredPost ? extractRelatedServices(featuredPost.related_services) : []),
+    [featuredPost]
   );
 
   const filteredPosts = useMemo(() => {
@@ -137,23 +128,29 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
                   >
                     {featuredPost.title}
                   </h2>
-                  <p style={{ color: "var(--muted)", marginBottom: 18 }}>
+                  <p style={{ color: "var(--muted)", marginBottom: featuredServices.length > 0 ? 12 : 18 }}>
                     {featuredPost.excerpt ||
                       "Découvrez nos recommandations pratiques étape par étape."}
                   </p>
+                  {featuredServices.length > 0 && (
+                    <div
+                      className="blogCardServices"
+                      style={{ marginBottom: 18 }}
+                      aria-label="Services concernés"
+                    >
+                      {featuredServices.map((srv) => (
+                        <Link key={srv.name} href={srv.href} className="blogServicePill">
+                          {srv.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
                   <Link className="blogBtn" href={`/blog/${featuredPost.slug}`}>
-                    Lire le guide
+                    Lire l'article
                   </Link>
                 </div>
 
-                <div
-                  className="featureVisual"
-                  style={{
-                    borderTop: featuredPost.banner_color
-                      ? `5px solid ${featuredPost.banner_color}`
-                      : undefined,
-                  }}
-                >
+                <div className="featureVisual">
                   {normalizeMediaUrl(featuredPost.featured_image) ? (
                     <img
                       src={normalizeMediaUrl(featuredPost.featured_image)}
@@ -178,8 +175,8 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
                     {featuredPost.category_name ||
                       featuredPost.category_details?.name ||
                       "Agence Ménage"}
-                    {formatPostDate(featuredPost.published_at || featuredPost.created_at)
-                      ? ` · ${formatPostDate(featuredPost.published_at || featuredPost.created_at)}`
+                    {formatBlogDate(featuredPost.published_at || featuredPost.created_at)
+                      ? ` · ${formatBlogDate(featuredPost.published_at || featuredPost.created_at)}`
                       : ""}
                   </p>
                 </div>
@@ -225,44 +222,50 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
 
                 {filteredPosts.length > 0 ? (
                   <div className="blogGrid">
-                    {filteredPosts.map((post) => (
-                      <article
-                        key={post.id}
-                        className="blogCard"
-                        style={
-                          post.banner_color
-                            ? { borderTop: `4px solid ${post.banner_color}` }
-                            : undefined
-                        }
-                      >
-                        {normalizeMediaUrl(post.featured_image) && (
-                          <img
-                            src={normalizeMediaUrl(post.featured_image)}
-                            alt={post.title}
-                            style={{
-                              width: "100%",
-                              height: 155,
-                              objectFit: "cover",
-                              borderRadius: 10,
-                              display: "block",
-                            }}
-                          />
-                        )}
-                        <span className="blogKicker">
-                          {post.category_name ||
-                            post.category_details?.name ||
-                            "Ménage à domicile"}
-                        </span>
-                        <h3>{post.title}</h3>
-                        <p>{post.excerpt}</p>
-                        {(post.published_at || post.created_at) && (
-                          <span className="blogNote">
-                            {formatPostDate(post.published_at || post.created_at)}
+                    {filteredPosts.map((post) => {
+                      const cardServices = extractRelatedServices(post.related_services);
+                      return (
+                        <article key={post.id} className="blogCard">
+                          {normalizeMediaUrl(post.featured_image) && (
+                            <img
+                              src={normalizeMediaUrl(post.featured_image)}
+                              alt={post.title}
+                              style={{
+                                width: "100%",
+                                height: 155,
+                                objectFit: "cover",
+                                borderRadius: 10,
+                                display: "block",
+                              }}
+                            />
+                          )}
+                          <span className="blogKicker">
+                            {post.category_name ||
+                              post.category_details?.name ||
+                              "Ménage à domicile"}
                           </span>
-                        )}
-                        <Link href={`/blog/${post.slug}`}>Lire le guide →</Link>
-                      </article>
-                    ))}
+                          <h3>{post.title}</h3>
+                          <p>{post.excerpt}</p>
+                          {cardServices.length > 0 && (
+                            <div className="blogCardServices" aria-label="Services concernés">
+                              {cardServices.map((srv) => (
+                                <Link key={srv.name} href={srv.href} className="blogServicePill">
+                                  {srv.name}
+                                </Link>
+                              ))}
+                            </div>
+                          )}
+                          {(post.published_at || post.created_at) && (
+                            <span className="blogNote">
+                              {formatBlogDate(post.published_at || post.created_at)}
+                            </span>
+                          )}
+                          <Link href={`/blog/${post.slug}`} className="blogCardReadMore">
+                            Lire l'article →
+                          </Link>
+                        </article>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="blogEmpty" id="blogEmpty">

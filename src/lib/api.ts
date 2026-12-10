@@ -46,9 +46,11 @@ export interface Tag {
 }
 
 export interface RelatedService {
-  name: string;
-  url: string;
-  ctaLabel: string;
+  name?: string;
+  label?: string;
+  url?: string;
+  ctaLabel?: string;
+  is_recommended?: boolean;
 }
 
 export interface BlogPost {
@@ -69,7 +71,7 @@ export interface BlogPost {
   created_at: string;
   tags: Tag[];
   gallery?: GalleryItem[];
-  related_services?: RelatedService[];
+  related_services?: Array<RelatedService | string>;
 }
 
 const TECHNICAL_ERROR_PATTERNS = [

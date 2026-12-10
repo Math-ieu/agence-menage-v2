@@ -8,63 +8,16 @@ import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { BlogPost, normalizeMediaUrl } from "@/lib/api";
+import { extractRelatedServices, formatBlogDate } from "@/lib/blogUtils";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface BlogArticleClientProps {
   initialPost: BlogPost;
 }
 
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr || typeof dateStr !== "string") return "";
-  try {
-    const parsed = new Date(dateStr);
-    if (Number.isNaN(parsed.getTime())) return "";
-    return new Intl.DateTimeFormat("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(parsed);
-  } catch {
-    return "";
-  }
-}
-
-function resolveServiceHref(name: string, explicitUrl?: string): string {
-  if (typeof explicitUrl === "string" && explicitUrl.trim() && explicitUrl !== "#") {
-    const u = explicitUrl.trim();
-    if (u === "/services/entreprise/nettoyage-fin-chantier") {
-      return "/services/entreprise/menage-fin-chantier";
-    }
-    if (u === "/services/entreprise/placement") {
-      return "/services/entreprise/gestion-rh";
-    }
-    if (u === "/services/entreprise") {
-      return "/entreprise";
-    }
-    return u;
-  }
-  const n = (name || "").toLowerCase();
-  if (n.includes("airbnb")) return "/services/menage-airbnb";
-  if (n.includes("b2b") && n.includes("chantier")) return "/services/entreprise/menage-fin-chantier";
-  if (n.includes("chantier")) return "/services/particulier/menage-fin-chantier";
-  if (n.includes("sinistre") && (n.includes("entreprise") || n.includes("b2b"))) {
-    return "/services/entreprise/menage-post-sinistre";
-  }
-  if (n.includes("sinistre")) return "/services/particulier/menage-post-sinistre";
-  if (n.includes("360") || n.includes("complet")) return "/services/entreprise/gestion-360";
-  if (n.includes("rh") || n.includes("placement")) return "/services/entreprise/gestion-rh";
-  if (n.includes("bureau")) return "/services/entreprise/menage-bureaux";
-  if (n.includes("grand")) return "/services/particulier/grand-menage";
-  if (n.includes("déménagement") || n.includes("demenagement")) {
-    return "/services/particulier/grand-menage";
-  }
-  if (n.includes("standard") || n.includes("domicile")) return "/services/particulier/menage-standard";
-  return "/contact";
-}
-
 export default function BlogArticleClient({ initialPost }: BlogArticleClientProps) {
   const post = initialPost;
-  const publishedDate = formatDate(post.published_at || post.created_at);
+  const publishedDate = formatBlogDate(post.published_at || post.created_at);
   const categoryLabel = post.category_name || post.category_details?.name || "Guide pratique";
   const authorLabel = post.author_name || post.author_details?.full_name || "Équipe Agence Ménage";
   const rawContent = typeof post.content === "string" ? post.content : "";
@@ -91,37 +44,7 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
       image: normalizeMediaUrl(item.image),
     }));
 
-  const relatedServices = (() => {
-    const seen = new Set<string>();
-    const out: Array<{ name: string; href: string }> = [];
-    const list: unknown[] = Array.isArray(post.related_services) ? post.related_services : [];
-    for (const item of list) {
-      if (!item) continue;
-      let rawName = "";
-      let rawUrl: string | undefined;
-      if (typeof item === "string") {
-        rawName = item;
-      } else if (typeof item === "object") {
-        const obj = item as { name?: unknown; label?: unknown; url?: unknown };
-        if (typeof obj.name === "string") rawName = obj.name;
-        else if (typeof obj.label === "string") rawName = obj.label;
-        if (typeof obj.url === "string") rawUrl = obj.url;
-      }
-      if (!rawName.trim()) continue;
-      const cleanName = rawName.trim();
-      const lower = cleanName.toLowerCase();
-      if (lower.includes("garde malade") || lower.includes("auxiliaire de vie") || lower.includes("demenagement") || lower.includes("déménagement")) {
-        continue;
-      }
-      if (seen.has(lower)) continue;
-      seen.add(lower);
-      out.push({
-        name: cleanName,
-        href: resolveServiceHref(cleanName, rawUrl),
-      });
-    }
-    return out;
-  })();
+  const relatedServices = extractRelatedServices(post.related_services);
 
   const renderContent = (text: string) => {
     if (text.trim().startsWith("<")) {
@@ -191,14 +114,7 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
 
         <section className="blogSection">
           <div className="container">
-            <article
-              className="blogArticle"
-              style={
-                post.banner_color
-                  ? { borderTop: `5px solid ${post.banner_color}` }
-                  : undefined
-              }
-            >
+            <article className="blogArticle">
               {tags.length > 0 && (
                 <div className="blogFilters" style={{ marginTop: 0, marginBottom: 20 }}>
                   {tags.map((tag) => (
