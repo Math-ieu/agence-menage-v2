@@ -83,12 +83,21 @@ export default function ConfidentialitePage() {
               <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
                 Destinataires, conservation et sécurité
               </h2>
-              <p style={{ margin: 0 }}>
+              <p style={{ margin: "0 0 10px" }}>
                 Les données sont destinées uniquement aux équipes habilitées d’Agence Ménage SARL
-                (service client, opérations, ressources humaines) et hébergées auprès de nos
-                prestataires techniques (Vercel Inc. pour le site public, Railway Corp. pour l’API
-                et la base de données). Les pièces jointes et CV ne sont pas publics. Les données de
-                provenance publicitaire soumises au consentement sont conservées 30 jours maximum.
+                (service client, opérations, ressources humaines) et hébergées ou traitées par nos
+                prestataires techniques situés aux États-Unis : <strong>Vercel Inc.</strong> (site
+                public), <strong>Railway Corp.</strong> (API applicative et base de données), ainsi
+                que nos prestataires de notification transactionnelle (Resend pour les e-mails de
+                suivi et 360Dialog / WhatsApp pour les confirmations client).
+              </p>
+              <p style={{ margin: 0 }}>
+                Les pièces jointes et CV sont stockés de façon privée avec accès authentifié et
+                jamais exposés par URL publique. Durées techniques de rétention appliquées aux
+                fichiers et traceurs : <strong>90 jours</strong> pour les pièces jointes des demandes
+                commerciales et SAV, <strong>180 jours</strong> pour les CV et pièces de
+                candidature, et <strong>30 jours maximum</strong> pour les données de provenance
+                publicitaire soumises au consentement.
               </p>
             </section>
 
@@ -112,11 +121,19 @@ export default function ConfidentialitePage() {
               <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
                 Cookies et mesure publicitaire
               </h2>
+              <p style={{ margin: "0 0 10px" }}>
+                Les cookies et stockages strictement nécessaires au fonctionnement (notamment la
+                mémorisation de votre choix via <code style={{ fontSize: 13 }}>am_cookie_consent_v1</code>)
+                sont distingués des traceurs statistiques et publicitaires. Par défaut (Google
+                Consent Mode v2), l’ensemble des traceurs publicitaires et analytiques est refusé
+                tant que vous n’avez pas exprimé votre accord.
+              </p>
               <p style={{ margin: 0 }}>
-                Les cookies nécessaires au fonctionnement sont distingués des traceurs statistiques
-                et publicitaires. Les traceurs soumis au consentement ne sont pas activés avant
-                votre choix. Vous pouvez refuser ou modifier ce choix à tout moment depuis le lien
-                « Gérer mes cookies » en pied de page.
+                Uniquement après acceptation explicite, les balises Google Tag Manager / Google Ads
+                et la mesure de provenance (<code style={{ fontSize: 13 }}>am_attribution_v1</code>)
+                sont activées sans aucune transmission de donnée personnelle nominative. Vous pouvez
+                refuser ou modifier votre choix à tout moment depuis le lien « Gérer mes cookies » en
+                pied de page.
               </p>
             </section>
           </div>

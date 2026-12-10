@@ -48,9 +48,10 @@ export default function ConditionsGeneralesPage() {
                 </Link>
                 ). Ces conditions s’appliquent aux services particuliers. Les offres entreprises font
                 l’objet de devis et contrats distincts. Une demande en ligne est une demande de
-                contact, réservation ou devis ; elle ne garantit pas l’intervention. Avant
-                engagement, Agence Ménage confirme le périmètre, les dates, le montant total à
-                payer, les suppléments, les conditions applicables et la disponibilité.
+                contact, réservation ou devis ; elle ne garantit pas l’intervention. Avant tout
+                engagement, Agence Ménage adresse une confirmation durable (e-mail ou message écrit)
+                précisant le périmètre, les dates, le montant total à payer, les éventuels
+                suppléments, les conditions applicables et la disponibilité.
               </p>
             </section>
 
@@ -112,8 +113,10 @@ export default function ConditionsGeneralesPage() {
               <p style={{ margin: 0 }}>
                 Tout remboursement dû est effectué sous sept jours ouvrés ou plus tôt lorsque la loi
                 l’exige. Les règles impératives applicables au Maroc, notamment celles prévues par
-                la loi n° 31-08 relative à la protection du consommateur, prévalent sur les
-                conditions d’annulation commerciale. En cas de différend, le service client recherche
+                la loi n° 31-08 relative à la protection du consommateur (y compris en matière de
+                contrats conclus à distance et d’exercice du droit de rétractation dans les cas
+                prévus par la loi), prévalent sur les conditions d’annulation commerciale et ne sont
+                jamais limitées par celles-ci. En cas de différend, le service client recherche
                 prioritairement une solution amiable.
               </p>
             </section>

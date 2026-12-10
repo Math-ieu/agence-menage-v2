@@ -4,7 +4,7 @@ import { getBlogPosts } from "@/lib/api";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = "https://www.agencemenage.ma";
 
-  // Uniquement les 18 URLs canoniques 200 indexables (SEO_Urls_et_metadonnees.csv / AM44)
+  // Uniquement les 19 URLs canoniques 200 indexables (16 commerciales/éditoriales + 3 juridiques)
   const routes: Array<{ path: string; priority: number; changeFrequency: "weekly" | "monthly" }> = [
     { path: "", priority: 1.0, changeFrequency: "weekly" },
     { path: "/entreprise", priority: 0.9, changeFrequency: "weekly" },
