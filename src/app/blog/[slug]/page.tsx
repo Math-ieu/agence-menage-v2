@@ -1,11 +1,10 @@
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getBlogPostBySlug, getBlogPosts, normalizeMediaUrl } from "@/lib/api";
+import { getBlogPostBySlug, normalizeMediaUrl } from "@/lib/api";
 import BlogArticleClient from "./BlogArticleClient";
 import JsonLdBreadcrumb from "@/components/seo/JsonLdBreadcrumb";
 
-export const revalidate = 60;
-export const dynamicParams = true;
+export const dynamic = "force-dynamic";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -142,14 +141,4 @@ export default async function BlogArticlePage(props: Props) {
       <BlogArticleClient initialPost={post} />
     </>
   );
-}
-
-export async function generateStaticParams() {
-  const posts = await getBlogPosts();
-  if (!Array.isArray(posts)) return [];
-  return posts
-    .filter((post) => post && typeof post.slug === "string" && /^[a-z0-9_-]+$/i.test(post.slug.trim()))
-    .map((post) => ({
-      slug: post.slug.trim(),
-    }));
 }
