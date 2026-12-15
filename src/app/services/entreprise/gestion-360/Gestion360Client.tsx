@@ -7,6 +7,14 @@ import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import B2bReferences from "@/components/B2bReferences";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
 import { createDemande } from "@/lib/api";
 import { getTodayCasablancaISO } from "@/lib/v6-pricing";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
@@ -81,11 +89,13 @@ export default function Gestion360Client() {
   const [startDate, setStartDate] = useState("");
 
   const [contact, setContact] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -104,23 +114,20 @@ export default function Gestion360Client() {
   };
 
   const handleNext = () => {
-    setError("");
-    if (!company.trim()) {
-      setError("Veuillez renseigner le nom de votre entreprise.");
-      return;
-    }
-    if (!sector) {
-      setError("Veuillez choisir un secteur d’activité.");
-      return;
-    }
-    if (!cities.trim()) {
-      setError("Veuillez préciser la ou les ville(s) d’intervention.");
-      return;
-    }
+    const errors: FieldErrors = {};
+    if (!company.trim()) errors.company = "Veuillez renseigner le nom de votre entreprise.";
+    if (!sector) errors.sector = "Veuillez choisir un secteur d’activité.";
+    if (!cities.trim()) errors.cities = "Veuillez préciser la ou les ville(s) d’intervention.";
     if (startDate && startDate < todayISO) {
-      setError("La date souhaitée ne peut pas être dans le passé.");
+      errors.start = "La date souhaitée ne peut pas être dans le passé.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["company", "sector", "cities", "start"]);
       return;
     }
+    setError("");
     setStep(2);
     scrollToForm();
   };
@@ -131,15 +138,22 @@ export default function Gestion360Client() {
       handleNext();
       return;
     }
-    setError("");
+    const errors: FieldErrors = {};
     if (!contact.trim()) {
-      setError("Veuillez renseigner le nom et prénom du responsable.");
+      errors.contact = "Veuillez renseigner le nom et prénom du responsable.";
+    }
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!phone.trim() || !isValidPhone(fullPhone)) {
+      errors.phone =
+        "Veuillez renseigner un numéro de téléphone valide (marocain ou international).";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["contact", "phone"]);
       return;
     }
-    if (!isValidPhone(phone)) {
-      setError("Veuillez renseigner un numéro de téléphone valide.");
-      return;
-    }
+    setError("");
 
     setSubmitting(true);
     try {
@@ -156,7 +170,7 @@ export default function Gestion360Client() {
         audience: "entreprise",
         client_nom: contact.trim(),
         client_entity: company.trim(),
-        client_phone: normalizePhone(phone),
+        client_phone: normalizePhone(fullPhone),
         client_email: email.trim() || null,
         client_ville: cities.trim(),
         date_intervention: startDate || null,
@@ -286,12 +300,16 @@ export default function Gestion360Client() {
                           className="field"
                           id="company"
                           value={company}
+                          aria-invalid={fieldErrors.company ? "true" : undefined}
+                          aria-describedby={fieldErrors.company ? "err-company" : undefined}
                           onChange={(e) => {
                             markStarted();
                             setCompany(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "company"));
                           }}
                           required
                         />
+                        <FieldErrorText id="err-company" message={fieldErrors.company} />
                       </div>
 
                       <div className="fieldset">
@@ -302,9 +320,12 @@ export default function Gestion360Client() {
                           className="field"
                           id="sector"
                           value={sector}
+                          aria-invalid={fieldErrors.sector ? "true" : undefined}
+                          aria-describedby={fieldErrors.sector ? "err-sector" : undefined}
                           onChange={(e) => {
                             markStarted();
                             setSector(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "sector"));
                           }}
                           required
                         >
@@ -316,6 +337,7 @@ export default function Gestion360Client() {
                           ))}
                           <option value="Autre secteur">Autre secteur</option>
                         </select>
+                        <FieldErrorText id="err-sector" message={fieldErrors.sector} />
                       </div>
 
                       <div className="fieldset">
@@ -327,9 +349,15 @@ export default function Gestion360Client() {
                           id="cities"
                           placeholder="Ex. Casablanca, Rabat, Tanger…"
                           value={cities}
-                          onChange={(e) => setCities(e.target.value)}
+                          aria-invalid={fieldErrors.cities ? "true" : undefined}
+                          aria-describedby={fieldErrors.cities ? "err-cities" : undefined}
+                          onChange={(e) => {
+                            setCities(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "cities"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-cities" message={fieldErrors.cities} />
                         <p className="micro" style={{ marginTop: 4 }}>
                           Plusieurs villes possibles, partout au Maroc sur étude.
                         </p>
@@ -490,25 +518,40 @@ export default function Gestion360Client() {
                           className="field"
                           id="contact"
                           value={contact}
-                          onChange={(e) => setContact(e.target.value)}
+                          aria-invalid={fieldErrors.contact ? "true" : undefined}
+                          aria-describedby={fieldErrors.contact ? "err-contact" : undefined}
+                          onChange={(e) => {
+                            setContact(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "contact"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-contact" message={fieldErrors.contact} />
                       </div>
 
                       <div className="fieldset">
                         <label className="fieldlabel" htmlFor="phone">
                           Téléphone professionnel *
                         </label>
-                        <input
-                          autoComplete="tel"
-                          className="field"
-                          id="phone"
-                          placeholder="06… ou +212…"
-                          type="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          required
-                        />
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                          <input
+                            autoComplete="tel"
+                            className="field"
+                            id="phone"
+                            placeholder="06 XX XX XX XX"
+                            type="tel"
+                            value={phone}
+                            aria-invalid={fieldErrors.phone ? "true" : undefined}
+                            aria-describedby={fieldErrors.phone ? "err-phone" : undefined}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "phone"));
+                            }}
+                            required
+                          />
+                        </div>
+                        <FieldErrorText id="err-phone" message={fieldErrors.phone} />
                       </div>
 
                       <div className="fieldset">

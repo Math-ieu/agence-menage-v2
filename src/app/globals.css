@@ -244,3 +244,11 @@
   padding: 0;
   margin: 0;
 }
+
+/* C28 : Marquage visuel accessible des champs invalides sur tous les formulaires */
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: #d92d20 !important;
+  box-shadow: 0 0 0 2px rgba(217, 45, 32, 0.14);
+}

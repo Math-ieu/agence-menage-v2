@@ -6,6 +6,8 @@ import "@/styles/base.css";
 import "@/styles/b2b.css";
 import "@/styles/pages.css";
 import { createContactLead, uploadPublicAttachments } from "@/lib/api";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { isValidPhone } from "@/lib/phone-validation";
 
 type Lang = "fr" | "ar";
 
@@ -66,16 +68,83 @@ const MISSIONS: OptionItem[] = [
   { value: "permanent", fr: "Poste permanent en entreprise", ar: "خدمة قارة فشركة" },
 ];
 
-const METIER_CARDS: BiText[] = [
-  { fr: "Femme de ménage", ar: "عاملة نظافة" },
-  { fr: "Agent de nettoyage", ar: "عامل نظافة" },
-  { fr: "Vitrier", ar: "تنظيف الزاج" },
-  { fr: "Machiniste", ar: "الخدمة بماكينات النظافة" },
-  { fr: "Personnel housekeeping", ar: "النظافة فالفنادق" },
-  { fr: "Gouvernante", ar: "مسؤولة على النظافة فالفندق" },
-  { fr: "Chef d’équipe", ar: "رئيس فريق النظافة" },
-  { fr: "Superviseur", ar: "مشرف على النظافة" },
-  { fr: "Agent polyvalent", ar: "عامل نظافة كيدير مهام مختلفة" },
+interface MetierCardItem extends BiText {
+  desc: BiText;
+}
+
+const METIER_CARDS: MetierCardItem[] = [
+  {
+    fr: "Femme de ménage",
+    ar: "عاملة نظافة",
+    desc: {
+      fr: "Entretien courant et grand ménage chez nos clients particuliers et en résidences.",
+      ar: "النظافة اليومية والكبيرة فالديور والإقامات السكنية.",
+    },
+  },
+  {
+    fr: "Agent de nettoyage",
+    ar: "عامل نظافة",
+    desc: {
+      fr: "Nettoyage de bureaux, commerces, locaux professionnels et remises en état.",
+      ar: "تنظيف المكاتب والمحلات والشركات وإعادة تهيئة الفضاءات.",
+    },
+  },
+  {
+    fr: "Vitrier",
+    ar: "تنظيف الزاج",
+    desc: {
+      fr: "Nettoyage de vitrines, baies vitrées et façades vitrées en toute sécurité.",
+      ar: "تنظيف الزاج ديال الواجهات والشراجم والعمارات بطريقة آمنة.",
+    },
+  },
+  {
+    fr: "Machiniste",
+    ar: "الخدمة بماكينات النظافة",
+    desc: {
+      fr: "Utilisation d’autolaveuses et monobrosses pour le traitement des sols professionnels.",
+      ar: "الخدمة بماكينات غسيل وتلميع الأرضيات فالشركات والمشاريع.",
+    },
+  },
+  {
+    fr: "Personnel housekeeping",
+    ar: "النظافة فالفنادق",
+    desc: {
+      fr: "Préparation des chambres, parties communes et hébergements touristiques aux standards hôteliers.",
+      ar: "تجهيز وتنظيف الغرف والمرافق فالفنادق والرياضات والشقق السياحية.",
+    },
+  },
+  {
+    fr: "Gouvernante",
+    ar: "مسؤولة على النظافة فالفندق",
+    desc: {
+      fr: "Contrôle qualité des chambres, encadrement des équipes d’étage et suivi du linge.",
+      ar: "مراقبة جودة نظافة الغرف وتنظيم فريق النظافة واللينج فالفندق.",
+    },
+  },
+  {
+    fr: "Chef d’équipe",
+    ar: "رئيس فريق النظافة",
+    desc: {
+      fr: "Organisation des tâches sur site, accueil des agents et respect des consignes.",
+      ar: "تنظيم الخدمة فالموقع وتوجيه الفريق والحرص على احترام الشروط.",
+    },
+  },
+  {
+    fr: "Superviseur",
+    ar: "مشرف على النظافة",
+    desc: {
+      fr: "Pilotage multi-sites, contrôle qualité régulier et relation directe avec les clients.",
+      ar: "متابعة عدة مواقع ومراقبة الجودة والتواصل المباشر مع الزبناء.",
+    },
+  },
+  {
+    fr: "Agent polyvalent",
+    ar: "عامل نظافة كيدير مهام مختلفة",
+    desc: {
+      fr: "Interventions variées selon les besoins : entretien courant, fin de chantier ou renfort d’équipe.",
+      ar: "خدمة متنوعة على حساب الحاجة: نظافة يومية، بعد الأشغال ولا مساعدة الفريق.",
+    },
+  },
 ];
 
 const BENEFITS: Array<{ title: BiText; desc: BiText }> = [
@@ -253,6 +322,7 @@ export default function EspaceEmployeClient() {
 
   // Step 2 fields
   const [fullName, setFullName] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
@@ -474,11 +544,12 @@ export default function EspaceEmployeClient() {
       );
       return;
     }
-    if (!isValidMoroccanPhone(phone)) {
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!isValidPhone(fullPhone)) {
       triggerFieldError(
         "phone",
-        "Indiquez un numéro marocain valide (ex. 06 12 34 56 78).",
-        "كتب رقم تليفون مغربي صحيح (مثلا 06 12 34 56 78).",
+        "Indiquez un numéro de téléphone valide (marocain ou international avec indicatif).",
+        "كتب رقم تليفون صحيح (مغربي أو دولي مع الرمز).",
         "phone"
       );
       return;
@@ -540,7 +611,7 @@ export default function EspaceEmployeClient() {
         channel: "recruitment_form",
         entity_name: fullName.trim(),
         contact_name: fullName.trim(),
-        phone: formatMoroccanPhoneForApi(phone),
+        phone: fullPhone,
         city: resolvedCityFR,
         service: jobFr,
         notes: notesParts.join("\n"),
@@ -1003,26 +1074,37 @@ export default function EspaceEmployeClient() {
                       <label htmlFor="phone">
                         <span>{txt("Téléphone / WhatsApp *", "التليفون / واتساب *")}</span>
                       </label>
-                      <input
-                        autoComplete="tel"
-                        className="field"
-                        dir="ltr"
-                        id="phone"
-                        maxLength={20}
-                        name="phone"
-                        required
-                        type="tel"
-                        inputMode="tel"
-                        value={phone}
-                        onChange={(e) => {
-                          clearFieldError("phone");
-                          setPhone(e.target.value);
-                        }}
-                        aria-invalid={fieldError?.field === "phone" ? "true" : undefined}
-                        aria-describedby={
-                          fieldError?.field === "phone" ? "reFieldError" : undefined
-                        }
-                      />
+                      <div dir="ltr" style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
+                        <PhonePrefixSelect
+                          value={phonePrefix}
+                          onValueChange={(val) => {
+                            clearFieldError("phone");
+                            setPhonePrefix(val);
+                          }}
+                        />
+                        <input
+                          autoComplete="tel"
+                          className="field"
+                          style={{ flex: 1, minWidth: 0 }}
+                          dir="ltr"
+                          id="phone"
+                          maxLength={24}
+                          name="phone"
+                          required
+                          type="tel"
+                          inputMode="tel"
+                          placeholder={phonePrefix === "+212" ? "06 12 34 56 78" : "Numéro avec indicatif"}
+                          value={phone}
+                          onChange={(e) => {
+                            clearFieldError("phone");
+                            setPhone(e.target.value);
+                          }}
+                          aria-invalid={fieldError?.field === "phone" ? "true" : undefined}
+                          aria-describedby={
+                            fieldError?.field === "phone" ? "reFieldError" : undefined
+                          }
+                        />
+                      </div>
                       {renderFieldError("phone")}
                     </fieldset>
 
@@ -1171,7 +1253,10 @@ export default function EspaceEmployeClient() {
             <div className="rhGrid">
               {METIER_CARDS.map((card) => (
                 <article key={card.fr} className="rhCard">
-                  <h3 style={{ margin: 0 }}>{t(card)}</h3>
+                  <h3 style={{ margin: "0 0 6px" }}>{t(card)}</h3>
+                  <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: "#4f6d65" }}>
+                    {t(card.desc)}
+                  </p>
                 </article>
               ))}
             </div>

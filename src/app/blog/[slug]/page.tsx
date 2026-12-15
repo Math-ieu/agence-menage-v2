@@ -1,6 +1,7 @@
 import { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getBlogPostBySlug, normalizeMediaUrl } from "@/lib/api";
+import { LEGACY_BLOG_REDIRECT_MAP } from "@/constants/legacy-blog-redirects";
 import BlogArticleClient from "./BlogArticleClient";
 import JsonLdBreadcrumb from "@/components/seo/JsonLdBreadcrumb";
 
@@ -41,17 +42,24 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
 
-  const title = (typeof post.title === "string" && post.title.trim()) || "Article | Agence Ménage";
+  const baseTitle = (typeof post.title === "string" && post.title.trim()) || "Article | Agence Ménage";
+  const seoTitle = (typeof post.meta_title === "string" && post.meta_title.trim()) || `${baseTitle} | Agence Ménage`;
   const description =
+    (typeof post.meta_description === "string" && post.meta_description.trim()) ||
     (typeof post.excerpt === "string" && post.excerpt.trim()) ||
     "Conseils et guides pratiques d’entretien et de nettoyage professionnel au Maroc par Agence Ménage.";
+  const authorName =
+    (typeof post.author_display_name === "string" && post.author_display_name.trim()) ||
+    (typeof post.author_name === "string" && post.author_name.trim()) ||
+    "Équipe Agence Ménage";
   const ogImage = resolveSafeOgImage(post.featured_image);
   const canonicalSlug = encodeURIComponent((post.slug || params.slug || "").trim());
   const publishedTime = safeIsoDate(post.published_at || post.created_at);
 
   return {
-    title: `${title} | Agence Ménage`,
+    title: seoTitle,
     description,
+    authors: [{ name: authorName }],
     alternates: {
       canonical: `/blog/${canonicalSlug}`,
       languages: {
@@ -60,17 +68,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title,
+      title: baseTitle,
       description,
       url: `https://www.agencemenage.ma/blog/${canonicalSlug}`,
       type: "article",
       publishedTime,
+      authors: [authorName],
       images: [
         {
           url: ogImage,
           width: 1200,
           height: 630,
-          alt: title,
+          alt: baseTitle,
         },
       ],
     },
@@ -79,9 +88,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function BlogArticlePage(props: Props) {
   const params = await props.params;
-  const post = await getBlogPostBySlug(params?.slug || "");
+  const slug = (params?.slug || "").trim();
+  const post = await getBlogPostBySlug(slug);
 
   if (!post) {
+    const legacyTarget = LEGACY_BLOG_REDIRECT_MAP[slug];
+    if (legacyTarget) {
+      permanentRedirect(legacyTarget);
+    }
     notFound();
   }
 
@@ -89,7 +103,10 @@ export default async function BlogArticlePage(props: Props) {
     (typeof post.title === "string" && post.title.trim()) || "Article Agence Ménage";
   const postSlug = (post.slug || params.slug || "").trim();
   const authorName =
-    post.author_name || post.author_details?.full_name || "Équipe Agence Ménage";
+    (typeof post.author_display_name === "string" && post.author_display_name.trim()) ||
+    (typeof post.author_name === "string" && post.author_name.trim()) ||
+    "Équipe Agence Ménage";
+  const isDefaultTeamAuthor = authorName.toLowerCase() === "équipe agence ménage";
   const categoryName =
     post.category_name || post.category_details?.name || "Conseils d’entretien";
   const resolvedImage = resolveSafeOgImage(post.featured_image);
@@ -107,7 +124,7 @@ export default async function BlogArticlePage(props: Props) {
     datePublished: safeIsoDate(post.published_at || post.created_at),
     image: fullImage,
     author: {
-      "@type": "Organization",
+      "@type": isDefaultTeamAuthor ? "Organization" : "Person",
       name: authorName,
     },
     publisher: {

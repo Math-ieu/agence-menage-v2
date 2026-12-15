@@ -52,15 +52,26 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
     };
   }, []);
 
+  // R-05 / A04 : masquer les catégories vides (afficher uniquement les catégories ayant au moins un article publié)
   const categories = useMemo(() => {
-    const ordered = new Set<string>(OFFICIAL_BLOG_CATEGORIES);
+    const populated = new Set<string>();
     for (const post of posts) {
       const catName = (post.category_name || post.category_details?.name || "").trim();
       if (catName) {
-        ordered.add(catName);
+        populated.add(catName);
       }
     }
-    return ["Tous", ...Array.from(ordered)];
+    const ordered: string[] = [];
+    for (const official of OFFICIAL_BLOG_CATEGORIES) {
+      if (populated.has(official)) {
+        ordered.push(official);
+        populated.delete(official);
+      }
+    }
+    for (const extra of populated) {
+      ordered.push(extra);
+    }
+    return ["Tous", ...ordered];
   }, [posts]);
 
   // Seul l'article explicitement désigné "À la une" dans le back-office s'affiche en vedette

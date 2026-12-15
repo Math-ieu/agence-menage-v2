@@ -5,7 +5,7 @@ import { HOME_FAQ_ITEMS } from "@/constants/home-faq";
 
 export async function generateMetadata(): Promise<Metadata> {
     const config = await getSiteConfigServer();
-    const status = config.marrakech_status || "coming_soon";
+    const status = config.marrakech_status === "hidden" ? "hidden" : "active";
 
     const title =
         status === "hidden"
@@ -13,11 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
             : "Agence Ménage | Ménage à domicile Casablanca, Rabat et Marrakech — Solutions entreprises Maroc";
 
     const description =
-        status === "active"
-            ? "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation en ligne et devis."
-            : status === "hidden"
-                ? "Ménage à domicile à Casablanca et Rabat. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation en ligne et devis."
-                : "Ménage à domicile à Casablanca et Rabat, ouverture de Marrakech en préparation. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation et devis.";
+        status === "hidden"
+            ? "Ménage à domicile à Casablanca et Rabat. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation en ligne et devis."
+            : "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation en ligne et devis.";
 
     return {
         title,
@@ -60,7 +58,7 @@ export default async function Home() {
         },
     ];
 
-    if (config.marrakech_status === "active") {
+    if (config.marrakech_status !== "hidden") {
         areaServed.push({
             "@type": "City",
             "name": "Marrakech",
@@ -90,7 +88,7 @@ export default async function Home() {
         "email": config.email_contact || "contact@agencemenage.ma",
         "address": {
             "@type": "PostalAddress",
-            "streetAddress": config.bureau_casa_address || "36 Boulevard d'Anfa",
+            "streetAddress": config.bureau_casa_address || "36, boulevard d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca",
             "addressLocality": "Casablanca",
             "addressRegion": "Grand Casablanca",
             "addressCountry": "MA",

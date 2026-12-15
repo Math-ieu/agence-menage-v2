@@ -7,6 +7,14 @@ import "@/styles/b2b.css";
 import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
 import { createDemande, uploadPublicAttachments } from "@/lib/api";
 import { getTodayCasablancaISO } from "@/lib/v6-pricing";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
@@ -111,11 +119,13 @@ export default function NettoyageUrgenceClient() {
 
   // Step 2
   const [contact, setContact] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [district, setDistrict] = useState("");
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -152,28 +162,30 @@ export default function NettoyageUrgenceClient() {
   };
 
   const validateStep1 = (): boolean => {
-    if (!city) {
-      setError("Veuillez sélectionner la ville du logement ou des locaux.");
-      return false;
-    }
+    const errors: FieldErrors = {};
+    if (!city) errors["ps-city"] = "Veuillez sélectionner la ville du logement ou des locaux.";
     if (isBusiness && !company.trim()) {
-      setError("Veuillez indiquer le nom de l’entreprise ou du syndic.");
-      return false;
+      errors["ps-company"] = "Veuillez indiquer le nom de l’entreprise ou du syndic.";
     }
-    if (!kind) {
-      setError("Veuillez sélectionner la nature du sinistre.");
-      return false;
-    }
+    if (!kind) errors["ps-kind"] = "Veuillez sélectionner la nature du sinistre.";
     if (!safety) {
-      setError("Veuillez préciser si le danger est écarté et les lieux sécurisés.");
-      return false;
+      errors["ps-safety"] = "Veuillez préciser si le danger est écarté et les lieux sécurisés.";
     }
-    if (!property) {
-      setError("Veuillez préciser le type de logement ou de locaux.");
-      return false;
-    }
+    if (!property) errors["ps-property"] = "Veuillez préciser le type de logement ou de locaux.";
     if (!description.trim()) {
-      setError("Veuillez décrire brièvement les zones touchées par le sinistre.");
+      errors["ps-description"] = "Veuillez décrire brièvement les zones touchées par le sinistre.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, [
+        "ps-city",
+        "ps-company",
+        "ps-kind",
+        "ps-safety",
+        "ps-property",
+        "ps-description",
+      ]);
       return false;
     }
     setError("");
@@ -195,12 +207,17 @@ export default function NettoyageUrgenceClient() {
       return;
     }
 
-    if (!contact.trim()) {
-      setError("Veuillez indiquer votre nom complet.");
-      return;
+    const errors: FieldErrors = {};
+    if (!contact.trim()) errors["ps-contact"] = "Veuillez indiquer votre nom complet.";
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!phone.trim() || !isValidPhone(fullPhone)) {
+      errors["ps-phone"] =
+        "Veuillez saisir un numéro de téléphone marocain ou international valide.";
     }
-    if (!isValidPhone(phone)) {
-      setError("Veuillez saisir un numéro de téléphone marocain ou international valide.");
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["ps-contact", "ps-phone"]);
       return;
     }
     setError("");
@@ -231,7 +248,7 @@ export default function NettoyageUrgenceClient() {
         audience: resolvedSegment,
         client_nom: contact.trim(),
         client_entity: isBusiness ? company.trim() : null,
-        client_phone: normalizePhone(phone),
+        client_phone: normalizePhone(fullPhone),
         client_email: email.trim() || null,
         client_ville: city,
         client_quartier: district.trim() || null,
@@ -395,9 +412,12 @@ export default function NettoyageUrgenceClient() {
                             id="ps-city"
                             className="field"
                             value={city}
+                            aria-invalid={fieldErrors["ps-city"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["ps-city"] ? "err-ps-city" : undefined}
                             onChange={(e) => {
                               markStarted();
                               setCity(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "ps-city"));
                             }}
                             required
                           >
@@ -406,6 +426,7 @@ export default function NettoyageUrgenceClient() {
                             <option value="Rabat">Rabat</option>
                             <option value="Marrakech">Marrakech</option>
                           </select>
+                          <FieldErrorText id="err-ps-city" message={fieldErrors["ps-city"]} />
                         </div>
                       </div>
 
@@ -420,9 +441,15 @@ export default function NettoyageUrgenceClient() {
                             className="field"
                             type="text"
                             value={company}
-                            onChange={(e) => setCompany(e.target.value)}
+                            aria-invalid={fieldErrors["ps-company"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["ps-company"] ? "err-ps-company" : undefined}
+                            onChange={(e) => {
+                              setCompany(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "ps-company"));
+                            }}
                             required
                           />
+                          <FieldErrorText id="err-ps-company" message={fieldErrors["ps-company"]} />
                         </div>
                       )}
 
@@ -434,9 +461,12 @@ export default function NettoyageUrgenceClient() {
                           id="ps-kind"
                           className="field"
                           value={kind}
+                          aria-invalid={fieldErrors["ps-kind"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ps-kind"] ? "err-ps-kind" : undefined}
                           onChange={(e) => {
                             markStarted();
                             setKind(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ps-kind"));
                           }}
                           required
                         >
@@ -446,6 +476,7 @@ export default function NettoyageUrgenceClient() {
                           <option value="Intempéries / inondation">Intempéries / inondation</option>
                           <option value="Autre sinistre">Autre sinistre</option>
                         </select>
+                        <FieldErrorText id="err-ps-kind" message={fieldErrors["ps-kind"]} />
                       </div>
 
                       <div className="fieldset">
@@ -456,7 +487,12 @@ export default function NettoyageUrgenceClient() {
                           id="ps-safety"
                           className="field"
                           value={safety}
-                          onChange={(e) => setSafety(e.target.value)}
+                          aria-invalid={fieldErrors["ps-safety"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ps-safety"] ? "err-ps-safety" : undefined}
+                          onChange={(e) => {
+                            setSafety(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ps-safety"));
+                          }}
                           required
                         >
                           <option value="">Choisir une réponse</option>
@@ -464,6 +500,7 @@ export default function NettoyageUrgenceClient() {
                           <option value="no">Non, danger encore présent</option>
                           <option value="unknown">Je ne sais pas</option>
                         </select>
+                        <FieldErrorText id="err-ps-safety" message={fieldErrors["ps-safety"]} />
                         {showSafetyRisk && (
                           <p className="risk" role="status">
                             Ne pénétrez pas dans les lieux s’ils sont dangereux. Contactez les
@@ -483,7 +520,12 @@ export default function NettoyageUrgenceClient() {
                             id="ps-property"
                             className="field"
                             value={property}
-                            onChange={(e) => setProperty(e.target.value)}
+                            aria-invalid={fieldErrors["ps-property"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["ps-property"] ? "err-ps-property" : undefined}
+                            onChange={(e) => {
+                              setProperty(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "ps-property"));
+                            }}
                             required
                           >
                             <option value="">Choisir</option>
@@ -495,6 +537,7 @@ export default function NettoyageUrgenceClient() {
                             <option value="Hôtel / établissement">Hôtel / établissement</option>
                             <option value="Autre">Autre</option>
                           </select>
+                          <FieldErrorText id="err-ps-property" message={fieldErrors["ps-property"]} />
                         </div>
                         <div className="fieldset">
                           <label className="fieldlabel" htmlFor="ps-surface">
@@ -522,10 +565,16 @@ export default function NettoyageUrgenceClient() {
                           className="field"
                           rows={3}
                           value={description}
-                          onChange={(e) => setDescription(e.target.value)}
+                          aria-invalid={fieldErrors["ps-description"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ps-description"] ? "err-ps-description" : undefined}
+                          onChange={(e) => {
+                            setDescription(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ps-description"));
+                          }}
                           placeholder="Pièces touchées, résidus, état actuel…"
                           required
                         />
+                        <FieldErrorText id="err-ps-description" message={fieldErrors["ps-description"]} />
                       </div>
 
                       <details className="accordion">
@@ -647,27 +696,42 @@ export default function NettoyageUrgenceClient() {
                           className="field"
                           type="text"
                           value={contact}
-                          onChange={(e) => setContact(e.target.value)}
+                          aria-invalid={fieldErrors["ps-contact"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ps-contact"] ? "err-ps-contact" : undefined}
+                          onChange={(e) => {
+                            setContact(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ps-contact"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-ps-contact" message={fieldErrors["ps-contact"]} />
                       </div>
 
                       <div className="fieldset">
                         <label className="fieldlabel" htmlFor="ps-phone">
                           Téléphone *
                         </label>
-                        <input
-                          id="ps-phone"
-                          autoComplete="tel"
-                          className="field"
-                          type="tel"
-                          inputMode="tel"
-                          dir="ltr"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="06… ou +212…"
-                          required
-                        />
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                          <input
+                            id="ps-phone"
+                            autoComplete="tel"
+                            className="field"
+                            type="tel"
+                            inputMode="tel"
+                            dir="ltr"
+                            value={phone}
+                            aria-invalid={fieldErrors["ps-phone"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["ps-phone"] ? "err-ps-phone" : undefined}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "ps-phone"));
+                            }}
+                            placeholder="06 XX XX XX XX"
+                            required
+                          />
+                        </div>
+                        <FieldErrorText id="err-ps-phone" message={fieldErrors["ps-phone"]} />
                       </div>
 
                       <div className="fieldset">

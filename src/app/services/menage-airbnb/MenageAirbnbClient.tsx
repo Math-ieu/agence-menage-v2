@@ -7,6 +7,14 @@ import "@/styles/airbnb.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
+import { isValidPhone } from "@/lib/phone-validation";
 import { createContactLead } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -21,19 +29,19 @@ const CITY_INFO: Record<AirbnbCity, { banner: string; zoneNote: string }> = {
     banner:
       "Vous consultez les tarifs et services pour Casablanca — toutes les options (vidéo, matériel, linge et packs réassort) sont disponibles.",
     zoneNote:
-      "Casablanca : les éventuels frais de déplacement des zones périphériques sont précisés par votre chargé de compte selon l'adresse du bien.",
+      "Zone éloignée : +50 DH (HT pour les professionnels / conciergeries) — Bouskoura, Dar Bouazza, Mansouria, Almaz, Sidi Rahal, Benslimane, Mohammédia, Ville Verte et zones assimilées.",
   },
   Rabat: {
     banner:
       "Vous consultez les tarifs et services pour Rabat — ménage, vidéo avant/après et produits/matériel disponibles. Linge et réassort non disponibles.",
     zoneNote:
-      "Rabat : la couverture de chaque quartier et les conditions d'intervention sont confirmées par votre chargé de compte.",
+      "Zone éloignée : +50 DH (HT pour les professionnels / conciergeries) — Témara au-delà du centre, Harhoura, Skhirat, Tamesna, Bouknadel, Aïn Aouda, Sidi Yahya Zaër, Mers El Kheir et zones assimilées.",
   },
   Marrakech: {
     banner:
       "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (sans linge ni réassort). Vidéo et matériel à confirmer selon le secteur.",
     zoneNote:
-      "Marrakech : des frais de déplacement peuvent s'appliquer selon le secteur. Les conditions exactes sont confirmées avant démarrage.",
+      "Conciergerie : pas de supplément systématique de 50 DH par intervenante pour le moment (tarifs HT pour les conciergeries). Frais éventuels des zones éloignées et règle Hôte à confirmer avec le chargé de compte.",
   },
 };
 
@@ -67,6 +75,7 @@ export default function MenageAirbnbClient() {
 
   const [err1, setErr1] = useState("");
   const [err2, setErr2] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
   const [submittedId, setSubmittedId] = useState<number | null>(null);
@@ -85,12 +94,17 @@ export default function MenageAirbnbClient() {
   };
 
   const handleNext = () => {
+    const errors: FieldErrors = {};
     if (cities.length === 0) {
-      setErr1("Veuillez sélectionner au moins une ville d'intervention.");
-      return;
+      errors["bnb-cities"] = "Veuillez sélectionner au moins une ville d'intervention.";
     }
     if (!Number.isFinite(parsedCount) || parsedCount < 1) {
-      setErr1("Veuillez indiquer le nombre de logements à confier (minimum 1).");
+      errors["bnb-count"] = "Veuillez indiquer le nombre de logements à confier (minimum 1).";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErr1(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["bnb-cities", "bnb-count"]);
       return;
     }
     setErr1("");
@@ -101,15 +115,30 @@ export default function MenageAirbnbClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErr2("");
-    if (!company.trim() || !contact.trim() || !phoneNumber.trim()) {
-      setErr2("Merci de renseigner le nom de votre conciergerie ou propriétaire, votre nom et votre téléphone.");
+    const errors: FieldErrors = {};
+    if (!company.trim()) {
+      errors["bnb-company"] = "Veuillez renseigner le nom de votre conciergerie ou propriétaire.";
+    }
+    if (!contact.trim()) {
+      errors["bnb-contact"] = "Veuillez renseigner votre nom et prénom.";
+    }
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
+    if (!phoneNumber.trim()) {
+      errors["bnb-phone"] = "Veuillez renseigner votre numéro de téléphone.";
+    } else if (!isValidPhone(fullPhone)) {
+      errors["bnb-phone"] =
+        "Veuillez saisir un numéro de téléphone valide (marocain ou international avec indicatif).";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErr2(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["bnb-company", "bnb-contact", "bnb-phone"]);
       return;
     }
+    setErr2("");
 
     setIsSubmitting(true);
     try {
-      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
       const summaryLines = [
         `Profil : ${isConciergerie ? "Conciergerie (3+ biens)" : "Hôte (1–2 biens)"}`,
         `Villes demandées : ${cities.join(", ")}`,
@@ -272,18 +301,22 @@ export default function MenageAirbnbClient() {
                       <div>
                         <fieldset className="form-section" style={{ border: 0, padding: 0 }}>
                           <legend className="field-label">Ville(s) d’intervention *</legend>
-                          <div className="city-check">
+                          <div id="bnb-cities" tabIndex={-1} className="city-check">
                             {AIRBNB_CITIES.map((c) => (
                               <label key={c}>
                                 <input
                                   type="checkbox"
                                   checked={cities.includes(c)}
-                                  onChange={() => toggleCity(c)}
+                                  onChange={() => {
+                                    toggleCity(c);
+                                    setFieldErrors((p) => clearFieldErrorKey(p, "bnb-cities"));
+                                  }}
                                 />{" "}
                                 {c}
                               </label>
                             ))}
                           </div>
+                          <FieldErrorText id="err-bnb-cities" message={fieldErrors["bnb-cities"]} />
                         </fieldset>
 
                         <div className="form-section">
@@ -297,9 +330,15 @@ export default function MenageAirbnbClient() {
                             min={1}
                             step={1}
                             value={count}
-                            onChange={(e) => setCount(e.target.value)}
+                            aria-invalid={fieldErrors["bnb-count"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["bnb-count"] ? "err-bnb-count" : undefined}
+                            onChange={(e) => {
+                              setCount(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "bnb-count"));
+                            }}
                             placeholder="Ex. 5"
                           />
+                          <FieldErrorText id="err-bnb-count" message={fieldErrors["bnb-count"]} />
                           <p className="hint">{offerHint}</p>
                         </div>
 
@@ -357,8 +396,14 @@ export default function MenageAirbnbClient() {
                             className="field"
                             autoComplete="organization"
                             value={company}
-                            onChange={(e) => setCompany(e.target.value)}
+                            aria-invalid={fieldErrors["bnb-company"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["bnb-company"] ? "err-bnb-company" : undefined}
+                            onChange={(e) => {
+                              setCompany(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "bnb-company"));
+                            }}
                           />
+                          <FieldErrorText id="err-bnb-company" message={fieldErrors["bnb-company"]} />
                         </div>
 
                         <div className="form-section">
@@ -370,8 +415,14 @@ export default function MenageAirbnbClient() {
                             className="field"
                             autoComplete="name"
                             value={contact}
-                            onChange={(e) => setContact(e.target.value)}
+                            aria-invalid={fieldErrors["bnb-contact"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["bnb-contact"] ? "err-bnb-contact" : undefined}
+                            onChange={(e) => {
+                              setContact(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "bnb-contact"));
+                            }}
                           />
+                          <FieldErrorText id="err-bnb-contact" message={fieldErrors["bnb-contact"]} />
                         </div>
 
                         <div className="form-section">
@@ -386,10 +437,16 @@ export default function MenageAirbnbClient() {
                               autoComplete="tel"
                               className="field"
                               value={phoneNumber}
-                              onChange={(e) => setPhoneNumber(e.target.value)}
+                              aria-invalid={fieldErrors["bnb-phone"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["bnb-phone"] ? "err-bnb-phone" : undefined}
+                              onChange={(e) => {
+                                setPhoneNumber(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "bnb-phone"));
+                              }}
                               placeholder="06 XX XX XX XX"
                             />
                           </div>
+                          <FieldErrorText id="err-bnb-phone" message={fieldErrors["bnb-phone"]} />
                         </div>
 
                         <div className="form-section">

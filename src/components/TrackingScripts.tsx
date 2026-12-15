@@ -4,15 +4,16 @@ import React, { useEffect, useState } from "react";
 import Script from "next/script";
 import {
   CONSENT_UPDATED_EVENT,
-  ConsentStatus,
-  getStoredConsent,
+  ConsentPreferences,
+  ensureGoogleConsentDefault,
+  getConsentPreferences,
   updateGoogleConsentMode,
 } from "@/lib/consent";
 
 export default function TrackingScripts() {
   const [isProd, setIsProd] = useState(false);
-  const [consent, setConsent] = useState<ConsentStatus>(null);
-  const [loadScripts, setLoadScripts] = useState(false);
+  const [hasOptionalConsent, setHasOptionalConsent] = useState(false);
+  const [loadGtm, setLoadGtm] = useState(false);
 
   useEffect(() => {
     const hostname = window.location.hostname;
@@ -20,18 +21,23 @@ export default function TrackingScripts() {
       setIsProd(true);
     }
 
-    const stored = getStoredConsent();
-    setConsent(stored);
-    if (stored === "accepted") {
-      updateGoogleConsentMode(true);
+    ensureGoogleConsentDefault();
+    const stored = getConsentPreferences();
+    const allowed = Boolean(stored && (stored.analytics || stored.advertising));
+    setHasOptionalConsent(allowed);
+    if (stored) {
+      updateGoogleConsentMode(stored);
     }
 
     const handleConsentUpdated = (event: Event) => {
-      const detail = (event as CustomEvent<"accepted" | "rejected">).detail;
-      const next = detail || getStoredConsent();
-      setConsent(next);
-      if (next === "accepted") {
-        setLoadScripts(true);
+      const detail = (event as CustomEvent<ConsentPreferences>).detail;
+      const next = detail || getConsentPreferences();
+      const nextAllowed = Boolean(next && (next.analytics || next.advertising));
+      setHasOptionalConsent(nextAllowed);
+      if (nextAllowed) {
+        setLoadGtm(true);
+      } else {
+        setLoadGtm(false);
       }
     };
 
@@ -42,10 +48,10 @@ export default function TrackingScripts() {
   }, []);
 
   useEffect(() => {
-    if (!isProd || consent !== "accepted" || loadScripts) return;
+    if (!isProd || !hasOptionalConsent || loadGtm) return;
 
     const loadTracking = () => {
-      setLoadScripts(true);
+      setLoadGtm(true);
       cleanup();
     };
 
@@ -66,7 +72,7 @@ export default function TrackingScripts() {
 
     const timeoutId = setTimeout(loadTracking, 4000);
     return cleanup;
-  }, [isProd, consent, loadScripts]);
+  }, [isProd, hasOptionalConsent, loadGtm]);
 
   if (!isProd) {
     return null;
@@ -74,67 +80,44 @@ export default function TrackingScripts() {
 
   return (
     <>
-      {/* Google Consent Mode v2 — refusé par défaut avant consentement explicite */}
+      {/* Initialisation unique window.dataLayer + Basic Consent Mode v2 (tout refusé par défaut) */}
       <Script
         id="google-consent-default"
         strategy="afterInteractive"
         dangerouslySetInnerHTML={{
           __html: `
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            window.gtag = window.gtag || gtag;
-            gtag('consent', 'default', {
-              'ad_storage': 'denied',
-              'ad_user_data': 'denied',
-              'ad_personalization': 'denied',
-              'analytics_storage': 'denied',
-              'wait_for_update': 500
-            });
+            if (!window.__amConsentDefaultInit) {
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              window.gtag = window.gtag || gtag;
+              gtag('consent', 'default', {
+                'ad_storage': 'denied',
+                'ad_user_data': 'denied',
+                'ad_personalization': 'denied',
+                'analytics_storage': 'denied',
+                'wait_for_update': 500
+              });
+              window.__amConsentDefaultInit = true;
+            }
           `,
         }}
       />
 
-      {consent === "accepted" && loadScripts && (
-        <>
-          <Script
-            id="gtm-script"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{
-              __html: `
-                (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-                new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-                })(window,document,'script','dataLayer','GTM-MCPC5PJJ');
-              `,
-            }}
-          />
-
-          <Script
-            id="google-ads-gtag-src"
-            strategy="lazyOnload"
-            src="https://www.googletagmanager.com/gtag/js?id=AW-17907112455"
-          />
-          <Script
-            id="google-ads-gtag-config"
-            strategy="lazyOnload"
-            dangerouslySetInnerHTML={{
-              __html: `
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                window.gtag = window.gtag || gtag;
-                gtag('consent', 'update', {
-                  'ad_storage': 'granted',
-                  'ad_user_data': 'granted',
-                  'ad_personalization': 'granted',
-                  'analytics_storage': 'granted'
-                });
-                gtag('js', new Date());
-                gtag('config', 'AW-17907112455');
-              `,
-            }}
-          />
-        </>
+      {/* Point d'entrée unique GTM-MCPC5PJJ (le gtag.js direct redondant AW-17907112455 a été retiré — TR-18) */}
+      {hasOptionalConsent && loadGtm && (
+        <Script
+          id="gtm-script"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+              new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+              j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+              'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+              })(window,document,'script','dataLayer','GTM-MCPC5PJJ');
+            `,
+          }}
+        />
       )}
     </>
   );

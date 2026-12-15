@@ -7,6 +7,7 @@ import { Facebook, Instagram, Mail, Phone, MapPin } from "lucide-react";
 import SafeEmailLink from "./SafeEmailLink";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { openCookieSettings } from "@/lib/consent";
+import { trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
 import { DEFAULT_SITE_CONFIG } from "@/lib/site-config";
 import logoPlaceholder from "@/assets/LOGO-AGENCE-MENAGE.webp";
 
@@ -85,11 +86,17 @@ const Footer = () => {
   const phoneMobile2 = config.phone_mobile_2 || DEFAULT_SITE_CONFIG.phone_mobile_2;
   const phoneMobile2Intl = config.phone_mobile_2_intl || DEFAULT_SITE_CONFIG.phone_mobile_2_intl;
   const phoneFixe = config.phone_fixe || DEFAULT_SITE_CONFIG.phone_fixe;
-  const phoneFixeIntl = config.phone_fixe_intl || DEFAULT_SITE_CONFIG.phone_fixe_intl;
+  const phoneFixeIntl =
+    config.phone_fixe_intl && !config.phone_fixe_intl.replace(/\s+/g, "").includes("522200177")
+      ? config.phone_fixe_intl
+      : "+212522200239";
+  const waDigits = (config.whatsapp_number || DEFAULT_SITE_CONFIG.whatsapp_number || "+212664331463")
+    .replace(/[^\d]/g, "");
+  const whatsappFooterHref = `https://wa.me/${waDigits || "212664331463"}`;
   const emailContact = config.email_contact || DEFAULT_SITE_CONFIG.email_contact;
   const casaLabel = config.bureau_casa_label || "Bureau Casablanca";
   const casaAddress =
-    config.bureau_casa_address || "36 boulevard d'Anfa, résidence Anafe A, 7e étage";
+    config.bureau_casa_address || DEFAULT_SITE_CONFIG.bureau_casa_address;
   const rabatLabel = config.bureau_rabat_label || "Bureau Rabat";
   const rabatAddress =
     config.bureau_rabat_address || "Avenue Hassan II, centre commercial Reda, porte G, appt. 49";
@@ -223,15 +230,29 @@ const Footer = () => {
 
             <ul className="space-y-3 list-none p-0 m-0 text-sm">
               <li className="flex items-start gap-2.5 font-semibold text-white">
-                <Phone className="w-4 h-4 mt-1 shrink-0 text-secondary" />
-                <div className="flex flex-col gap-0.5">
-                  <a href={`tel:${phoneMobile1Intl}`} className="hover:text-secondary transition-colors">
+                <Phone className="w-4 h-4 mt-3.5 shrink-0 text-secondary" aria-hidden="true" />
+                <div className="flex flex-col">
+                  <a
+                    href={`tel:${phoneMobile1Intl}`}
+                    onClick={() => trackPhoneClick("footer_mobile")}
+                    className="hover:text-secondary transition-colors min-h-[44px] inline-flex items-center py-2"
+                  >
                     {phoneMobile1}
                   </a>
-                  <a href={`tel:${phoneMobile2Intl}`} className="hover:text-secondary transition-colors text-[#d3e6dd]/90">
+                  <a
+                    href={whatsappFooterHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackWhatsappClick("footer_whatsapp")}
+                    className="hover:text-secondary transition-colors text-[#d3e6dd]/90 min-h-[44px] inline-flex items-center py-2"
+                  >
                     {phoneMobile2} (WhatsApp)
                   </a>
-                  <a href={`tel:${phoneFixeIntl}`} className="hover:text-secondary transition-colors text-[#d3e6dd]/80 text-xs">
+                  <a
+                    href={`tel:${phoneFixeIntl}`}
+                    onClick={() => trackPhoneClick("footer_fixe")}
+                    className="hover:text-secondary transition-colors text-[#d3e6dd]/80 text-xs min-h-[44px] inline-flex items-center py-2"
+                  >
                     {phoneFixe} (Fixe)
                   </a>
                 </div>

@@ -200,7 +200,7 @@ export default function PromoCodeInput({
             {!appliedPromo ? (
               <div className="flex gap-2">
                 <Input
-                  placeholder="Saisissez votre code promo (ex: OFFRE20)"
+                  placeholder="Saisissez votre code promo"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
                   onKeyDown={(e) => {

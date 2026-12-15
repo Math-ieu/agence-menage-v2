@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SafeEmailLink from "@/components/SafeEmailLink";
 
 export const metadata: Metadata = {
   title: "Confidentialité et cookies | Agence Ménage",
@@ -14,15 +15,38 @@ export const metadata: Metadata = {
 };
 
 export default function ConfidentialitePage() {
+  const isPreprod = process.env.NEXT_PUBLIC_SITE_ENV !== "production";
+
   return (
     <div className="rc3-page">
       <Header />
       <main id="main-content" style={{ flex: 1, padding: "40px 0 64px" }}>
         <div className="rc3-container" style={{ maxWidth: 860 }}>
-          <span className="rc3-eyebrow">Protection des données · Loi 09-08</span>
+          <span className="rc3-eyebrow">Protection des données · Loi 09-08 · CNDP</span>
           <h1 style={{ fontSize: "clamp(28px,3.5vw,40px)", fontWeight: 850, margin: "8px 0 18px" }}>
             Confidentialité et cookies
           </h1>
+
+          {isPreprod && (
+            <div
+              role="note"
+              style={{
+                background: "#fffbeb",
+                border: "1px solid #f59e0b",
+                color: "#92400e",
+                borderRadius: 12,
+                padding: "12px 16px",
+                marginBottom: 18,
+                fontSize: 13.5,
+                lineHeight: 1.5,
+              }}
+            >
+              <strong>Version de préproduction (projet) :</strong> la constitution du dossier CNDP
+              (Loi n° 09-08 et transferts à l’étranger) et la validation juridique finale sont en
+              cours par la direction. Aucune collecte commerciale réelle n’est opérée sur cet
+              environnement isolé.
+            </div>
+          )}
 
           <div
             style={{
@@ -38,17 +62,20 @@ export default function ConfidentialitePage() {
           >
             <section>
               <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
-                Responsable du traitement
+                Responsable du traitement et formalités CNDP
               </h2>
               <p style={{ margin: 0 }}>
-                <strong>Agence Ménage SARL</strong> — 36 Boulevard d’Anfa, Résidence Anafee A, Num
-                78, Casablanca, Maroc (RC 704771 · IF 71002832 · ICE 003854034000063). Contact
-                droits et protection des données :{" "}
-                <a href="mailto:contact@agencemenage.ma" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
-                  contact@agencemenage.ma
-                </a>
+                <strong>Agence Ménage SARL</strong> au capital social de 100 000 DH — 36, boulevard
+                d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca, Maroc (Directeur de
+                publication : Mehdi HARIT · RC 704771 · Patente 35409085 · IF 71002832 · ICE
+                003854034000063). Contact droits et protection des données :{" "}
+                <SafeEmailLink
+                  email="contact@agencemenage.ma"
+                  className="font-bold text-[#007e6d] underline"
+                />
                 . Les traitements de données personnelles sont réalisés dans le respect de la loi
-                marocaine n° 09-08.
+                marocaine n° 09-08 et des délibérations de la CNDP (Commission Nationale de contrôle
+                de la protection des Données à caractère Personnel).
               </p>
             </section>
 
@@ -81,23 +108,35 @@ export default function ConfidentialitePage() {
 
             <section>
               <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
-                Destinataires, conservation et sécurité
+                Destinataires, transferts, conservation et sécurité
               </h2>
               <p style={{ margin: "0 0 10px" }}>
                 Les données sont destinées uniquement aux équipes habilitées d’Agence Ménage SARL
                 (service client, opérations, ressources humaines) et hébergées ou traitées par nos
-                prestataires techniques situés aux États-Unis : <strong>Vercel Inc.</strong> (site
-                public), <strong>Railway Corp.</strong> (API applicative et base de données), ainsi
-                que nos prestataires de notification transactionnelle (Resend pour les e-mails de
-                suivi et 360Dialog / WhatsApp pour les confirmations client).
+                sous-traitants techniques (hébergement et traitement situés aux États-Unis / Union
+                européenne, encadrés au titre des formalités CNDP applicables) :{" "}
+                <strong>Vercel Inc.</strong> (site public), <strong>Railway Corp.</strong> (API
+                applicative, base de données PostgreSQL et worker), <strong>Tigris Data</strong>{" "}
+                (stockage objet S3 privé), <strong>Cloudflare Inc.</strong> (DNS, TLS et protection
+                réseau), <strong>Resend</strong> (e-mails transactionnels) et{" "}
+                <strong>360Dialog</strong> (notifications WhatsApp Business). Uniquement si vous y
+                consentez explicitement dans le gestionnaire de cookies, des signaux de mesure
+                d’audience ou de conversions publicitaires hachés (SHA-256) peuvent être transmis à{" "}
+                <strong>Google</strong> (GA4 / Google Ads Data Manager), <strong>Meta</strong> et{" "}
+                <strong>OpenAI</strong>.
               </p>
               <p style={{ margin: 0 }}>
                 Les pièces jointes et CV sont stockés de façon privée avec accès authentifié et
-                jamais exposés par URL publique. Durées techniques de rétention appliquées aux
-                fichiers et traceurs : <strong>90 jours</strong> pour les pièces jointes des demandes
-                commerciales et SAV, <strong>180 jours</strong> pour les CV et pièces de
-                candidature, et <strong>30 jours maximum</strong> pour les données de provenance
-                publicitaire soumises au consentement.
+                jamais exposés par URL publique. Durées de conservation appliquées :{" "}
+                <strong>3 ans</strong> après le dernier contact pour les demandes prospects non
+                converties ; durée de la relation contractuelle augmentée des obligations légales
+                comptables et fiscales (<strong>10 ans</strong>) pour les clients et factures ;{" "}
+                <strong>90 jours</strong> pour les pièces jointes des demandes commerciales et SAV ;{" "}
+                <strong>180 jours</strong> pour les fichiers CV stockés (et jusqu’à 2 ans pour les
+                dossiers de candidature, sauf demande de suppression anticipée) ;{" "}
+                <strong>30 jours maximum</strong> pour les données de provenance publicitaire ; et{" "}
+                <strong>6 mois maximum</strong> pour la mémorisation de vos préférences cookies
+                (délibération CNDP D-939-2025).
               </p>
             </section>
 
@@ -106,9 +145,10 @@ export default function ConfidentialitePage() {
               <p style={{ margin: 0 }}>
                 Vous disposez, conformément à la loi 09-08, de droits d’accès, de rectification et
                 d’opposition pour motifs légitimes en écrivant à{" "}
-                <a href="mailto:contact@agencemenage.ma" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
-                  contact@agencemenage.ma
-                </a>{" "}
+                <SafeEmailLink
+                  email="contact@agencemenage.ma"
+                  className="font-bold text-[#007e6d] underline"
+                />{" "}
                 ou via la page{" "}
                 <Link href="/contact" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
                   Contact
@@ -123,17 +163,19 @@ export default function ConfidentialitePage() {
               </h2>
               <p style={{ margin: "0 0 10px" }}>
                 Les cookies et stockages strictement nécessaires au fonctionnement (notamment la
-                mémorisation de votre choix via <code style={{ fontSize: 13 }}>am_cookie_consent_v1</code>)
-                sont distingués des traceurs statistiques et publicitaires. Par défaut (Google
-                Consent Mode v2), l’ensemble des traceurs publicitaires et analytiques est refusé
-                tant que vous n’avez pas exprimé votre accord.
+                mémorisation de votre choix via <code style={{ fontSize: 13 }}>am_cookie_consent_v2</code>,
+                conservée 6 mois maximum) sont distingués des finalités facultatives (« Mesure
+                d’audience » et « Publicité &amp; conversions »). Par défaut (Google Consent Mode
+                v2), l’ensemble des traceurs statistiques et publicitaires est refusé tant que vous
+                n’avez pas exprimé votre accord explicite par finalité.
               </p>
               <p style={{ margin: 0 }}>
-                Uniquement après acceptation explicite, les balises Google Tag Manager / Google Ads
-                et la mesure de provenance (<code style={{ fontSize: 13 }}>am_attribution_v1</code>)
-                sont activées sans aucune transmission de donnée personnelle nominative. Vous pouvez
-                refuser ou modifier votre choix à tout moment depuis le lien « Gérer mes cookies » en
-                pied de page.
+                Uniquement après acceptation de la finalité correspondante, les balises Google Tag
+                Manager / GA4 / Google Ads / Meta / OpenAI et la mesure de provenance (
+                <code style={{ fontSize: 13 }}>am_attribution_v1</code>) sont activées. Vous pouvez
+                refuser, personnaliser ou retirer votre consentement à tout moment depuis le lien «
+                Gérer mes cookies » en pied de page ; le retrait bloque immédiatement les traceurs
+                navigateur ainsi que toute transmission serveur en attente.
               </p>
             </section>
           </div>

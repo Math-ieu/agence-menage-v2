@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SafeEmailLink from "@/components/SafeEmailLink";
 
 export const metadata: Metadata = {
   title: "Conditions générales — particuliers | Agence Ménage",
@@ -14,15 +15,37 @@ export const metadata: Metadata = {
 };
 
 export default function ConditionsGeneralesPage() {
+  const isPreprod = process.env.NEXT_PUBLIC_SITE_ENV !== "production";
+
   return (
     <div className="rc3-page">
       <Header />
       <main id="main-content" style={{ flex: 1, padding: "40px 0 64px" }}>
         <div className="rc3-container" style={{ maxWidth: 860 }}>
-          <span className="rc3-eyebrow">Conditions commerciales</span>
+          <span className="rc3-eyebrow">Conditions commerciales · Version 1.0 — 14 décembre 2026</span>
           <h1 style={{ fontSize: "clamp(28px,3.5vw,40px)", fontWeight: 850, margin: "8px 0 18px" }}>
             Conditions générales — particuliers
           </h1>
+
+          {isPreprod && (
+            <div
+              role="note"
+              style={{
+                background: "#fffbeb",
+                border: "1px solid #f59e0b",
+                color: "#92400e",
+                borderRadius: 12,
+                padding: "12px 16px",
+                marginBottom: 18,
+                fontSize: 13.5,
+                lineHeight: 1.5,
+              }}
+            >
+              <strong>Version de préproduction (projet) :</strong> ce document est en attente de
+              validation définitive par la direction et son conseil juridique (identité légale,
+              clauses CGV et juridiction compétente).
+            </div>
+          )}
 
           <div
             style={{
@@ -41,8 +64,10 @@ export default function ConditionsGeneralesPage() {
                 1. Identité, champ et formation de la commande
               </h2>
               <p style={{ margin: 0 }}>
-                Prestataire : <strong>Agence Ménage SARL</strong> (RC 704771 · IF 71002832 · ICE
-                003854034000063, voir{" "}
+                Prestataire : <strong>Agence Ménage SARL</strong> au capital social de{" "}
+                <strong>100 000 DH</strong> — Siège social : 36, boulevard d’Anfa, Résidence Anafee
+                A, n°78, 7e étage, Casablanca, Maroc (Directeur de publication : Mehdi HARIT · RC
+                704771 · Patente 35409085 · IF 71002832 · ICE 003854034000063, voir{" "}
                 <Link href="/mentions-legales" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
                   mentions légales
                 </Link>
@@ -122,9 +147,24 @@ export default function ConditionsGeneralesPage() {
             </section>
 
             <section>
-              <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>6. Contact</h2>
+              <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>
+                6. Droit applicable, juridiction et contact
+              </h2>
+              <p style={{ margin: "0 0 10px" }}>
+                Les présentes conditions générales (<strong>Version 1.0 — 14 décembre 2026</strong>)
+                sont soumises au droit marocain. En l’absence de résolution amiable d’un différend,
+                les juridictions compétentes du Royaume du Maroc sont saisies conformément aux règles
+                impératives de compétence territoriale applicables aux consommateurs (notamment la
+                loi n° 31-08) et, à défaut de disposition impérative contraire, les juridictions de
+                Casablanca.
+              </p>
               <p style={{ margin: 0 }}>
-                Service client : contact@agencemenage.ma ·{" "}
+                Service client :{" "}
+                <SafeEmailLink
+                  email="contact@agencemenage.ma"
+                  className="font-bold text-[#007e6d] underline"
+                />{" "}
+                · 06 64 22 67 90 · 05 22 20 02 39 ·{" "}
                 <Link href="/contact?profil=existing" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
                   Accéder au service client
                 </Link>{" "}

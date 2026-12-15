@@ -7,6 +7,14 @@ import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import B2bReferences from "@/components/B2bReferences";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
 import { createDemande, uploadPublicAttachments } from "@/lib/api";
 import { getTodayCasablancaISO } from "@/lib/v6-pricing";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
@@ -43,11 +51,13 @@ export default function NettoyageUrgenceEntrepriseClient() {
 
   // Step 2
   const [contact, setContact] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [district, setDistrict] = useState("");
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -84,35 +94,21 @@ export default function NettoyageUrgenceEntrepriseClient() {
   };
 
   const handleNext = () => {
+    const errors: FieldErrors = {};
+    if (!city) errors.city = "Veuillez choisir une ville.";
+    if (isBusiness && !company.trim()) errors.company = "Veuillez renseigner le nom de votre entreprise.";
+    if (!kind) errors.kind = "Veuillez indiquer la nature du sinistre.";
+    if (!safety) errors.safety = "Veuillez indiquer si les lieux sont sécurisés.";
+    if (!property) errors.property = "Veuillez sélectionner le type de locaux.";
+    if (!description.trim()) errors.description = "Veuillez décrire les dégâts constatés.";
+    if (date && date < todayISO) errors.date = "La date souhaitée ne peut pas être dans le passé.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["city", "company", "kind", "safety", "property", "description", "date"]);
+      return;
+    }
     setError("");
-    if (!city) {
-      setError("Veuillez choisir une ville.");
-      return;
-    }
-    if (isBusiness && !company.trim()) {
-      setError("Veuillez renseigner le nom de votre entreprise.");
-      return;
-    }
-    if (!kind) {
-      setError("Veuillez indiquer la nature du sinistre.");
-      return;
-    }
-    if (!safety) {
-      setError("Veuillez indiquer si les lieux sont sécurisés.");
-      return;
-    }
-    if (!property) {
-      setError("Veuillez sélectionner le type de locaux.");
-      return;
-    }
-    if (!description.trim()) {
-      setError("Veuillez décrire les dégâts constatés.");
-      return;
-    }
-    if (date && date < todayISO) {
-      setError("La date souhaitée ne peut pas être dans le passé.");
-      return;
-    }
     setStep(2);
     scrollToForm();
   };
@@ -123,15 +119,19 @@ export default function NettoyageUrgenceEntrepriseClient() {
       handleNext();
       return;
     }
+    const errors: FieldErrors = {};
+    if (!contact.trim()) errors.contact = "Veuillez renseigner votre nom et prénom.";
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!phone.trim() || !isValidPhone(fullPhone)) {
+      errors.phone = "Veuillez saisir un numéro de téléphone valide (marocain ou international).";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["contact", "phone"]);
+      return;
+    }
     setError("");
-    if (!contact.trim()) {
-      setError("Veuillez renseigner votre nom et prénom.");
-      return;
-    }
-    if (!isValidPhone(phone)) {
-      setError("Veuillez saisir un numéro de téléphone valide.");
-      return;
-    }
 
     setSubmitting(true);
     try {
@@ -159,7 +159,7 @@ export default function NettoyageUrgenceEntrepriseClient() {
         audience: resolvedSegment,
         client_nom: contact.trim(),
         client_entity: isBusiness ? company.trim() : null,
-        client_phone: normalizePhone(phone),
+        client_phone: normalizePhone(fullPhone),
         client_email: email.trim() || null,
         client_ville: city,
         client_quartier: district.trim() || null,
@@ -318,9 +318,12 @@ export default function NettoyageUrgenceEntrepriseClient() {
                             className="field"
                             id="city"
                             value={city}
+                            aria-invalid={fieldErrors.city ? "true" : undefined}
+                            aria-describedby={fieldErrors.city ? "err-city" : undefined}
                             onChange={(e) => {
                               markStarted();
                               setCity(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "city"));
                             }}
                             required
                           >
@@ -329,6 +332,7 @@ export default function NettoyageUrgenceEntrepriseClient() {
                             <option>Rabat</option>
                             <option>Marrakech</option>
                           </select>
+                          <FieldErrorText id="err-city" message={fieldErrors.city} />
                         </div>
                       </div>
 
@@ -342,9 +346,15 @@ export default function NettoyageUrgenceEntrepriseClient() {
                             className="field"
                             id="company"
                             value={company}
-                            onChange={(e) => setCompany(e.target.value)}
+                            aria-invalid={fieldErrors.company ? "true" : undefined}
+                            aria-describedby={fieldErrors.company ? "err-company" : undefined}
+                            onChange={(e) => {
+                              setCompany(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "company"));
+                            }}
                             required
                           />
+                          <FieldErrorText id="err-company" message={fieldErrors.company} />
                         </div>
                       )}
 
@@ -356,7 +366,12 @@ export default function NettoyageUrgenceEntrepriseClient() {
                           className="field"
                           id="kind"
                           value={kind}
-                          onChange={(e) => setKind(e.target.value)}
+                          aria-invalid={fieldErrors.kind ? "true" : undefined}
+                          aria-describedby={fieldErrors.kind ? "err-kind" : undefined}
+                          onChange={(e) => {
+                            setKind(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "kind"));
+                          }}
                           required
                         >
                           <option value="">Choisir le type de sinistre</option>
@@ -365,6 +380,7 @@ export default function NettoyageUrgenceEntrepriseClient() {
                           <option>Intempéries / inondation</option>
                           <option>Autre sinistre</option>
                         </select>
+                        <FieldErrorText id="err-kind" message={fieldErrors.kind} />
                       </div>
 
                       <div className="fieldset">
@@ -375,7 +391,12 @@ export default function NettoyageUrgenceEntrepriseClient() {
                           className="field"
                           id="safety"
                           value={safety}
-                          onChange={(e) => setSafety(e.target.value)}
+                          aria-invalid={fieldErrors.safety ? "true" : undefined}
+                          aria-describedby={fieldErrors.safety ? "err-safety" : undefined}
+                          onChange={(e) => {
+                            setSafety(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "safety"));
+                          }}
                           required
                         >
                           <option value="">Choisir une réponse</option>
@@ -383,6 +404,7 @@ export default function NettoyageUrgenceEntrepriseClient() {
                           <option value="no">Non, danger encore présent</option>
                           <option value="unknown">Je ne sais pas</option>
                         </select>
+                        <FieldErrorText id="err-safety" message={fieldErrors.safety} />
                         {showSafetyRisk && (
                           <p className="risk" role="status">
                             Ne pénétrez pas dans les lieux s’ils sont dangereux. Contactez les
@@ -402,7 +424,12 @@ export default function NettoyageUrgenceEntrepriseClient() {
                             className="field"
                             id="property"
                             value={property}
-                            onChange={(e) => setProperty(e.target.value)}
+                            aria-invalid={fieldErrors.property ? "true" : undefined}
+                            aria-describedby={fieldErrors.property ? "err-property" : undefined}
+                            onChange={(e) => {
+                              setProperty(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "property"));
+                            }}
                             required
                           >
                             <option value="">Choisir</option>
@@ -414,6 +441,7 @@ export default function NettoyageUrgenceEntrepriseClient() {
                             <option>Hôtel / établissement</option>
                             <option>Autre</option>
                           </select>
+                          <FieldErrorText id="err-property" message={fieldErrors.property} />
                         </div>
                         <div className="fieldset">
                           <label className="fieldlabel" htmlFor="surface">
@@ -442,9 +470,15 @@ export default function NettoyageUrgenceEntrepriseClient() {
                           placeholder="Pièces touchées, résidus, état actuel…"
                           rows={3}
                           value={description}
-                          onChange={(e) => setDescription(e.target.value)}
+                          aria-invalid={fieldErrors.description ? "true" : undefined}
+                          aria-describedby={fieldErrors.description ? "err-description" : undefined}
+                          onChange={(e) => {
+                            setDescription(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "description"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-description" message={fieldErrors.description} />
                       </div>
 
                       <details className="accordion">
@@ -545,25 +579,40 @@ export default function NettoyageUrgenceEntrepriseClient() {
                           className="field"
                           id="contact"
                           value={contact}
-                          onChange={(e) => setContact(e.target.value)}
+                          aria-invalid={fieldErrors.contact ? "true" : undefined}
+                          aria-describedby={fieldErrors.contact ? "err-contact" : undefined}
+                          onChange={(e) => {
+                            setContact(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "contact"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-contact" message={fieldErrors.contact} />
                       </div>
 
                       <div className="fieldset">
                         <label className="fieldlabel" htmlFor="phone">
                           Téléphone *
                         </label>
-                        <input
-                          autoComplete="tel"
-                          className="field"
-                          id="phone"
-                          placeholder="06… ou +212…"
-                          type="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          required
-                        />
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                          <input
+                            autoComplete="tel"
+                            className="field"
+                            id="phone"
+                            placeholder="06 XX XX XX XX"
+                            type="tel"
+                            value={phone}
+                            aria-invalid={fieldErrors.phone ? "true" : undefined}
+                            aria-describedby={fieldErrors.phone ? "err-phone" : undefined}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "phone"));
+                            }}
+                            required
+                          />
+                        </div>
+                        <FieldErrorText id="err-phone" message={fieldErrors.phone} />
                       </div>
 
                       <div className="fieldset">

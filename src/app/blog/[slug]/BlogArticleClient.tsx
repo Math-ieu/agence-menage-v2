@@ -19,7 +19,10 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
   const post = initialPost;
   const publishedDate = formatBlogDate(post.published_at || post.created_at);
   const categoryLabel = post.category_name || post.category_details?.name || "Guide pratique";
-  const authorLabel = post.author_name || post.author_details?.full_name || "Équipe Agence Ménage";
+  const authorLabel =
+    (typeof post.author_display_name === "string" && post.author_display_name.trim()) ||
+    (typeof post.author_name === "string" && post.author_name.trim()) ||
+    "Équipe Agence Ménage";
   const rawContent = typeof post.content === "string" ? post.content : "";
   const featuredImageUrl = normalizeMediaUrl(post.featured_image);
 
@@ -153,6 +156,26 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
 
               <div>{renderContent(rawContent)}</div>
 
+              {(/airbnb/i.test(`${post.slug} ${post.title}`) &&
+                /conciergerie/i.test(rawContent)) && (
+                <p
+                  role="note"
+                  style={{
+                    marginTop: 18,
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    border: "1px solid var(--line)",
+                    background: "#f7faf9",
+                    fontSize: 13,
+                    color: "var(--ink)",
+                  }}
+                >
+                  <strong>Précision fiscale :</strong> les tarifs dédiés aux conciergeries et
+                  professionnels sont exprimés en <strong>DH HT</strong> (les tarifs particuliers
+                  hôtes restent inchangés).
+                </p>
+              )}
+
               {gallery.length > 0 && (
                 <div style={{ marginTop: 28 }}>
                   <h3>Galerie</h3>
@@ -196,6 +219,29 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
                   </div>
                 </div>
               )}
+
+              {/* C18 / A05 : Signature auteur & présentation courte de l'expertise */}
+              <aside
+                aria-label="À propos de l'auteur"
+                style={{
+                  marginTop: 28,
+                  padding: "16px 18px",
+                  borderRadius: 14,
+                  border: "1px solid var(--line)",
+                  background: "var(--mint2)",
+                  fontSize: 13.5,
+                  lineHeight: 1.55,
+                }}
+              >
+                <strong style={{ display: "block", marginBottom: 4, color: "var(--ink)" }}>
+                  Rédigé par {authorLabel}
+                </strong>
+                <p style={{ margin: 0, color: "var(--muted)" }}>
+                  Les équipes opérationnelles, commerciales et qualité d’Agence Ménage partagent
+                  leurs méthodes de terrain pour l’entretien résidentiel, les locations courte durée
+                  Airbnb et la propreté des locaux professionnels à Casablanca, Rabat et Marrakech.
+                </p>
+              </aside>
 
               <div className="blogCTA">
                 <h2>Vous hésitez entre deux prestations ?</h2>

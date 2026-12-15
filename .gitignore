@@ -32,3 +32,19 @@ yarn-error.log*
 # Docs internes
 /docs/
 AGENTS.md
+
+# Fichiers de tests et scripts de recette
+*.test.ts
+*.test.tsx
+*.test.js
+*.test.jsx
+*.test.mjs
+*.spec.ts
+*.spec.tsx
+*.spec.js
+*.spec.jsx
+*.spec.mjs
+__tests__/
+tests/
+e2e/
+scripts/verify-rc3-recette.mjs

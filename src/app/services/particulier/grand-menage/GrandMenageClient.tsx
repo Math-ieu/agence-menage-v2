@@ -8,14 +8,23 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
+import { isValidPhone } from "@/lib/phone-validation";
 import {
   OPERATIONAL_CITIES,
   ZONE_VERIFICATION_MESSAGE,
+  getTravelFeeNotice,
   lookupZone,
   searchZones,
   type OperationalCity,
 } from "@/constants/locations";
-import { calculateV6ClientPricing, getTodayCasablancaISO } from "@/lib/v6-pricing";
+import { calculateV6ClientPricing, formatDateFr, getTodayCasablancaISO } from "@/lib/v6-pricing";
 import { createDemande } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -79,6 +88,7 @@ export default function GrandMenageClient() {
 
   const [errorStep1, setErrorStep1] = useState("");
   const [errorStep2, setErrorStep2] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
   const [submittedResult, setSubmittedResult] = useState<{
@@ -87,9 +97,16 @@ export default function GrandMenageClient() {
   } | null>(null);
 
   const filteredZones = useMemo(
-    () => searchZones(city, zoneSearch, zoneId || undefined),
-    [city, zoneSearch, zoneId]
+    () => searchZones(city, zoneSearch),
+    [city, zoneSearch]
   );
+
+  const handleZoneSearchChange = (nextQuery: string) => {
+    setZoneSearch(nextQuery);
+  };
+
+  const zoneInFilteredList =
+    zoneId === "other" || filteredZones.some((z) => z.id === zoneId);
 
   const zoneLookup = useMemo(
     () => (zoneId ? lookupZone(city, zoneId) : null),
@@ -139,20 +156,22 @@ export default function GrandMenageClient() {
   };
 
   const handleContinue = () => {
+    const errors: FieldErrors = {};
     if (!zoneId) {
-      setErrorStep1("Veuillez sélectionner votre quartier ou commune avant de continuer.");
-      return;
-    }
-    if (zoneId === "other" && !customDistrict.trim()) {
-      setErrorStep1("Veuillez préciser le nom de votre quartier.");
-      return;
+      errors["gm-location"] = "Veuillez sélectionner votre quartier ou commune avant de continuer.";
+    } else if (zoneId === "other" && !customDistrict.trim()) {
+      errors["gm-district"] = "Veuillez préciser le nom de votre quartier.";
     }
     if (!bookingDate || bookingDate < todayISO) {
-      setErrorStep1("Merci de choisir une date à partir d'aujourd'hui pour continuer.");
-      return;
+      errors["gm-date"] = "Merci de choisir une date à partir d'aujourd'hui pour continuer.";
     }
     if (slot === "Heure fixe" && !fixedTime) {
-      setErrorStep1("Veuillez indiquer l'heure de début souhaitée.");
+      errors["gm-fixed"] = "Veuillez indiquer l'heure de début souhaitée.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErrorStep1(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["gm-location", "gm-district", "gm-date", "gm-fixed"]);
       return;
     }
     setErrorStep1("");
@@ -162,26 +181,38 @@ export default function GrandMenageClient() {
   };
 
   const handleSubmit = async () => {
-    setErrorStep2("");
+    const errors: FieldErrors = {};
     if (!fullName.trim()) {
-      setErrorStep2("Veuillez indiquer votre nom et prénom.");
-      return;
+      errors["gm-name"] = "Veuillez indiquer votre nom et prénom.";
     }
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
     if (!phoneNumber.trim()) {
-      setErrorStep2("Veuillez indiquer votre numéro de téléphone.");
-      return;
+      errors["gm-phone"] = "Veuillez indiquer votre numéro de téléphone.";
+    } else if (!isValidPhone(fullPhone)) {
+      errors["gm-phone"] =
+        "Veuillez saisir un numéro de téléphone valide (marocain ou international avec indicatif).";
+    }
+    const fullWa = whatsappSame
+      ? fullPhone
+      : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber || phoneNumber);
+    if (!whatsappSame && whatsappNumber.trim() && !isValidPhone(fullWa)) {
+      errors["gm-wa"] =
+        "Veuillez saisir un numéro WhatsApp valide (marocain ou international avec indicatif).";
     }
     if (!acceptScope) {
-      setErrorStep2("Veuillez cocher la case confirmant votre prise de connaissance du périmètre du Grand Ménage.");
+      errors["gm-scope"] =
+        "Veuillez cocher la case confirmant votre prise de connaissance du périmètre du Grand Ménage.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErrorStep2(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["gm-name", "gm-phone", "gm-wa", "gm-scope"]);
       return;
     }
+    setErrorStep2("");
 
     setIsSubmitting(true);
     try {
-      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
-      const fullWa = whatsappSame
-        ? fullPhone
-        : formatPhoneWithPrefix(whatsappPrefix, whatsappNumber || phoneNumber);
 
       const result = await createDemande({
         service: "Grand Ménage",
@@ -411,18 +442,108 @@ export default function GrandMenageClient() {
                               className="field"
                               type="search"
                               value={zoneSearch}
-                              onChange={(e) => setZoneSearch(e.target.value)}
+                              onChange={(e) => handleZoneSearchChange(e.target.value)}
                               placeholder="Ex. Agdal, Maarif, Guéliz"
                               autoComplete="off"
                               style={{ marginBottom: 6 }}
                             />
+                            {zoneSearch.trim() !== "" && filteredZones.length === 0 && (
+                              <div
+                                role="status"
+                                style={{
+                                  fontSize: 12,
+                                  color: "#7a5936",
+                                  background: "#fff6e6",
+                                  border: "1px solid #eedaba",
+                                  borderRadius: 10,
+                                  padding: "8px 10px",
+                                  marginBottom: 6,
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: 8,
+                                }}
+                              >
+                                <span>
+                                  Aucun quartier trouvé pour « {zoneSearch.trim()} ».
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setZoneId("other");
+                                    setCustomDistrict(zoneSearch.trim());
+                                  }}
+                                  style={{
+                                    border: "none",
+                                    background: "transparent",
+                                    color: "#006658",
+                                    fontWeight: 700,
+                                    textDecoration: "underline",
+                                    cursor: "pointer",
+                                    padding: 0,
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  Saisir ce quartier manuellement
+                                </button>
+                              </div>
+                            )}
+                            {zoneId && zoneId !== "other" && !zoneInFilteredList && zoneLookup?.label && (
+                              <div
+                                role="status"
+                                style={{
+                                  fontSize: 12,
+                                  color: "#005a4d",
+                                  background: "#e9f7f1",
+                                  border: "1px solid #b8e0d2",
+                                  borderRadius: 10,
+                                  padding: "6px 10px",
+                                  marginBottom: 6,
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: 8,
+                                }}
+                              >
+                                <span>
+                                  Sélection active conservée : <strong>{zoneLookup.label}</strong>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setZoneId("")}
+                                  style={{
+                                    border: "none",
+                                    background: "transparent",
+                                    color: "#7a5936",
+                                    fontWeight: 700,
+                                    textDecoration: "underline",
+                                    cursor: "pointer",
+                                    padding: 0,
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  Désélectionner
+                                </button>
+                              </div>
+                            )}
                             <select
                               id="gm-location"
                               className="field"
-                              value={zoneId}
-                              onChange={(e) => setZoneId(e.target.value)}
+                              value={zoneInFilteredList ? zoneId : ""}
+                              aria-invalid={fieldErrors["gm-location"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["gm-location"] ? "err-gm-location" : undefined}
+                              onChange={(e) => {
+                                setZoneId(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "gm-location"));
+                              }}
                             >
-                              <option value="">Choisir un quartier ({filteredZones.length})…</option>
+                              <option value="">
+                                {zoneSearch.trim() && filteredZones.length === 0
+                                  ? "Aucun quartier correspondant — choisissez « Autre »"
+                                  : `Choisir un quartier (${filteredZones.length})…`}
+                              </option>
                               {filteredZones.map((z) => (
                                 <option key={z.id} value={z.id}>
                                   {z.label}
@@ -435,6 +556,7 @@ export default function GrandMenageClient() {
                               ))}
                               <option value="other">Autre quartier / hors liste</option>
                             </select>
+                            <FieldErrorText id="err-gm-location" message={fieldErrors["gm-location"]} />
                             {zoneId === "other" && (
                               <div style={{ marginTop: 8 }}>
                                 <label className="field-label" htmlFor="gm-district">
@@ -444,9 +566,15 @@ export default function GrandMenageClient() {
                                   id="gm-district"
                                   className="field"
                                   value={customDistrict}
-                                  onChange={(e) => setCustomDistrict(e.target.value)}
+                                  aria-invalid={fieldErrors["gm-district"] ? "true" : undefined}
+                                  aria-describedby={fieldErrors["gm-district"] ? "err-gm-district" : undefined}
+                                  onChange={(e) => {
+                                    setCustomDistrict(e.target.value);
+                                    setFieldErrors((p) => clearFieldErrorKey(p, "gm-district"));
+                                  }}
                                   placeholder="Votre quartier"
                                 />
+                                <FieldErrorText id="err-gm-district" message={fieldErrors["gm-district"]} />
                               </div>
                             )}
                           </div>
@@ -454,15 +582,11 @@ export default function GrandMenageClient() {
 
                         {zoneRequiresReview ? (
                           <div className="am-location-review" role="status">
-                            {ZONE_VERIFICATION_MESSAGE}
+                            {getTravelFeeNotice(city, zoneId, zoneLookup, { isB2B: false })}
                           </div>
                         ) : (
                           <div className="location-note" role="status">
-                            {!zoneId
-                              ? "Les éventuels frais de zone sont indiqués selon le quartier. Les zones non identifiées sont vérifiées avant confirmation."
-                              : zoneLookup?.fee === 0
-                              ? `Quartier couvert sans frais de déplacement supplémentaires (${zoneLookup.label}).`
-                              : `Zone ${zoneLookup?.label} : 50 DH de déplacement par intervenante inclus dans l'estimation.`}
+                            {getTravelFeeNotice(city, zoneId, zoneLookup, { isB2B: false })}
                           </div>
                         )}
 
@@ -598,8 +722,14 @@ export default function GrandMenageClient() {
                               type="date"
                               min={todayISO}
                               value={bookingDate}
-                              onChange={(e) => setBookingDate(e.target.value)}
+                              aria-invalid={fieldErrors["gm-date"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["gm-date"] ? "err-gm-date" : undefined}
+                              onChange={(e) => {
+                                setBookingDate(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "gm-date"));
+                              }}
                             />
+                            <FieldErrorText id="err-gm-date" message={fieldErrors["gm-date"]} />
                           </div>
                           <div>
                             <label className="field-label" htmlFor="gm-slot">
@@ -646,11 +776,51 @@ export default function GrandMenageClient() {
 
                       <div className="form-section">
                         <details className="option-details">
-                          <summary>
-                            Produits et options{" "}
-                            <span className="muted" style={{ fontSize: 12, fontWeight: 500 }}>
-                              facultatif
+                          <summary style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                            <span>
+                              Produits et options{" "}
+                              <span className="muted" style={{ fontSize: 12, fontWeight: 500 }}>
+                                facultatif
+                              </span>
                             </span>
+                            {(kit || cloth) ? (
+                              <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
+                                {kit && (
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      background: "#e7f6f0",
+                                      color: "#006658",
+                                      border: "1px solid #b5ded0",
+                                      borderRadius: 99,
+                                      padding: "2px 8px",
+                                    }}
+                                  >
+                                    Kit produits (+90 DH)
+                                  </span>
+                                )}
+                                {cloth && (
+                                  <span
+                                    style={{
+                                      fontSize: 11,
+                                      fontWeight: 700,
+                                      background: "#e7f6f0",
+                                      color: "#006658",
+                                      border: "1px solid #b5ded0",
+                                      borderRadius: 99,
+                                      padding: "2px 8px",
+                                    }}
+                                  >
+                                    Torchons (+40 DH)
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: 11, fontWeight: 500, color: "#647a74" }}>
+                                Aucune option sélectionnée
+                              </span>
+                            )}
                           </summary>
                           <div className="option-body">
                             <p className="hint" style={{ marginTop: 0 }}>
@@ -742,10 +912,16 @@ export default function GrandMenageClient() {
                               id="gm-name"
                               className="field"
                               value={fullName}
-                              onChange={(e) => setFullName(e.target.value)}
+                              aria-invalid={fieldErrors["gm-name"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["gm-name"] ? "err-gm-name" : undefined}
+                              onChange={(e) => {
+                                setFullName(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "gm-name"));
+                              }}
                               autoComplete="name"
                               placeholder="Votre nom complet"
                             />
+                            <FieldErrorText id="err-gm-name" message={fieldErrors["gm-name"]} />
                           </div>
                           <div>
                             <label className="field-label" htmlFor="gm-phone">
@@ -759,10 +935,16 @@ export default function GrandMenageClient() {
                                 inputMode="tel"
                                 className="field"
                                 value={phoneNumber}
-                                onChange={(e) => setPhoneNumber(e.target.value)}
+                                aria-invalid={fieldErrors["gm-phone"] ? "true" : undefined}
+                                aria-describedby={fieldErrors["gm-phone"] ? "err-gm-phone" : undefined}
+                                onChange={(e) => {
+                                  setPhoneNumber(e.target.value);
+                                  setFieldErrors((p) => clearFieldErrorKey(p, "gm-phone"));
+                                }}
                                 placeholder="06 XX XX XX XX"
                               />
                             </div>
+                            <FieldErrorText id="err-gm-phone" message={fieldErrors["gm-phone"]} />
                           </div>
                           <div>
                             <span className="field-label">WhatsApp</span>
@@ -840,7 +1022,7 @@ export default function GrandMenageClient() {
                             <strong>Logement :</strong> {home} · {staff} intervenantes × {hours} h
                           </div>
                           <div>
-                            <strong>Date &amp; créneau :</strong> {bookingDate} ·{" "}
+                            <strong>Date &amp; créneau :</strong> {formatDateFr(bookingDate)} ·{" "}
                             {slot === "Heure fixe" ? fixedTime : slot}
                           </div>
                           <div>
@@ -875,9 +1057,15 @@ export default function GrandMenageClient() {
                         </p>
                         <label>
                           <input
+                            id="gm-scope"
                             type="checkbox"
                             checked={acceptScope}
-                            onChange={(e) => setAcceptScope(e.target.checked)}
+                            aria-invalid={fieldErrors["gm-scope"] ? "true" : undefined}
+                            aria-describedby={fieldErrors["gm-scope"] ? "err-gm-scope" : undefined}
+                            onChange={(e) => {
+                              setAcceptScope(e.target.checked);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "gm-scope"));
+                            }}
                           />
                           <span>
                             J&apos;ai lu et compris le{" "}
@@ -891,6 +1079,7 @@ export default function GrandMenageClient() {
                             disponibilité sera confirmée par l&apos;équipe.
                           </span>
                         </label>
+                        <FieldErrorText id="err-gm-scope" message={fieldErrors["gm-scope"]} />
                       </div>
 
                       {errorStep2 && (
@@ -952,13 +1141,19 @@ export default function GrandMenageClient() {
                         <b>{formatMoney(pricing.optionsTotal)}</b>
                       </div>
                       <div className="summ-line">
-                        <span>Transport</span>
+                        <span>Date souhaitée</span>
+                        <b>{formatDateFr(bookingDate)}</b>
+                      </div>
+                      <div className="summ-line">
+                        <span>Frais de déplacement</span>
                         <b>
                           {!zoneId
-                            ? "Selon quartier"
-                            : pricing.transportTotal !== null
-                            ? formatMoney(pricing.transportTotal)
-                            : "À vérifier"}
+                            ? "À déterminer selon quartier"
+                            : pricing.transportTotal === null
+                            ? "Frais à confirmer hors total"
+                            : pricing.transportTotal === 0
+                            ? "Déplacement inclus"
+                            : formatMoney(pricing.transportTotal)}
                         </b>
                       </div>
                       {discountFromPromo > 0 && (
@@ -1302,9 +1497,9 @@ export default function GrandMenageClient() {
                 <details>
                   <summary>Puis-je déplacer ou annuler mon rendez-vous ?</summary>
                   <p>
-                    Contactez notre équipe dès que possible pour examiner le report ou
-                    l&apos;annulation. Les délais et conditions applicables sont précisés lors de la
-                    confirmation de votre demande.
+                    Prévenez notre équipe au moins <strong>24 h à l&apos;avance</strong> pour
+                    reporter ou annuler votre Grand Ménage ponctuel. En cas d&apos;annulations
+                    tardives répétées, un acompte peut être demandé pour une future réservation.
                   </p>
                 </details>
                 <details>

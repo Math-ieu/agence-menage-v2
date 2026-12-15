@@ -76,6 +76,34 @@ export function getMaxSubscriptionDateISO(todayISO: string = getTodayCasablancaI
   return end.toISOString().slice(0, 10);
 }
 
+/**
+ * Formate une date ISO (AAAA-MM-JJ) en français lisible pour le client (C25).
+ * Ne jamais utiliser dans les payloads API (qui restent en ISO AAAA-MM-JJ).
+ */
+export function formatDateFr(
+  isoDate?: string | null,
+  options: { withWeekday?: boolean } = {}
+): string {
+  if (!isoDate) return "";
+  const match = String(isoDate).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return String(isoDate);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day, 12, 0, 0));
+  if (Number.isNaN(date.getTime())) return String(isoDate);
+  const formatted = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "UTC",
+    weekday: options.withWeekday ? "long" : undefined,
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+  return options.withWeekday
+    ? formatted.charAt(0).toUpperCase() + formatted.slice(1)
+    : formatted;
+}
+
 function roundMoney(v: number): number {
   return Math.round(v * 100) / 100;
 }

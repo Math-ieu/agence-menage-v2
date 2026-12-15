@@ -1,3 +1,5 @@
+import { hasAnyOptionalConsent } from "@/lib/consent";
+
 export type MarrakechStatus = "coming_soon" | "active" | "hidden";
 export type AudienceType = "part" | "pro";
 
@@ -31,6 +33,7 @@ export function isBlockedDemoPromoCode(code: string): boolean {
 
 export function pushDataLayer(payload: Record<string, unknown>): void {
   if (typeof window === "undefined") return;
+  if (!hasAnyOptionalConsent()) return;
   const w = window as unknown as { dataLayer?: Array<Record<string, unknown>> };
   w.dataLayer = w.dataLayer || [];
   w.dataLayer.push(payload);

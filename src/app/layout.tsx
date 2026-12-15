@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import QueryProvider from "@/components/QueryProvider";
-import { Analytics } from "@vercel/analytics/react";
+import ConsentGatedAnalytics from "@/components/ConsentGatedAnalytics";
 import dynamic from "next/dynamic";
 import { getSiteConfigServer } from "@/lib/site-config";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
@@ -106,7 +106,7 @@ export default async function RootLayout({
                             <Toaster />
                             <Sonner />
                             <CookieConsentBanner />
-                            <Analytics />
+                            <ConsentGatedAnalytics />
                         </TooltipProvider>
                     </SiteConfigProvider>
                 </QueryProvider>

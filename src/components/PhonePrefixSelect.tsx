@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { normalizeArabicDigits, normalizePhone } from "@/lib/phone-validation";
 
 export interface CountryDialCode {
   code: string;
@@ -204,25 +205,25 @@ function findCountryByDialCode(dialCode?: string): CountryDialCode {
  */
 export function formatPhoneWithPrefix(prefix: string, rawNumber: string): string {
   const cleanPrefix = (prefix || "+212").trim();
-  const cleanNumber = (rawNumber || "").trim();
+  const cleanNumber = normalizeArabicDigits(rawNumber || "").trim();
   if (!cleanNumber) return "";
 
-  if (cleanNumber.startsWith("+")) {
-    return cleanNumber;
+  const compact = cleanNumber.replace(/[\s().-]+/g, "");
+  if (compact.startsWith("+")) {
+    return normalizePhone(compact);
+  }
+  if (compact.startsWith("00")) {
+    return normalizePhone("+" + compact.slice(2));
   }
 
   const prefixDigits = cleanPrefix.replace(/\D/g, "");
-  if (prefixDigits && cleanNumber.startsWith(`00${prefixDigits}`)) {
-    const rest = cleanNumber.slice(2 + prefixDigits.length).trim();
-    return rest ? `${cleanPrefix} ${rest}` : cleanPrefix;
+  if (prefixDigits && compact.startsWith(prefixDigits) && compact.length >= prefixDigits.length + 8) {
+    return normalizePhone(`+${compact}`);
   }
 
-  if (cleanPrefix === "+212" && /^0[5-7]\d{8}$/.test(cleanNumber.replace(/[\s().-]/g, ""))) {
-    const stripped = cleanNumber.replace(/^0+/, "").trim();
-    return stripped ? `${cleanPrefix} ${stripped}` : cleanPrefix;
-  }
-
-  return `${cleanPrefix} ${cleanNumber}`;
+  // Supprimer le 0 national initial pour les pays à préfixe trunk 0 (Maroc, France, UK, etc.)
+  const stripped = compact.startsWith("0") ? compact.replace(/^0+/, "") : compact;
+  return normalizePhone(`${cleanPrefix}${stripped}`);
 }
 
 export interface PhonePrefixHandle {

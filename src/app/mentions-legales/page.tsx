@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SafeEmailLink from "@/components/SafeEmailLink";
 
 export const metadata: Metadata = {
   title: "Mentions légales | Agence Ménage",
@@ -14,6 +15,8 @@ export const metadata: Metadata = {
 };
 
 export default function MentionsLegalesPage() {
+  const isPreprod = process.env.NEXT_PUBLIC_SITE_ENV !== "production";
+
   return (
     <div className="rc3-page">
       <Header />
@@ -23,6 +26,26 @@ export default function MentionsLegalesPage() {
           <h1 style={{ fontSize: "clamp(28px,3.5vw,40px)", fontWeight: 850, margin: "8px 0 18px" }}>
             Mentions légales
           </h1>
+
+          {isPreprod && (
+            <div
+              role="note"
+              style={{
+                background: "#fffbeb",
+                border: "1px solid #f59e0b",
+                color: "#92400e",
+                borderRadius: 12,
+                padding: "12px 16px",
+                marginBottom: 18,
+                fontSize: 13.5,
+                lineHeight: 1.5,
+              }}
+            >
+              <strong>Version de préproduction (projet) :</strong> ces mentions légales sont
+              présentées pour validation finale par la direction et son conseil juridique avant mise
+              en production.
+            </div>
+          )}
 
           <div
             style={{
@@ -39,20 +62,29 @@ export default function MentionsLegalesPage() {
             <section>
               <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Éditeur</h2>
               <p style={{ margin: 0 }}>
-                <strong>Agence Ménage SARL</strong> (Groupe Agence PREMIUM Services) — Siège
-                social : 36 Boulevard d’Anfa, Résidence Anafee A, Num 78, Casablanca, Maroc.
+                <strong>Agence Ménage SARL</strong> au capital social de{" "}
+                <strong>100 000 DH</strong> (Groupe Agence PREMIUM Services) — Siège social :{" "}
+                36, boulevard d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca, Maroc.
+              </p>
+              <p style={{ margin: "8px 0 0" }}>
+                <strong>Directeur de la publication :</strong> Mehdi HARIT.
               </p>
               <p style={{ margin: "8px 0 0" }}>
                 <strong>RC :</strong> 704771 (Casablanca) · <strong>Patente :</strong> 35409085 ·{" "}
                 <strong>IF :</strong> 71002832 · <strong>ICE :</strong> 003854034000063.
               </p>
               <p style={{ margin: "8px 0 0" }}>
-                Bureaux opérationnels : Casablanca (36A Boulevard d’Anfa, 7ème étage) et Rabat
-                (Avenue Hassan II, Centre commercial REDA, porte G). Ouverture prochaine de notre
-                agence à Marrakech.
+                Bureaux et zones opérationnelles : Casablanca (36, boulevard d’Anfa, Résidence
+                Anafee A, n°78, 7e étage, Casablanca), Rabat (Avenue Hassan II, Centre commercial
+                REDA, porte G, appt. 49) et Marrakech (zone d’intervention opérationnelle).
               </p>
               <p style={{ margin: "8px 0 0" }}>
-                Contact : contact@agencemenage.ma · 06 64 22 67 90 · 05 22 20 02 39.
+                Contact :{" "}
+                <SafeEmailLink
+                  email="contact@agencemenage.ma"
+                  className="font-bold text-[#007e6d] underline"
+                />{" "}
+                · 06 64 22 67 90 · 05 22 20 02 39.
               </p>
             </section>
 
@@ -64,6 +96,9 @@ export default function MentionsLegalesPage() {
                 <br />
                 API applicative et base de données : <strong>Railway Corp.</strong> (548 Market St,
                 San Francisco, CA 94104, États-Unis).
+                <br />
+                Stockage fichiers chiffré (S3) : <strong>Tigris Data</strong> · Sécurité réseau et
+                DNS : <strong>Cloudflare Inc.</strong>
               </p>
             </section>
 

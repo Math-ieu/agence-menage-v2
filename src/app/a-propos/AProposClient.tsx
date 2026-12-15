@@ -9,6 +9,8 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import B2bReferences from "@/components/B2bReferences";
 import { useSiteConfig } from "@/context/SiteConfigContext";
+import { TEAM_MEMBERS } from "@/constants/team-members";
+import { DEFAULT_KEY_FIGURES, DEFAULT_KEY_FIGURES_PERIOD } from "@/lib/site-config";
 
 const STATS = [
   {
@@ -125,6 +127,11 @@ const VALUES = [
 export default function AProposClient() {
   const { config } = useSiteConfig();
   const phoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
+  const keyFigures =
+    Array.isArray(config.key_figures) && config.key_figures.length > 0
+      ? config.key_figures
+      : DEFAULT_KEY_FIGURES;
+  const keyFiguresPeriod = (config.key_figures_period || DEFAULT_KEY_FIGURES_PERIOD).trim();
 
   return (
     <div className="rc3-page rc3-b2b">
@@ -224,19 +231,18 @@ export default function AProposClient() {
         <section className="sections soft" id="chiffres">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Quelques repères</span>
+              <span className="eyebrow">Chiffres clés · {keyFiguresPeriod}</span>
               <h2>Une activité qui se développe</h2>
               <p>
-                Des repères sur notre activité en novembre 2026. Les demandes ne correspondent pas
-                aux prestations réalisées.
+                Repères d’activité Agence Ménage — {keyFiguresPeriod}.
               </p>
             </div>
             <div className="about-stats">
-              {STATS.map((stat) => (
-                <article key={stat.label}>
+              {keyFigures.map((stat) => (
+                <article key={stat.key || stat.label}>
                   <strong>{stat.value}</strong>
                   <span>{stat.label}</span>
-                  <small>{stat.meta}</small>
+                  <small>{keyFiguresPeriod}</small>
                 </article>
               ))}
             </div>
@@ -250,7 +256,31 @@ export default function AProposClient() {
               <h2>Des personnes derrière chaque prestation</h2>
               <p>Des métiers complémentaires, une même exigence de service.</p>
             </div>
-            <div className="about-grid four">
+
+            <div className="about-team-grid">
+              {TEAM_MEMBERS.map((member) => (
+                <article key={member.slug} className="about-team-card">
+                  <picture className="about-team-media">
+                    <source srcSet={`/assets/equipe/${member.slug}.avif`} type="image/avif" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`/assets/equipe/${member.slug}.webp`}
+                      alt={`${member.name} — ${member.role}, Agence Ménage`}
+                      width={640}
+                      height={640}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </picture>
+                  <div className="about-team-body">
+                    <h3>{member.name}</h3>
+                    <p className="about-team-role">{member.role}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            <div className="about-grid four about-poles-grid">
               {TEAM_POLES.map((pole) => (
                 <article key={pole.num} className="about-card">
                   <span className="about-num">{pole.num}</span>
@@ -320,7 +350,7 @@ export default function AProposClient() {
               <article className="about-card">
                 <span className="about-num">03</span>
                 <h3>Marrakech</h3>
-                <p>Zone d’intervention opérationnelle. Ouverture prochaine de notre agence à Marrakech.</p>
+                <p>Zone d’intervention opérationnelle (services selon les quartiers couverts).</p>
               </article>
             </div>
 

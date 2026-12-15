@@ -1,7 +1,23 @@
-import { getStoredConsent } from "@/lib/consent";
+import { getConsentPreferences, getConsentReference, hasAdvertisingConsent } from "@/lib/consent";
 
 const STORAGE_KEY = "am_marketing_attribution_v1";
-const TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 jours (durée proportionnée Loi 09-08)
+const TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 jours par touche (A3_Attribution / TR-12)
+
+const ALLOWED_LANDING_QUERY_PARAMS = new Set([
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
+  "utm_term",
+  "gclid",
+  "gbraid",
+  "wbraid",
+  "fbclid",
+  "oppref",
+  "mode",
+  "ville",
+  "profil",
+]);
 
 export type AttributionSourceLabel =
   | "Google Ads"
@@ -22,9 +38,13 @@ export interface TouchSnapshot {
   gbraid: string;
   wbraid: string;
   fbclid: string;
+  oppref: string;
   landing_url: string;
+  landing_path: string;
   referrer: string;
+  referrer_host: string;
   captured_at: string;
+  expires_at: number;
 }
 
 export interface StoredAttributionState {
@@ -46,11 +66,18 @@ export interface MarketingAttributionPayload {
   gbraid: string;
   wbraid: string;
   fbclid: string;
+  fbc: string;
+  fbp: string;
+  oppref: string;
+  obref: string;
   landing_url: string;
+  landing_path: string;
   referrer: string;
+  referrer_host: string;
   first_touch: TouchSnapshot | null;
   last_touch: TouchSnapshot | null;
   consent_granted: boolean;
+  consent_reference: string | null;
 }
 
 const OWN_HOSTS = new Set([
@@ -74,11 +101,66 @@ function isOwnHost(urlStr: string): boolean {
   }
 }
 
+function extractReferrerHost(urlStr: string): string {
+  if (!urlStr) return "";
+  try {
+    return new URL(urlStr).hostname.toLowerCase().slice(0, 150);
+  } catch {
+    return "";
+  }
+}
+
+function sanitizeLandingUrl(): { landing_url: string; landing_path: string } {
+  if (typeof window === "undefined") return { landing_url: "", landing_path: "" };
+  const pathname = window.location.pathname || "/";
+  const currentParams = new URLSearchParams(window.location.search);
+  const safeParams = new URLSearchParams();
+  currentParams.forEach((value, key) => {
+    if (ALLOWED_LANDING_QUERY_PARAMS.has(key) && value.trim()) {
+      safeParams.set(key, value.trim().slice(0, 150));
+    }
+  });
+  const qs = safeParams.toString();
+  const full = qs ? `${pathname}?${qs}` : pathname;
+  return {
+    landing_url: full.slice(0, 500),
+    landing_path: pathname.slice(0, 255),
+  };
+}
+
+function getCookieValue(name: string): string {
+  if (typeof document === "undefined") return "";
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(";");
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(trimmed.slice(prefix.length)).trim();
+      } catch {
+        return trimmed.slice(prefix.length).trim();
+      }
+    }
+  }
+  return "";
+}
+
+function isTouchValid(touch: TouchSnapshot | null | undefined, now: number): touch is TouchSnapshot {
+  if (!touch) return false;
+  if (typeof touch.expires_at === "number") {
+    return now <= touch.expires_at;
+  }
+  const parsedTs = Date.parse(touch.captured_at || "");
+  if (!Number.isFinite(parsedTs)) return false;
+  return now - parsedTs <= TTL_MS;
+}
+
 export function classifyAttributionSource(touch: Partial<TouchSnapshot>): AttributionSourceLabel {
   const gclid = (touch.gclid || "").trim();
   const gbraid = (touch.gbraid || "").trim();
   const wbraid = (touch.wbraid || "").trim();
   const fbclid = (touch.fbclid || "").trim();
+  const oppref = (touch.oppref || "").trim();
   const src = (touch.utm_source || "").trim().toLowerCase();
   const med = (touch.utm_medium || "").trim().toLowerCase();
   const ref = (touch.referrer || "").trim().toLowerCase();
@@ -116,8 +198,8 @@ export function classifyAttributionSource(touch: Partial<TouchSnapshot>): Attrib
     return "Google naturel";
   }
 
-  // 4. Autres campagnes / réseaux / référents externes identifiés
-  if (src || med || (ref && !isOwnHost(ref))) {
+  // 4. Autres campagnes / ChatGPT Ads (oppref) / réseaux / référents externes identifiés
+  if (oppref || src || med || (ref && !isOwnHost(ref))) {
     return "Autre";
   }
 
@@ -140,7 +222,11 @@ function isPaidOrExternalIdentifiable(touch: TouchSnapshot): boolean {
 
 function isPaidSource(touch: TouchSnapshot | null): boolean {
   if (!touch) return false;
-  return touch.source_label === "Google Ads" || touch.source_label === "Meta Ads";
+  return (
+    touch.source_label === "Google Ads" ||
+    touch.source_label === "Meta Ads" ||
+    Boolean(touch.oppref)
+  );
 }
 
 export function purgeAttributionStorage(): void {
@@ -160,29 +246,41 @@ export function purgeAttributionStorage(): void {
 
 function readStoredState(): StoredAttributionState | null {
   if (typeof window === "undefined") return memoryState;
-  const consent = getStoredConsent();
-  if (consent === "rejected") {
+  const prefs = getConsentPreferences();
+  if (!prefs || !prefs.advertising) {
     purgeAttributionStorage();
     return null;
   }
 
-  const storages: Storage[] = [];
-  if (consent === "accepted") {
-    storages.push(window.localStorage, window.sessionStorage);
-  } else {
-    storages.push(window.sessionStorage);
-  }
+  const now = Date.now();
+  const storages: Storage[] = [window.localStorage, window.sessionStorage];
 
   for (const store of storages) {
     try {
       const raw = store.getItem(STORAGE_KEY);
       if (!raw) continue;
       const parsed = JSON.parse(raw) as StoredAttributionState;
-      if (parsed && typeof parsed.updated_at === "number" && Date.now() - parsed.updated_at <= TTL_MS) {
-        memoryState = parsed;
-        return parsed;
+      if (!parsed) {
+        store.removeItem(STORAGE_KEY);
+        continue;
       }
-      store.removeItem(STORAGE_KEY);
+
+      const validFirst = isTouchValid(parsed.first_touch, now) ? parsed.first_touch : null;
+      const validLast = isTouchValid(parsed.last_touch, now) ? parsed.last_touch : null;
+
+      if (!validFirst && !validLast) {
+        store.removeItem(STORAGE_KEY);
+        memoryState = null;
+        return null;
+      }
+
+      const cleanedState: StoredAttributionState = {
+        first_touch: validFirst || validLast,
+        last_touch: validLast,
+        updated_at: parsed.updated_at || now,
+      };
+      memoryState = cleanedState;
+      return cleanedState;
     } catch {
       // ignore
     }
@@ -193,20 +291,15 @@ function readStoredState(): StoredAttributionState | null {
 function writeStoredState(next: StoredAttributionState): void {
   memoryState = next;
   if (typeof window === "undefined") return;
-  const consent = getStoredConsent();
-  if (consent === "rejected") {
+  const prefs = getConsentPreferences();
+  if (!prefs || !prefs.advertising) {
     purgeAttributionStorage();
     return;
   }
   const serialized = JSON.stringify(next);
   try {
-    if (consent === "accepted") {
-      window.localStorage.setItem(STORAGE_KEY, serialized);
-      window.sessionStorage.removeItem(STORAGE_KEY);
-    } else {
-      // Avant choix explicite : stockage temporaire de session uniquement, purgé immédiatement en cas de refus
-      window.sessionStorage.setItem(STORAGE_KEY, serialized);
-    }
+    window.localStorage.setItem(STORAGE_KEY, serialized);
+    window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {
     // ignore
   }
@@ -217,6 +310,8 @@ function extractTouchFromCurrentWindow(): TouchSnapshot | null {
   const params = new URLSearchParams(window.location.search);
   const rawRef = document.referrer || "";
   const externalReferrer = rawRef && !isOwnHost(rawRef) ? rawRef.slice(0, 500) : "";
+  const { landing_url, landing_path } = sanitizeLandingUrl();
+  const now = Date.now();
 
   const partial: TouchSnapshot = {
     source_label: "Inconnue",
@@ -229,9 +324,13 @@ function extractTouchFromCurrentWindow(): TouchSnapshot | null {
     gbraid: (params.get("gbraid") || "").trim().slice(0, 255),
     wbraid: (params.get("wbraid") || "").trim().slice(0, 255),
     fbclid: (params.get("fbclid") || "").trim().slice(0, 255),
-    landing_url: `${window.location.pathname}${window.location.search}`.slice(0, 500),
+    oppref: (params.get("oppref") || "").trim().slice(0, 255),
+    landing_url,
+    landing_path,
     referrer: externalReferrer,
-    captured_at: new Date().toISOString(),
+    referrer_host: extractReferrerHost(externalReferrer),
+    captured_at: new Date(now).toISOString(),
+    expires_at: now + TTL_MS,
   };
 
   partial.source_label = classifyAttributionSource(partial);
@@ -240,13 +339,14 @@ function extractTouchFromCurrentWindow(): TouchSnapshot | null {
 
 /**
  * Capture et met à jour la provenance sur chaque arrivée ou navigation SPA.
- * Règle tracking.md : une navigation interne ou visite directe n'écrase JAMAIS une source
- * publicitaire ou identifiable déjà connue.
+ * Règles TR-12 / A3 :
+ * - Une navigation interne ou visite directe n'écrase JAMAIS une touche identifiable valide
+ *   et ne prolonge JAMAIS son TTL de 30 jours.
+ * - Chaque touche expire selon sa propre date d'acquisition (expires_at).
  */
 export function captureCurrentAttribution(): StoredAttributionState | null {
   if (typeof window === "undefined") return null;
-  const consent = getStoredConsent();
-  if (consent === "rejected") {
+  if (!hasAdvertisingConsent()) {
     purgeAttributionStorage();
     return null;
   }
@@ -268,20 +368,24 @@ export function captureCurrentAttribution(): StoredAttributionState | null {
   }
 
   let nextFirst = existing.first_touch || current;
-  let nextLast = existing.last_touch || current;
+  let nextLast = existing.last_touch;
+  let changed = false;
 
   if (hasCurrentSignal) {
-    // Si la 1re source enregistrée était uniquement Direct/Inconnue et qu'une vraie source arrive dans la même session
-    if (!isPaidOrExternalIdentifiable(nextFirst) && isPaidOrExternalIdentifiable(current)) {
+    if (!isPaidOrExternalIdentifiable(nextFirst)) {
       nextFirst = current;
     }
-    // Met à jour la dernière source identifiable (une nouvelle campagne remplace l'ancienne)
     nextLast = current;
-  } else {
-    // Navigation interne ou accès direct : ne JAMAIS écraser une source pub / organique existante
-    if (!isPaidSource(nextLast) && !isPaidOrExternalIdentifiable(nextLast)) {
-      nextLast = current;
-    }
+    changed = true;
+  } else if (!nextLast || (!isPaidSource(nextLast) && !isPaidOrExternalIdentifiable(nextLast))) {
+    // Aucun signal identifiable actif (ex. ancienne touche expirée ou uniquement Direct) :
+    // on ne renouvelle pas first_touch si déjà identifiable, on enregistre seulement Direct courant.
+    nextLast = current;
+    changed = true;
+  }
+
+  if (!changed) {
+    return existing;
   }
 
   const nextState: StoredAttributionState = {
@@ -293,13 +397,36 @@ export function captureCurrentAttribution(): StoredAttributionState | null {
   return nextState;
 }
 
+function resolvePlatformIds(active: TouchSnapshot | null): { fbc: string; fbp: string; obref: string } {
+  if (typeof document === "undefined" || !hasAdvertisingConsent()) {
+    return { fbc: "", fbp: "", obref: "" };
+  }
+
+  const cookieFbc = getCookieValue("_fbc").slice(0, 255);
+  let fbc = cookieFbc;
+  if (!fbc && active?.fbclid) {
+    const parsedTs = Date.parse(active.captured_at || "");
+    const tsMs = Number.isFinite(parsedTs) ? parsedTs : Date.now();
+    fbc = `fb.1.${tsMs}.${active.fbclid}`.slice(0, 255);
+  }
+
+  const fbp = getCookieValue("_fbp").slice(0, 255);
+  // Activé par défaut (accord juridique validé) ; peut être coupé d'urgence via NEXT_PUBLIC_ALLOW_OBREF="false"
+  const allowObref = process.env.NEXT_PUBLIC_ALLOW_OBREF !== "false";
+  const obref = allowObref ? getCookieValue("__obref").slice(0, 255) : "";
+
+  return { fbc, fbp, obref };
+}
+
 /**
  * Retourne le payload de provenance marketing à joindre à toute réservation ou prise de contact.
- * Respecte strictement le refus de consentement (Loi 09-08).
+ * Respecte strictement le refus/retrait de consentement publicitaire (Loi 09-08).
  */
 export function getAttributionPayload(): MarketingAttributionPayload {
-  const consent = typeof window !== "undefined" ? getStoredConsent() : null;
-  if (consent === "rejected") {
+  const adAllowed = typeof window !== "undefined" ? hasAdvertisingConsent() : false;
+  const consentRef = typeof window !== "undefined" ? getConsentReference() : null;
+
+  if (!adAllowed) {
     purgeAttributionStorage();
     return {
       source_label: "Inconnue",
@@ -314,16 +441,24 @@ export function getAttributionPayload(): MarketingAttributionPayload {
       gbraid: "",
       wbraid: "",
       fbclid: "",
+      fbc: "",
+      fbp: "",
+      oppref: "",
+      obref: "",
       landing_url: "",
+      landing_path: "",
       referrer: "",
+      referrer_host: "",
       first_touch: null,
       last_touch: null,
       consent_granted: false,
+      consent_reference: consentRef,
     };
   }
 
   const state = readStoredState() || captureCurrentAttribution();
   const active = state?.last_touch || state?.first_touch || null;
+  const { fbc, fbp, obref } = resolvePlatformIds(active);
 
   if (!active) {
     return {
@@ -339,17 +474,24 @@ export function getAttributionPayload(): MarketingAttributionPayload {
       gbraid: "",
       wbraid: "",
       fbclid: "",
+      fbc,
+      fbp,
+      oppref: "",
+      obref,
       landing_url: "",
+      landing_path: "",
       referrer: "",
+      referrer_host: "",
       first_touch: null,
       last_touch: null,
-      consent_granted: consent === "accepted",
+      consent_granted: true,
+      consent_reference: consentRef,
     };
   }
 
   return {
     source_label: active.source_label,
-    campaign: active.utm_campaign || active.gclid || active.fbclid || "",
+    campaign: active.utm_campaign || active.gclid || active.fbclid || active.oppref || "",
     medium: active.utm_medium || "",
     utm_source: active.utm_source || "",
     utm_medium: active.utm_medium || "",
@@ -360,10 +502,17 @@ export function getAttributionPayload(): MarketingAttributionPayload {
     gbraid: active.gbraid || "",
     wbraid: active.wbraid || "",
     fbclid: active.fbclid || "",
+    fbc,
+    fbp,
+    oppref: active.oppref || "",
+    obref,
     landing_url: active.landing_url || "",
+    landing_path: active.landing_path || "",
     referrer: active.referrer || "",
+    referrer_host: active.referrer_host || "",
     first_touch: state?.first_touch || null,
     last_touch: state?.last_touch || null,
-    consent_granted: consent === "accepted",
+    consent_granted: true,
+    consent_reference: consentRef,
   };
 }

@@ -8,20 +8,30 @@ import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import B2bReferences from "@/components/B2bReferences";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
 import {
   OPERATIONAL_CITIES,
+  getTravelFeeNotice,
   getZonesForCity,
   searchZones,
 } from "@/constants/locations";
 import {
   calculateV6ClientPricing,
+  formatDateFr,
   getMaxSubscriptionDateISO,
   getTodayCasablancaISO,
 } from "@/lib/v6-pricing";
 import { createDemande } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
-import { trackBookingStart, trackPhoneClick } from "@/lib/analytics";
+import { trackBookingStart, trackFormulaSelected, trackPhoneClick } from "@/lib/analytics";
 
 const VERIFICATION_MSG =
   "Pour cette zone, notre équipe vérifiera la disponibilité et vous communiquera les frais de déplacement avant toute confirmation.";
@@ -135,6 +145,7 @@ function MenageBureauxInner() {
   // Step 2 fields
   const [company, setCompany] = useState("");
   const [contact, setContact] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
@@ -143,6 +154,7 @@ function MenageBureauxInner() {
   const [notes, setNotes] = useState("");
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -169,9 +181,16 @@ function MenageBureauxInner() {
 
   const cityZones = useMemo(() => getZonesForCity(city), [city]);
   const filteredZones = useMemo(
-    () => searchZones(city, zoneSearch, zoneChoice),
-    [city, zoneSearch, zoneChoice]
+    () => searchZones(city, zoneSearch),
+    [city, zoneSearch]
   );
+
+  const handleZoneSearchChange = (nextQuery: string) => {
+    setZoneSearch(nextQuery);
+  };
+
+  const zoneInFilteredList =
+    zoneChoice === "other" || filteredZones.some((z) => z.id === zoneChoice);
 
   const effectiveZoneId = zoneChoice === "other" ? "__other__" : zoneChoice;
   const locationText =
@@ -222,18 +241,30 @@ function MenageBureauxInner() {
   const tva20 = Math.round(totalHT * 0.2 * 100) / 100;
   const totalTTC = Math.round((totalHT + tva20) * 100) / 100;
 
-  const zoneNoticeText = !zoneChoice
-    ? "Sélectionnez votre quartier pour connaître le tarif complet."
+  const zoneNoticeText = getTravelFeeNotice(
+    city,
+    zoneChoice,
+    zoneChoice ? pricing.zone : null,
+    { isB2B: true }
+  );
+
+  const bureauxTravelDetailNearTotal = !zoneChoice
+    ? "Frais de déplacement HT à déterminer selon votre quartier"
     : locationReview
-      ? VERIFICATION_MSG
-      : pricing.zone.fee === 0
-        ? "Déplacement inclus, sans supplément."
-        : city === "Marrakech"
-          ? "Tarif Marrakech : déplacement inclus dans le total HT (50 DH HT par intervenante et passage)."
-          : "Déplacement calculé automatiquement selon votre quartier.";
+      ? "Frais de déplacement à confirmer hors total HT"
+      : perPassageTravelHT === 0
+        ? "Déplacement inclus (0 DH HT)"
+        : `Déplacement inclus : +${formatMoney(perPassageTravelHT ?? 0)} HT/passage (50 DH HT / intervenante)`;
 
   const handleModeSwitch = (nextMode: "once" | "subscription") => {
     markBookingStarted();
+    if (mode !== nextMode) {
+      trackFormulaSelected(
+        "menage_bureaux",
+        nextMode === "subscription" ? "abonnement" : "ponctuel",
+        { segment: "b2b", city }
+      );
+    }
     setMode(nextMode);
     if (nextMode === "subscription") {
       if (mode !== "subscription") setHours(2);
@@ -270,6 +301,7 @@ function MenageBureauxInner() {
   const goToStep = (n: 1 | 2) => {
     setStep(n);
     setError("");
+    setFieldErrors({});
     const el = document.getElementById("reservation");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
@@ -279,54 +311,58 @@ function MenageBureauxInner() {
     setError("");
 
     if (step === 1) {
-      if (!locationReady) {
-        setError("Choisissez votre quartier ou précisez-le.");
-        return;
+      const errors: FieldErrors = {};
+      if (!zoneChoice) {
+        errors.locationChoice = "Choisissez votre quartier ou commune.";
+      } else if (zoneChoice === "other" && !zoneCustom.trim()) {
+        errors.zone = "Précisez le nom de votre quartier.";
       }
       if (!startDate || startDate < todayISO) {
-        setError("Choisissez une date valide (aujourd’hui ou ultérieure).");
-        return;
+        errors.startDate = "Choisissez une date valide (aujourd’hui ou ultérieure).";
+      } else if (mode === "subscription" && startDate > maxSubISO) {
+        errors.startDate =
+          "La date de démarrage doit être comprise dans ce mois-ci ou le mois prochain.";
       }
-      if (mode === "subscription" && startDate > maxSubISO) {
-        setError("La date de démarrage doit être comprise dans ce mois-ci ou le mois prochain.");
-        return;
-      }
-      if (mode === "subscription" && !daysValid) {
-        setError("Complétez les jours d’intervention.");
-        return;
-      }
-      if (
-        mode === "subscription" &&
-        months &&
-        months[0].count === 0 &&
-        months[1].count === 0
-      ) {
-        setError("Aucun passage dans la période choisie.");
-        return;
+      if (mode === "subscription") {
+        if (!daysValid) {
+          errors.days = "Complétez les jours d’intervention.";
+        } else if (months && months[0].count === 0 && months[1].count === 0) {
+          errors.startDate = "Aucun passage prévu dans la période choisie.";
+        }
       }
       if (period === "Heure précise" && !exactTime) {
-        setError("Indiquez une heure précise.");
+        errors.exactTime = "Indiquez une heure précise.";
+      }
+      setFieldErrors(errors);
+      if (Object.keys(errors).length > 0) {
+        setError(buildErrorSummary(errors));
+        focusFirstInvalidField(errors, ["locationChoice", "zone", "startDate", "exactTime"]);
         return;
       }
       goToStep(2);
       return;
     }
 
-    // Step 2 validation & submission
+    // Step 2 validation simultanée (C28) & submission
+    const errors: FieldErrors = {};
     if (!company.trim()) {
-      setError("Veuillez renseigner le nom de votre entreprise.");
-      return;
+      errors.company = "Veuillez renseigner le nom de votre entreprise.";
     }
     if (!contact.trim()) {
-      setError("Veuillez renseigner le nom du contact.");
-      return;
+      errors.contact = "Veuillez renseigner le nom du contact.";
     }
-    if (!isValidPhone(phone)) {
-      setError("Veuillez saisir un numéro de téléphone valide (format marocain ou international).");
-      return;
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!phone.trim() || !isValidPhone(fullPhone)) {
+      errors.phone =
+        "Veuillez saisir un numéro de téléphone valide (format marocain ou international).";
     }
     if (!address.trim()) {
-      setError("Veuillez renseigner l’adresse des bureaux.");
+      errors.address = "Veuillez renseigner l’adresse des bureaux.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["company", "contact", "phone", "address"]);
       return;
     }
 
@@ -349,15 +385,15 @@ function MenageBureauxInner() {
         audience: "entreprise",
         client_nom: contact.trim(),
         client_entity: company.trim(),
-        client_phone: normalizePhone(phone),
+        client_phone: normalizePhone(fullPhone),
         client_email: email.trim() || null,
         client_address: address.trim(),
         client_ville: city,
         client_quartier: locationText,
         date_intervention: startDate,
-        heure_intervention: period === "Heure précise" ? exactTime : null,
+        heure_intervention: period === "Heure précise" ? exactTime : undefined,
         preference_horaire:
-          period === "Heure précise" ? "fixed" : period,
+          period === "Heure précise" ? "Heure précise" : period,
         frequency: mode === "subscription" ? "abonnement" : "oneshot",
         frequency_label:
           mode === "subscription"
@@ -400,7 +436,7 @@ function MenageBureauxInner() {
       setError(
         err instanceof Error
           ? err.message
-          : "Votre demande n’a pas pu être enregistrée. Merci de réessayer ou de nous appeler."
+          : "Votre demande n’a pas pu être enregistrée. Vos informations restent conservées : vous pouvez réessayer ou nous contacter directement."
       );
     } finally {
       setSubmitting(false);
@@ -572,20 +608,112 @@ function MenageBureauxInner() {
                             autoComplete="off"
                             aria-controls="locationChoice"
                             value={zoneSearch}
-                            onChange={(e) => setZoneSearch(e.target.value)}
+                            onChange={(e) => handleZoneSearchChange(e.target.value)}
                           />
+                          {zoneSearch.trim() !== "" && filteredZones.length === 0 && (
+                            <div
+                              role="status"
+                              style={{
+                                fontSize: 12,
+                                color: "#7a5936",
+                                background: "#fff6e6",
+                                border: "1px solid #eedaba",
+                                borderRadius: 10,
+                                padding: "8px 10px",
+                                marginTop: 6,
+                                marginBottom: 6,
+                                display: "flex",
+                                flexWrap: "wrap",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 8,
+                              }}
+                            >
+                              <span>
+                                Aucun quartier trouvé pour « {zoneSearch.trim()} ».
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  markBookingStarted();
+                                  setZoneChoice("other");
+                                  setZoneCustom(zoneSearch.trim());
+                                  setError("");
+                                }}
+                                style={{
+                                  border: "none",
+                                  background: "transparent",
+                                  color: "#006658",
+                                  fontWeight: 700,
+                                  textDecoration: "underline",
+                                  cursor: "pointer",
+                                  padding: 0,
+                                  fontSize: 12,
+                                }}
+                              >
+                                Saisir ce quartier manuellement
+                              </button>
+                            </div>
+                          )}
+                          {zoneChoice && zoneChoice !== "other" && !zoneInFilteredList && locationText && (
+                            <div
+                              role="status"
+                              style={{
+                                fontSize: 12,
+                                color: "#005a4d",
+                                background: "#e9f7f1",
+                                border: "1px solid #b8e0d2",
+                                borderRadius: 10,
+                                padding: "6px 10px",
+                                marginTop: 6,
+                                marginBottom: 6,
+                                display: "flex",
+                                flexWrap: "wrap",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 8,
+                              }}
+                            >
+                              <span>
+                                Sélection active conservée : <strong>{locationText}</strong>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setZoneChoice("")}
+                                style={{
+                                  border: "none",
+                                  background: "transparent",
+                                  color: "#7a5936",
+                                  fontWeight: 700,
+                                  textDecoration: "underline",
+                                  cursor: "pointer",
+                                  padding: 0,
+                                  fontSize: 12,
+                                }}
+                              >
+                                Désélectionner
+                              </button>
+                            </div>
+                          )}
                           <select
                             className="field"
                             id="locationChoice"
-                            value={zoneChoice}
+                            value={zoneInFilteredList ? zoneChoice : ""}
+                            aria-invalid={fieldErrors.locationChoice ? "true" : undefined}
+                            aria-describedby={fieldErrors.locationChoice ? "err-locationChoice" : undefined}
                             onChange={(e) => {
                               markBookingStarted();
                               setZoneChoice(e.target.value);
                               if (e.target.value !== "other") setZoneCustom("");
+                              setFieldErrors((p) => clearFieldErrorKey(p, "locationChoice"));
                               setError("");
                             }}
                           >
-                            <option value="">Choisir votre quartier ou commune</option>
+                            <option value="">
+                              {zoneSearch.trim() && filteredZones.length === 0
+                                ? "Aucun quartier correspondant — choisissez « Hors liste »"
+                                : `Choisir votre quartier ou commune (${filteredZones.length})`}
+                            </option>
                             {filteredZones.map((z) => (
                               <option key={z.id} value={z.id}>
                                 {z.label}
@@ -595,6 +723,7 @@ function MenageBureauxInner() {
                               Mon quartier ne figure pas dans la liste
                             </option>
                           </select>
+                          <FieldErrorText id="err-locationChoice" message={fieldErrors.locationChoice} />
                           {zoneChoice === "other" && (
                             <>
                               <label
@@ -610,8 +739,14 @@ function MenageBureauxInner() {
                                 placeholder="Votre quartier"
                                 type="text"
                                 value={zoneCustom}
-                                onChange={(e) => setZoneCustom(e.target.value)}
+                                aria-invalid={fieldErrors.zone ? "true" : undefined}
+                                aria-describedby={fieldErrors.zone ? "err-zone" : undefined}
+                                onChange={(e) => {
+                                  setZoneCustom(e.target.value);
+                                  setFieldErrors((p) => clearFieldErrorKey(p, "zone"));
+                                }}
                               />
+                              <FieldErrorText id="err-zone" message={fieldErrors.zone} />
                             </>
                           )}
                         </div>
@@ -891,9 +1026,15 @@ function MenageBureauxInner() {
                           className="field"
                           id="company"
                           value={company}
-                          onChange={(e) => setCompany(e.target.value)}
+                          aria-invalid={fieldErrors.company ? "true" : undefined}
+                          aria-describedby={fieldErrors.company ? "err-company" : undefined}
+                          onChange={(e) => {
+                            setCompany(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "company"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-company" message={fieldErrors.company} />
                       </div>
 
                       <div className="row2 fieldset">
@@ -906,24 +1047,39 @@ function MenageBureauxInner() {
                             className="field"
                             id="contact"
                             value={contact}
-                            onChange={(e) => setContact(e.target.value)}
+                            aria-invalid={fieldErrors.contact ? "true" : undefined}
+                            aria-describedby={fieldErrors.contact ? "err-contact" : undefined}
+                            onChange={(e) => {
+                              setContact(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "contact"));
+                            }}
                             required
                           />
+                          <FieldErrorText id="err-contact" message={fieldErrors.contact} />
                         </div>
                         <div>
                           <label className="fieldlabel" htmlFor="phone">
                             Téléphone *
                           </label>
-                          <input
-                            autoComplete="tel"
-                            className="field"
-                            id="phone"
-                            type="tel"
-                            placeholder="06… ou +212…"
-                            value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
-                            required
-                          />
+                          <div style={{ display: "flex", gap: 6 }}>
+                            <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                            <input
+                              autoComplete="tel"
+                              className="field"
+                              id="phone"
+                              type="tel"
+                              placeholder="06 XX XX XX XX"
+                              value={phone}
+                              aria-invalid={fieldErrors.phone ? "true" : undefined}
+                              aria-describedby={fieldErrors.phone ? "err-phone" : undefined}
+                              onChange={(e) => {
+                                setPhone(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "phone"));
+                              }}
+                              required
+                            />
+                          </div>
+                          <FieldErrorText id="err-phone" message={fieldErrors.phone} />
                         </div>
                       </div>
 
@@ -950,9 +1106,15 @@ function MenageBureauxInner() {
                           className="field"
                           id="address"
                           value={address}
-                          onChange={(e) => setAddress(e.target.value)}
+                          aria-invalid={fieldErrors.address ? "true" : undefined}
+                          aria-describedby={fieldErrors.address ? "err-address" : undefined}
+                          onChange={(e) => {
+                            setAddress(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "address"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-address" message={fieldErrors.address} />
                       </div>
 
                       <div className="row2 fieldset">
@@ -1011,7 +1173,7 @@ function MenageBureauxInner() {
                         </div>
                         <div className="sumRow">
                           <span>Date</span>
-                          <b>{startDate}</b>
+                          <b>{formatDateFr(startDate)}</b>
                         </div>
                         <div className="sumRow">
                           <span>Horaire</span>
@@ -1039,11 +1201,15 @@ function MenageBureauxInner() {
                           <b>{formatMoney(perPassageProdHT)} HT</b>
                         </div>
                         <div className="sumRow">
-                          <span>Transport par passage</span>
+                          <span>Frais de déplacement par passage (HT)</span>
                           <b>
-                            {locationReview
-                              ? "À confirmer"
-                              : `${formatMoney(perPassageTravelHT ?? 0)} HT`}
+                            {!zoneChoice
+                              ? "À déterminer selon votre quartier"
+                              : locationReview
+                                ? "Frais à confirmer hors total"
+                                : perPassageTravelHT === 0
+                                  ? "Déplacement inclus (0 DH HT)"
+                                  : `+${formatMoney(perPassageTravelHT ?? 0)} HT`}
                           </b>
                         </div>
                         <div className="sumRow">
@@ -1120,32 +1286,56 @@ function MenageBureauxInner() {
                             : "Estimation par passage · HT"}
                         </span>
                         <div className="micro">
-                          {locationReview ? "Hors transport à confirmer · " : ""}
-                          {mode === "subscription" && months
-                            ? `Mois suivant : ${
-                                months[1].count > 0 && months[1].total !== null
-                                  ? `${formatMoney(months[1].total)} HT${
-                                      locationReview ? " hors déplacement" : ""
-                                    }`
-                                  : "aucun passage"
-                              }`
-                            : ""}
+                          {mode === "subscription" && activeMonth && activeMonth.count === 0 ? (
+                            "Aucun passage prévu sur ce mois."
+                          ) : (
+                            <>
+                              {bureauxTravelDetailNearTotal}
+                              {mode === "subscription" && months
+                                ? ` · Mois suivant : ${
+                                    months[1].count > 0 && months[1].total !== null
+                                      ? `${formatMoney(months[1].total)} HT${
+                                          locationReview ? " hors déplacement" : ""
+                                        }`
+                                      : "aucun passage prévu"
+                                  }`
+                                : ""}
+                            </>
+                          )}
                         </div>
                       </div>
                       <b>
                         {!daysValid
                           ? "À compléter"
                           : mode === "subscription" && activeMonth && activeMonth.count === 0
-                            ? "Aucun passage"
+                            ? "Aucun passage prévu"
                             : `${formatMoney(totalHT)} HT${
                                 locationReview ? " hors déplacement" : ""
                               }`}
                       </b>
                     </div>
                     {error && (
-                      <p className="error" role="alert">
-                        {error}
-                      </p>
+                      <div className="error" role="alert">
+                        <p style={{ margin: 0 }}>{error}</p>
+                        {step === 2 && (
+                          <p style={{ margin: "6px 0 0", fontSize: "0.85em", fontWeight: 500 }}>
+                            Besoin d&apos;aide immédiate ? Appelez le{" "}
+                            <a href="tel:+212522200239" style={{ textDecoration: "underline" }}>
+                              05 22 20 02 39
+                            </a>{" "}
+                            ou écrivez-nous sur{" "}
+                            <a
+                              href="https://wa.me/212664331463"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ textDecoration: "underline" }}
+                            >
+                              WhatsApp (06 64 33 14 63)
+                            </a>
+                            .
+                          </p>
+                        )}
+                      </div>
                     )}
                     <button
                       className="btn full"

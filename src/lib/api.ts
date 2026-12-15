@@ -1,5 +1,5 @@
 import { getAttributionPayload, MarketingAttributionPayload } from "./attribution";
-import { trackCommercialLead } from "./analytics";
+import { trackCommercialLead, AmDataLayerEventPayload } from "./analytics";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
 
@@ -19,6 +19,8 @@ export interface DemandePayload {
   date_intervention?: string | null;
   heure_intervention?: string | null;
   preference_horaire?: string | null;
+  secteur_activite?: string | null;
+  mode_contact_prefere?: string | null;
   frequency_label?: string | null;
   statut?: string;
   source?: string;
@@ -65,7 +67,10 @@ export interface BlogPost {
   category: number | null;
   category_name?: string;
   category_details?: { id: number; name: string; slug: string } | null;
+  author_display_name?: string;
   author_name?: string;
+  meta_title?: string;
+  meta_description?: string;
   author_details?: { id: number; first_name?: string; last_name?: string; full_name?: string } | null;
   published_at: string | null;
   created_at: string;
@@ -98,6 +103,7 @@ const TECHNICAL_ERROR_PATTERNS = [
   /\bmime\b/i,
   /\bmaquette\b/i,
   /\bcôté\s+serveur\b/i,
+  /\bce\s+champ\s+ne\s+peut\s+[eê]tre\s+nul\b/i,
 ];
 
 function isFriendlyMessage(msg: string): boolean {
@@ -187,6 +193,8 @@ export async function createDemande(payload: DemandePayload) {
 
     const enrichedPayload: DemandePayload = {
       ...payload,
+      ...(payload.heure_intervention === null ? { heure_intervention: '' } : {}),
+      ...(payload.preference_horaire === null ? { preference_horaire: '' } : {}),
       ...(attribution ? { marketing_attribution: attribution } : {}),
     };
 
@@ -217,14 +225,24 @@ export async function createDemande(payload: DemandePayload) {
           : typeof enrichedPayload.prix === 'string'
             ? parseFloat(enrichedPayload.prix)
             : null;
+      const formula =
+        enrichedPayload.frequency === 'abonnement'
+          ? 'abonnement'
+          : enrichedPayload.frequency === 'oneshot'
+            ? 'ponctuel'
+            : null;
       trackCommercialLead({
-        transactionId: `demande_${result.id}`,
+        transactionId: `dem_${result.id}`,
+        requestId: result.request_id || `dem_${result.id}`,
+        eventId: result.event_id || null,
         service: enrichedPayload.service,
         segment: enrichedPayload.audience || enrichedPayload.segment,
-        city: enrichedPayload.client_ville || '',
+        city: enrichedPayload.client_ville || null,
+        formula,
         value: parsedVal && Number.isFinite(parsedVal) ? parsedVal : null,
         isCommercial: true,
         idempotentReplay: Boolean(result.idempotent_replay),
+        serverTrackingEvent: (result.tracking_event as Partial<AmDataLayerEventPayload> | undefined) || null,
       });
     }
 
@@ -247,6 +265,8 @@ export interface ContactLeadPayload {
   email?: string;
   city?: string;
   service?: string;
+  secteur_activite?: string;
+  mode_contact_prefere?: string;
   booking_reference?: string;
   notes?: string;
   source_page?: string;
@@ -268,7 +288,15 @@ export interface ContactLeadPayload {
 
 export async function createContactLead(
   payload: ContactLeadPayload
-): Promise<{ id: number; statut: string; is_commercial_lead?: boolean; idempotent_replay?: boolean }> {
+): Promise<{
+  id: number;
+  statut: string;
+  is_commercial_lead?: boolean;
+  idempotent_replay?: boolean;
+  request_id?: string;
+  event_id?: string;
+  tracking_event?: Partial<AmDataLayerEventPayload>;
+}> {
   try {
     const attribution =
       payload.marketing_attribution ||
@@ -321,11 +349,14 @@ export async function createContactLead(
     ) {
       trackCommercialLead({
         transactionId: `lead_${result.id}`,
+        requestId: result.request_id || `lead_${result.id}`,
+        eventId: result.event_id || null,
         service: enrichedPayload.service,
         segment: enrichedPayload.segment || 'entreprise',
-        city: enrichedPayload.city || '',
+        city: enrichedPayload.city || null,
         isCommercial: result.is_commercial_lead !== false,
         idempotentReplay: Boolean(result.idempotent_replay),
+        serverTrackingEvent: result.tracking_event || null,
       });
     }
 
@@ -341,12 +372,21 @@ export async function createContactLead(
 
 export function normalizeMediaUrl(raw: unknown): string {
   if (typeof raw !== 'string') return '';
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (!trimmed) return '';
-  return trimmed.replace(
-    /^http:\/\/(agencemenage-api\.up\.railway\.app|api\.agencemenage\.ma)\b/i,
+  trimmed = trimmed.replace(
+    /^http:\/\/(agencemenage-api\.up\.railway\.app|agence-menage-api-preproduction\.up\.railway\.app|api\.agencemenage\.ma)\b/i,
     'https://$1'
   );
+  // C17 : en production, basculer toute origine média Railway de test vers l'API de production approuvée
+  if (
+    process.env.NEXT_PUBLIC_SITE_ENV === 'production' &&
+    /^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app\b/i.test(trimmed)
+  ) {
+    const prodBase = API_URL.includes('preproduction') ? 'https://api.agencemenage.ma' : API_URL;
+    trimmed = trimmed.replace(/^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app/i, prodBase);
+  }
+  return trimmed;
 }
 
 export async function getBlogPosts(): Promise<BlogPost[]> {

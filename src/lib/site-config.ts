@@ -10,6 +10,22 @@ export interface ActivePromoBanner {
   services?: string[];
 }
 
+export interface KeyFigureItem {
+  key: string;
+  value: string;
+  label: string;
+}
+
+export const DEFAULT_KEY_FIGURES_PERIOD = "Novembre 2026";
+
+export const DEFAULT_KEY_FIGURES: KeyFigureItem[] = [
+  { key: "clients_abonnes", value: "100", label: "clients abonnés" },
+  { key: "prestations_semaine", value: "150", label: "prestations / semaine" },
+  { key: "conciergeries_partenaires", value: "25", label: "conciergeries partenaires" },
+  { key: "logements_airbnb", value: "75", label: "logements Airbnb entretenus" },
+  { key: "demandes_particuliers_mois", value: "450", label: "demandes de particuliers / mois" },
+];
+
 export interface SiteConfig {
   id?: string;
   phone_mobile_1: string;
@@ -33,9 +49,14 @@ export interface SiteConfig {
   whatsapp_notification_numbers?: string[];
   marrakech_status?: 'coming_soon' | 'active' | 'hidden';
   marrakech_services?: Record<string, boolean>;
+  key_figures?: KeyFigureItem[];
+  key_figures_period?: string;
   active_promo_banner?: ActivePromoBanner | null;
   updated_at?: string;
 }
+
+export const OFFICIAL_CASA_ADDRESS =
+  "36, boulevard d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca";
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   phone_mobile_1: "06 64 22 67 90",
@@ -48,7 +69,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   email_contact: "contact@agencemenage.ma",
   email_notifications: "notification@agencemenage.ma",
   bureau_casa_label: "Bureau Casablanca",
-  bureau_casa_address: "36 boulevard d’anfa, résidence Anafe A, etage 7",
+  bureau_casa_address: OFFICIAL_CASA_ADDRESS,
   bureau_casa_maps_url: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3323.4846067727145!2d-7.6324838!3d33.5932599!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzPCsDM1JzM1LjciTiA3wrAzNyc1Ni45Ilc!5e0!3m2!1sfr!2sma!4v1635848529285!5m2!1sfr!2sma",
   bureau_rabat_label: "Bureau Rabat",
   bureau_rabat_address: "Avenue Hassan II, centre commercial Reda, porte G, appt. 49",
@@ -62,7 +83,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     "+212664226790",
     "+212619900923"
   ],
-  marrakech_status: "coming_soon",
+  marrakech_status: "active",
+  key_figures: DEFAULT_KEY_FIGURES,
+  key_figures_period: DEFAULT_KEY_FIGURES_PERIOD,
   marrakech_services: {},
   active_promo_banner: null,
 };

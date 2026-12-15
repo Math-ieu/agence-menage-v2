@@ -17,6 +17,11 @@ import {
   type AudienceType,
 } from "@/lib/v32-utils";
 import { trackBookingStart, trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
+import {
+  DEFAULT_KEY_FIGURES,
+  DEFAULT_KEY_FIGURES_PERIOD,
+  OFFICIAL_CASA_ADDRESS,
+} from "@/lib/site-config";
 
 const CLIENT_REFS = [
   {
@@ -113,6 +118,7 @@ function HomeClientInner() {
       : null;
 
   return (
+    <>
     <div className="rc3-page rc3-home">
       <Header />
 
@@ -198,7 +204,7 @@ function HomeClientInner() {
               </p>
 
               <div className="ratingLine">
-                <a aria-label="Note Google 4,7 sur 5, 41 avis" href="#avis">
+                <a aria-label="4,7/5 · 41 avis Google — lire les avis" href="#avis">
                   <span aria-hidden="true" className="stars">
                     ★★★★★
                   </span>{" "}
@@ -264,11 +270,28 @@ function HomeClientInner() {
             <div className="heroGrid">
               <article className="audience">
                 <div className="audiencePhoto">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    alt="Intervenante Agence Ménage en tenue, en plein ménage dans un salon à Casablanca"
-                    src="/assets/embedded/30c8d403a78447488dd6.jpg"
-                  />
+                  <picture>
+                    <source
+                      type="image/avif"
+                      srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
+                      sizes="(max-width: 768px) 92vw, 520px"
+                    />
+                    <source
+                      type="image/webp"
+                      srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                      sizes="(max-width: 768px) 92vw, 520px"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      alt="Intervenante Agence Ménage en tenue, en plein ménage dans un salon à Casablanca"
+                      src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
+                      width={800}
+                      height={459}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                    />
+                  </picture>
                   <div className="priceBadge">
                     Dès <b>240 DH</b> / 4 h
                   </div>
@@ -306,11 +329,28 @@ function HomeClientInner() {
 
               <article className="audience">
                 <div className="audiencePhoto">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    alt="Équipe de nettoyage en tenue, illustration issue de notre présentation professionnelle"
-                    src="/assets/embedded/47003573bfa53fa5d416.jpg"
-                  />
+                  <picture>
+                    <source
+                      type="image/avif"
+                      srcSet="/assets/embedded/47003573bfa53fa5d416-480w.avif 480w, /assets/embedded/47003573bfa53fa5d416-800w.avif 800w"
+                      sizes="(max-width: 768px) 92vw, 520px"
+                    />
+                    <source
+                      type="image/webp"
+                      srcSet="/assets/embedded/47003573bfa53fa5d416-480w.webp 480w, /assets/embedded/47003573bfa53fa5d416-800w.webp 800w"
+                      sizes="(max-width: 768px) 92vw, 520px"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      alt="Équipe de nettoyage en tenue, illustration issue de notre présentation professionnelle"
+                      src="/assets/embedded/47003573bfa53fa5d416-800w.webp"
+                      width={800}
+                      height={1121}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                    />
+                  </picture>
                 </div>
                 <div className="audienceBody">
                   <div className="audienceLabel">
@@ -430,25 +470,30 @@ function HomeClientInner() {
           </div>
         </section>
 
-        {/* 2. STATS BAND */}
+        {/* 2. STATS BAND (R-02 / A09 : 5 chiffres clés validés, administrables back-office) */}
         <div className="statsBand">
-          <div className="wrap statsGrid">
-            <div className="stat">
-              <b>100</b>
-              <span>clients actifs en abonnement</span>
+          <div className="wrap">
+            <div className="statsGrid">
+              {(Array.isArray(config.key_figures) && config.key_figures.length > 0
+                ? config.key_figures
+                : DEFAULT_KEY_FIGURES
+              ).map((item) => (
+                <div key={item.key || item.label} className="stat">
+                  <b>{item.value}</b>
+                  <span>{item.label}</span>
+                </div>
+              ))}
             </div>
-            <div className="stat">
-              <b>150</b>
-              <span>prestations par semaine en moyenne</span>
-            </div>
-            <div className="stat">
-              <b>25</b>
-              <span>conciergeries Airbnb clientes</span>
-            </div>
-            <div className="stat">
-              <b>75</b>
-              <span>logements Airbnb entretenus</span>
-            </div>
+            <p
+              style={{
+                textAlign: "right",
+                fontSize: 11.5,
+                color: "#6b827b",
+                margin: "0 0 8px",
+              }}
+            >
+              Chiffres clés · {config.key_figures_period || DEFAULT_KEY_FIGURES_PERIOD}
+            </p>
           </div>
         </div>
 
@@ -1068,8 +1113,7 @@ function HomeClientInner() {
                   <div>
                     <b>{config.bureau_casa_label || "Bureau Casablanca"}</b>
                     <span>
-                      {config.bureau_casa_address ||
-                        "36 boulevard d'Anfa, résidence Anafe A, 7e étage"}
+                      {config.bureau_casa_address || OFFICIAL_CASA_ADDRESS}
                     </span>
                   </div>
                 </div>
@@ -1260,9 +1304,9 @@ function HomeClientInner() {
       </main>
 
       <Footer />
-
-      <MobileStickyBar audience={audience} />
     </div>
+    <MobileStickyBar audience={audience} />
+    </>
   );
 }
 

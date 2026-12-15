@@ -7,6 +7,14 @@ import "@/styles/fin-chantier.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
+import { isValidPhone } from "@/lib/phone-validation";
 import { createDemande, uploadPublicAttachments } from "@/lib/api";
 import { getTodayCasablancaISO } from "@/lib/v6-pricing";
 import { useSiteConfig } from "@/context/SiteConfigContext";
@@ -117,6 +125,7 @@ export default function MenageFinChantierClient() {
 
   const [err1, setErr1] = useState("");
   const [err2, setErr2] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
   const [submittedId, setSubmittedId] = useState<number | null>(null);
@@ -128,8 +137,17 @@ export default function MenageFinChantierClient() {
   };
 
   const handleNext = () => {
-    if (!property || !area.trim() || !work || !condition) {
-      setErr1("Merci de renseigner le type de bien, la superficie, la nature des travaux et l'état du chantier.");
+    const errors: FieldErrors = {};
+    if (!property) errors["fc-property"] = "Veuillez choisir le type de bien.";
+    if (!area.trim() || Number(area) < 1) {
+      errors["fc-area"] = "Veuillez indiquer la superficie approximative en m².";
+    }
+    if (!work) errors["fc-work"] = "Veuillez choisir la nature des travaux.";
+    if (!condition) errors["fc-condition"] = "Veuillez préciser l’état actuel du chantier.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErr1(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["fc-property", "fc-area", "fc-work", "fc-condition"]);
       return;
     }
     setErr1("");
@@ -167,14 +185,27 @@ export default function MenageFinChantierClient() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr2("");
-    if (!city || !district.trim() || !date || !name.trim() || !phoneNumber.trim()) {
-      setErr2("Merci de compléter tous les champs obligatoires (ville, quartier, date, nom et téléphone).");
+    const errors: FieldErrors = {};
+    if (!city) errors["fc-city"] = "Veuillez choisir la ville d’intervention.";
+    if (!district.trim()) errors["fc-district"] = "Veuillez préciser votre quartier.";
+    if (!date) errors["fc-date"] = "Veuillez choisir une date souhaitée.";
+    if (!name.trim()) errors["fc-name"] = "Veuillez indiquer votre nom et prénom.";
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
+    if (!phoneNumber.trim()) {
+      errors["fc-phone"] = "Veuillez indiquer votre numéro de téléphone.";
+    } else if (!isValidPhone(fullPhone)) {
+      errors["fc-phone"] =
+        "Veuillez saisir un numéro de téléphone valide (marocain ou international avec indicatif).";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErr2(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["fc-city", "fc-district", "fc-date", "fc-name", "fc-phone"]);
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
       const result = await createDemande({
         service: "Ménage Fin de chantier",
         segment: "particulier",
@@ -351,7 +382,12 @@ export default function MenageFinChantierClient() {
                               id="fc-property"
                               className="field"
                               value={property}
-                              onChange={(e) => setProperty(e.target.value)}
+                              aria-invalid={fieldErrors["fc-property"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-property"] ? "err-fc-property" : undefined}
+                              onChange={(e) => {
+                                setProperty(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-property"));
+                              }}
                             >
                               <option value="">Sélectionner</option>
                               <option>Appartement</option>
@@ -359,6 +395,7 @@ export default function MenageFinChantierClient() {
                               <option>Maison</option>
                               <option>Autre</option>
                             </select>
+                            <FieldErrorText id="err-fc-property" message={fieldErrors["fc-property"]} />
                           </div>
 
                           <div className="form-section">
@@ -372,9 +409,15 @@ export default function MenageFinChantierClient() {
                               min={1}
                               inputMode="decimal"
                               value={area}
-                              onChange={(e) => setArea(e.target.value)}
+                              aria-invalid={fieldErrors["fc-area"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-area"] ? "err-fc-area" : undefined}
+                              onChange={(e) => {
+                                setArea(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-area"));
+                              }}
                               placeholder="Ex. 100"
                             />
+                            <FieldErrorText id="err-fc-area" message={fieldErrors["fc-area"]} />
                           </div>
 
                           <div className="form-section">
@@ -385,7 +428,12 @@ export default function MenageFinChantierClient() {
                               id="fc-work"
                               className="field"
                               value={work}
-                              onChange={(e) => setWork(e.target.value)}
+                              aria-invalid={fieldErrors["fc-work"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-work"] ? "err-fc-work" : undefined}
+                              onChange={(e) => {
+                                setWork(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-work"));
+                              }}
                             >
                               <option value="">Sélectionner</option>
                               <option>Construction neuve</option>
@@ -393,12 +441,14 @@ export default function MenageFinChantierClient() {
                               <option>Rafraîchissement / peinture</option>
                               <option>Travaux partiels</option>
                             </select>
+                            <FieldErrorText id="err-fc-work" message={fieldErrors["fc-work"]} />
                           </div>
 
-                          <fieldset className="form-section" style={{ border: 0, padding: 0 }}>
+                          <fieldset id="fc-condition" tabIndex={-1} className="form-section" style={{ border: 0, padding: 0 }}>
                             <legend className="form-title">
                               Dans quel état se trouve votre chantier ? *
                             </legend>
+                            <FieldErrorText id="err-fc-condition" message={fieldErrors["fc-condition"]} />
                             <div className="condition-stack">
                               {(
                                 [
@@ -501,13 +551,19 @@ export default function MenageFinChantierClient() {
                               id="fc-city"
                               className="field"
                               value={city}
-                              onChange={(e) => setCity(e.target.value)}
+                              aria-invalid={fieldErrors["fc-city"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-city"] ? "err-fc-city" : undefined}
+                              onChange={(e) => {
+                                setCity(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-city"));
+                              }}
                             >
                               <option value="">Sélectionner</option>
                               <option>Casablanca</option>
                               <option>Rabat</option>
                               <option>Marrakech</option>
                             </select>
+                            <FieldErrorText id="err-fc-city" message={fieldErrors["fc-city"]} />
                           </div>
 
                           <div className="form-section">
@@ -518,9 +574,15 @@ export default function MenageFinChantierClient() {
                               id="fc-district"
                               className="field"
                               value={district}
-                              onChange={(e) => setDistrict(e.target.value)}
+                              aria-invalid={fieldErrors["fc-district"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-district"] ? "err-fc-district" : undefined}
+                              onChange={(e) => {
+                                setDistrict(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-district"));
+                              }}
                               placeholder="Votre quartier"
                             />
+                            <FieldErrorText id="err-fc-district" message={fieldErrors["fc-district"]} />
                           </div>
 
                           <div className="form-section">
@@ -533,8 +595,14 @@ export default function MenageFinChantierClient() {
                               type="date"
                               min={todayISO}
                               value={date}
-                              onChange={(e) => setDate(e.target.value)}
+                              aria-invalid={fieldErrors["fc-date"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-date"] ? "err-fc-date" : undefined}
+                              onChange={(e) => {
+                                setDate(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-date"));
+                              }}
                             />
+                            <FieldErrorText id="err-fc-date" message={fieldErrors["fc-date"]} />
                             <p className="hint">Date indicative, à confirmer par notre équipe.</p>
                           </div>
 
@@ -547,9 +615,15 @@ export default function MenageFinChantierClient() {
                               className="field"
                               autoComplete="name"
                               value={name}
-                              onChange={(e) => setName(e.target.value)}
+                              aria-invalid={fieldErrors["fc-name"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["fc-name"] ? "err-fc-name" : undefined}
+                              onChange={(e) => {
+                                setName(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fc-name"));
+                              }}
                               placeholder="Votre nom complet"
                             />
+                            <FieldErrorText id="err-fc-name" message={fieldErrors["fc-name"]} />
                           </div>
 
                           <div className="form-section">
@@ -564,10 +638,16 @@ export default function MenageFinChantierClient() {
                                 autoComplete="tel"
                                 className="field"
                                 value={phoneNumber}
-                                onChange={(e) => setPhoneNumber(e.target.value)}
+                                aria-invalid={fieldErrors["fc-phone"] ? "true" : undefined}
+                                aria-describedby={fieldErrors["fc-phone"] ? "err-fc-phone" : undefined}
+                                onChange={(e) => {
+                                  setPhoneNumber(e.target.value);
+                                  setFieldErrors((p) => clearFieldErrorKey(p, "fc-phone"));
+                                }}
                                 placeholder="06 XX XX XX XX"
                               />
                             </div>
+                            <FieldErrorText id="err-fc-phone" message={fieldErrors["fc-phone"]} />
                           </div>
 
                           <div className="form-section">

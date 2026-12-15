@@ -8,9 +8,18 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
+import { isValidPhone } from "@/lib/phone-validation";
 import {
   OPERATIONAL_CITIES,
   ZONE_VERIFICATION_MESSAGE,
+  getTravelFeeNotice,
   lookupZone,
   searchZones,
   type OperationalCity,
@@ -18,6 +27,7 @@ import {
 import {
   V6_SUBSCRIPTION_DISCOUNTS,
   calculateV6ClientPricing,
+  formatDateFr,
   getMaxSubscriptionDateISO,
   getTodayCasablancaISO,
   type V6GrandMonths,
@@ -25,7 +35,7 @@ import {
 import { createDemande } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
-import { trackBookingStart, trackWhatsappClick } from "@/lib/analytics";
+import { trackBookingStart, trackFormulaSelected, trackWhatsappClick } from "@/lib/analytics";
 
 const HOUSES = ["Studio", "Appartement", "Duplex", "Villa", "Maison"] as const;
 const HOURS_LIST = [4, 5, 6, 7, 8] as const;
@@ -181,9 +191,16 @@ function MenageStandardInner() {
   const [customNeighborhood, setCustomNeighborhood] = useState("");
 
   const filteredZones = useMemo(
-    () => searchZones(city, zoneSearch, zoneId || undefined),
-    [city, zoneSearch, zoneId]
+    () => searchZones(city, zoneSearch),
+    [city, zoneSearch]
   );
+
+  const handleZoneSearchChange = (nextQuery: string) => {
+    setZoneSearch(nextQuery);
+  };
+
+  const zoneInFilteredList =
+    zoneId === "other" || filteredZones.some((z) => z.id === zoneId);
 
   const zoneLookup = useMemo(
     () => (zoneId ? lookupZone(city, zoneId) : null),
@@ -232,6 +249,7 @@ function MenageStandardInner() {
   // Errors & Submission
   const [errorStep1, setErrorStep1] = useState("");
   const [errorStep2, setErrorStep2] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
   const [submittedResult, setSubmittedResult] = useState<{
@@ -338,21 +356,11 @@ function MenageStandardInner() {
     grandMonths === "recurring" &&
     (pricing.months?.[0]?.count ?? 0) === 1;
 
-  const zoneNoteMessage = (() => {
-    if (!zoneId) {
-      return `Sélectionnez votre quartier ou commune à ${city} pour calculer les éventuels frais de déplacement.`;
-    }
-    if (zoneRequiresReview) {
-      return ZONE_VERIFICATION_MESSAGE;
-    }
-    if (zoneLookup?.fee === 0) {
-      return `Zone couverte sans frais de déplacement supplémentaires (${zoneLookup.label}).`;
-    }
-    if (zoneLookup?.fee === 50) {
-      return `Zone ${zoneLookup.label} : frais de déplacement de 50 DH par intervenante et par passage inclus dans l'estimation.`;
-    }
-    return "";
-  })();
+  const zoneNoteMessage = getTravelFeeNotice(city, zoneId, zoneLookup, { isB2B: false });
+
+  const subscriptionHasNoPassages =
+    mode === "subscription" &&
+    (!pricing.months || !pricing.months.some((m) => m.hasPassages));
 
   const totalLabel =
     mode === "subscription" && pricing.primaryMonthName
@@ -360,44 +368,47 @@ function MenageStandardInner() {
       : "Estimation de la prestation";
 
   const totalNote = (() => {
-    if (!zoneId) return "Hors transport non encore localisé";
-    if (zoneRequiresReview) return "Hors frais de déplacement (zone à vérifier)";
+    if (subscriptionHasNoPassages || (mode === "subscription" && displayedTotal === null)) {
+      return "Aucun passage prévu";
+    }
+    if (!zoneId) return "Frais de déplacement à déterminer selon votre quartier";
+    if (zoneRequiresReview) return "Frais de déplacement à confirmer hors total";
     if (pricing.transportTotal && pricing.transportTotal > 0) {
       return `Inclut ${formatMoney(pricing.transportTotal)} de déplacement`;
     }
-    return "Sans frais de déplacement supplémentaires";
+    return "Déplacement inclus";
   })();
 
   const validateStep1 = (): boolean => {
+    const errors: FieldErrors = {};
     if (!zoneId) {
-      setErrorStep1("Veuillez sélectionner votre quartier ou commune avant de continuer.");
-      return false;
-    }
-    if (zoneId === "other" && !customNeighborhood.trim()) {
-      setErrorStep1("Veuillez préciser le nom de votre quartier.");
-      return false;
+      errors.locationChoice = "Veuillez sélectionner votre quartier ou commune avant de continuer.";
+    } else if (zoneId === "other" && !customNeighborhood.trim()) {
+      errors.neighborhood = "Veuillez préciser le nom de votre quartier.";
     }
     if (!date || date < todayISO) {
-      setErrorStep1("Veuillez choisir une date à partir d'aujourd'hui.");
-      return false;
+      errors.date = "Veuillez choisir une date à partir d'aujourd'hui.";
+    } else if (mode === "subscription" && date > maxSubISO) {
+      errors.date =
+        "La date de démarrage d'un abonnement ne peut pas dépasser la fin du mois suivant.";
     }
     if (mode === "subscription") {
-      if (date > maxSubISO) {
-        setErrorStep1("La date de démarrage d'un abonnement ne peut pas dépasser la fin du mois suivant.");
-        return false;
-      }
       if (weekdays.length !== frequencyPerWeek) {
-        setErrorStep1(`Veuillez sélectionner exactement ${frequencyPerWeek} jour(s) par semaine.`);
-        return false;
-      }
-      const totalCount = (pricing.months?.[0]?.count || 0) + (pricing.months?.[1]?.count || 0);
-      if (totalCount === 0) {
-        setErrorStep1("Aucun passage ne correspond aux jours sélectionnés à partir de cette date.");
-        return false;
+        errors.weekdays = `Veuillez sélectionner exactement ${frequencyPerWeek} jour(s) par semaine.`;
+      } else {
+        const totalCount = (pricing.months?.[0]?.count || 0) + (pricing.months?.[1]?.count || 0);
+        if (totalCount === 0) {
+          errors.date = "Aucun passage ne correspond aux jours sélectionnés à partir de cette date.";
+        }
       }
     }
     if (timeType === "fixed" && !fixedTime) {
-      setErrorStep1("Veuillez sélectionner une heure de début précise.");
+      errors.fixedTime = "Veuillez sélectionner une heure de début précise.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErrorStep1(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["locationChoice", "neighborhood", "date", "fixedTime"]);
       return false;
     }
     setErrorStep1("");
@@ -410,31 +421,44 @@ function MenageStandardInner() {
       trackBookingStart(mode === "subscription" ? "abonnement-menage" : "menage-standard", "part");
       setStep(2);
       setErrorStep2("");
+      setFieldErrors({});
       bookingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
-    // Step 2 submit
-    setErrorStep2("");
+    // Step 2 submit — validation simultanée (C28)
+    const errors: FieldErrors = {};
     if (!fullName.trim()) {
-      setErrorStep2("Veuillez indiquer votre nom et prénom.");
-      return;
+      errors.fullName = "Veuillez indiquer votre nom et prénom.";
     }
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
     if (!phoneNumber.trim()) {
-      setErrorStep2("Veuillez indiquer votre numéro de téléphone.");
-      return;
+      errors.phone = "Veuillez indiquer votre numéro de téléphone.";
+    } else if (!isValidPhone(fullPhone)) {
+      errors.phone =
+        "Veuillez saisir un numéro de téléphone valide (marocain ou international avec indicatif).";
+    }
+    const fullWa = sameWhats
+      ? fullPhone
+      : formatPhoneWithPrefix(otherWhatsPrefix, otherWhatsNumber || phoneNumber);
+    if (!sameWhats && otherWhatsNumber.trim() && !isValidPhone(fullWa)) {
+      errors.otherWhats =
+        "Veuillez saisir un numéro WhatsApp valide (marocain ou international avec indicatif).";
     }
     if (!accepted) {
-      setErrorStep2("Veuillez cocher la case confirmant votre prise de connaissance du périmètre et des conditions.");
+      errors.accepted =
+        "Veuillez cocher la case confirmant votre prise de connaissance du périmètre et des conditions.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setErrorStep2(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["fullName", "phone", "otherWhats", "accepted"]);
       return;
     }
+    setErrorStep2("");
 
     setIsSubmitting(true);
     try {
-      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
-      const fullWa = sameWhats
-        ? fullPhone
-        : formatPhoneWithPrefix(otherWhatsPrefix, otherWhatsNumber || phoneNumber);
 
       const quartierLabel =
         zoneId === "other" ? customNeighborhood.trim() : zoneLookup?.label || "";
@@ -507,7 +531,7 @@ function MenageStandardInner() {
         summaryText:
           mode === "subscription"
             ? `Abonnement ${frequencyPerWeek}x/sem · ${people} intervenante(s) × ${hours} h · ${city} (${quartierLabel})`
-            : `Ménage ponctuel · ${people} intervenante(s) × ${hours} h · ${city} (${quartierLabel}) · ${date}`,
+            : `Ménage ponctuel · ${people} intervenante(s) × ${hours} h · ${city} (${quartierLabel}) · ${formatDateFr(date)}`,
       });
     } catch (err) {
       setErrorStep2(
@@ -582,6 +606,9 @@ function MenageStandardInner() {
                   type="button"
                   className="rc3-quickLink"
                   onClick={() => {
+                    if (mode !== "subscription") {
+                      trackFormulaSelected("abonnement", "abonnement", { segment: "b2c", city });
+                    }
                     setMode("subscription");
                     setStep(1);
                     setErrorStep1("");
@@ -718,18 +745,108 @@ function MenageStandardInner() {
                               className="rc3-field"
                               type="search"
                               value={zoneSearch}
-                              onChange={(e) => setZoneSearch(e.target.value)}
+                              onChange={(e) => handleZoneSearchChange(e.target.value)}
                               placeholder="Ex. Agdal, Maarif, Guéliz"
                               autoComplete="off"
                               style={{ marginBottom: 6 }}
                             />
+                            {zoneSearch.trim() !== "" && filteredZones.length === 0 && (
+                              <div
+                                role="status"
+                                style={{
+                                  fontSize: 12,
+                                  color: "#7a5936",
+                                  background: "#fff6e6",
+                                  border: "1px solid #eedaba",
+                                  borderRadius: 10,
+                                  padding: "8px 10px",
+                                  marginBottom: 6,
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: 8,
+                                }}
+                              >
+                                <span>
+                                  Aucun quartier trouvé pour « {zoneSearch.trim()} ».
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setZoneId("other");
+                                    setCustomNeighborhood(zoneSearch.trim());
+                                  }}
+                                  style={{
+                                    border: "none",
+                                    background: "transparent",
+                                    color: "#006658",
+                                    fontWeight: 700,
+                                    textDecoration: "underline",
+                                    cursor: "pointer",
+                                    padding: 0,
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  Saisir ce quartier manuellement
+                                </button>
+                              </div>
+                            )}
+                            {zoneId && zoneId !== "other" && !zoneInFilteredList && zoneLookup?.label && (
+                              <div
+                                role="status"
+                                style={{
+                                  fontSize: 12,
+                                  color: "#005a4d",
+                                  background: "#e9f7f1",
+                                  border: "1px solid #b8e0d2",
+                                  borderRadius: 10,
+                                  padding: "6px 10px",
+                                  marginBottom: 6,
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  gap: 8,
+                                }}
+                              >
+                                <span>
+                                  Sélection active conservée : <strong>{zoneLookup.label}</strong>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setZoneId("")}
+                                  style={{
+                                    border: "none",
+                                    background: "transparent",
+                                    color: "#7a5936",
+                                    fontWeight: 700,
+                                    textDecoration: "underline",
+                                    cursor: "pointer",
+                                    padding: 0,
+                                    fontSize: 12,
+                                  }}
+                                >
+                                  Désélectionner
+                                </button>
+                              </div>
+                            )}
                             <select
                               id="locationChoice"
                               className="rc3-field"
-                              value={zoneId}
-                              onChange={(e) => setZoneId(e.target.value)}
+                              value={zoneInFilteredList ? zoneId : ""}
+                              aria-invalid={fieldErrors.locationChoice ? "true" : undefined}
+                              aria-describedby={fieldErrors.locationChoice ? "err-locationChoice" : undefined}
+                              onChange={(e) => {
+                                setZoneId(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "locationChoice"));
+                              }}
                             >
-                              <option value="">Choisir un quartier ({filteredZones.length})…</option>
+                              <option value="">
+                                {zoneSearch.trim() && filteredZones.length === 0
+                                  ? "Aucun quartier correspondant — choisissez « Autre »"
+                                  : `Choisir un quartier (${filteredZones.length})…`}
+                              </option>
                               {filteredZones.map((z) => (
                                 <option key={z.id} value={z.id}>
                                   {z.label}
@@ -742,6 +859,7 @@ function MenageStandardInner() {
                               ))}
                               <option value="other">Autre quartier / hors liste</option>
                             </select>
+                            <FieldErrorText id="err-locationChoice" message={fieldErrors.locationChoice} />
 
                             {zoneId === "other" && (
                               <div style={{ marginTop: 8 }}>
@@ -752,10 +870,16 @@ function MenageStandardInner() {
                                   id="neighborhood"
                                   className="rc3-field"
                                   value={customNeighborhood}
-                                  onChange={(e) => setCustomNeighborhood(e.target.value)}
+                                  aria-invalid={fieldErrors.neighborhood ? "true" : undefined}
+                                  aria-describedby={fieldErrors.neighborhood ? "err-neighborhood" : undefined}
+                                  onChange={(e) => {
+                                    setCustomNeighborhood(e.target.value);
+                                    setFieldErrors((p) => clearFieldErrorKey(p, "neighborhood"));
+                                  }}
                                   placeholder="Votre quartier"
                                   autoComplete="address-level3"
                                 />
+                                <FieldErrorText id="err-neighborhood" message={fieldErrors.neighborhood} />
                               </div>
                             )}
                           </div>
@@ -780,6 +904,9 @@ function MenageStandardInner() {
                             type="button"
                             className={`rc3-mode ${mode === "once" ? "active" : ""}`}
                             onClick={() => {
+                              if (mode !== "once") {
+                                trackFormulaSelected("menage_standard", "ponctuel", { segment: "b2c", city });
+                              }
                               setMode("once");
                               setErrorStep1("");
                             }}
@@ -791,6 +918,9 @@ function MenageStandardInner() {
                             type="button"
                             className={`rc3-mode ${mode === "subscription" ? "active" : ""}`}
                             onClick={() => {
+                              if (mode !== "subscription") {
+                                trackFormulaSelected("abonnement", "abonnement", { segment: "b2c", city });
+                              }
                               setMode("subscription");
                               setErrorStep1("");
                             }}
@@ -1145,8 +1275,14 @@ function MenageStandardInner() {
                           min={todayISO}
                           max={mode === "subscription" ? maxSubISO : undefined}
                           value={date}
-                          onChange={(e) => setDate(e.target.value)}
+                          aria-invalid={fieldErrors.date ? "true" : undefined}
+                          aria-describedby={fieldErrors.date ? "err-date" : undefined}
+                          onChange={(e) => {
+                            setDate(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "date"));
+                          }}
                         />
+                        <FieldErrorText id="err-date" message={fieldErrors.date} />
                       </div>
 
                       {/* Créneau */}
@@ -1223,12 +1359,16 @@ function MenageStandardInner() {
                                           <div>Options démarrage : +{formatMoney(m.optionsTotal)}</div>
                                         )}
                                         <div>
-                                          Transport :{" "}
-                                          {m.transportTotal !== null
-                                            ? formatMoney(m.transportTotal)
-                                            : "à vérifier"}
+                                          Déplacement :{" "}
+                                          {m.transportTotal === null
+                                            ? "À confirmer hors total"
+                                            : m.transportTotal === 0
+                                            ? "Déplacement inclus"
+                                            : formatMoney(m.transportTotal)}
                                         </div>
-                                        {m.grandDate && <em>Grand Ménage le {m.grandDate}</em>}
+                                        {m.grandDate && (
+                                          <em>Grand Ménage le {formatDateFr(m.grandDate)}</em>
+                                        )}
                                       </div>
                                     </>
                                   )}
@@ -1253,7 +1393,47 @@ function MenageStandardInner() {
 
                       {/* Produits & options */}
                       <details className="rc3-accordion">
-                        <summary>🧴 Produits et options (+90 DH / +40 DH)</summary>
+                        <summary style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                          <span>🧴 Produits et options (+90 DH / +40 DH)</span>
+                          {(products || cloths) ? (
+                            <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
+                              {products && (
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    background: "#e7f6f0",
+                                    color: "#006658",
+                                    border: "1px solid #b5ded0",
+                                    borderRadius: 99,
+                                    padding: "2px 8px",
+                                  }}
+                                >
+                                  Kit produits (+90 DH)
+                                </span>
+                              )}
+                              {cloths && (
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 700,
+                                    background: "#e7f6f0",
+                                    color: "#006658",
+                                    border: "1px solid #b5ded0",
+                                    borderRadius: 99,
+                                    padding: "2px 8px",
+                                  }}
+                                >
+                                  Torchons (+40 DH)
+                                </span>
+                              )}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: 11, fontWeight: 500, color: "#647a74" }}>
+                              Aucune option sélectionnée
+                            </span>
+                          )}
+                        </summary>
                         <div className="rc3-inside">
                           <p className="rc3-micro" style={{ marginBottom: 10 }}>
                             Le kit comprend nettoyant multi-usage, produit vitres/dégraissant,
@@ -1354,11 +1534,17 @@ function MenageStandardInner() {
                           id="fullName"
                           className="rc3-field"
                           value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
+                          aria-invalid={fieldErrors.fullName ? "true" : undefined}
+                          aria-describedby={fieldErrors.fullName ? "err-fullName" : undefined}
+                          onChange={(e) => {
+                            setFullName(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "fullName"));
+                          }}
                           autoComplete="name"
                           placeholder="Votre nom complet"
                           maxLength={200}
                         />
+                        <FieldErrorText id="err-fullName" message={fieldErrors.fullName} />
 
                         <label className="am-contact-label" htmlFor="phone">
                           Téléphone *
@@ -1372,10 +1558,16 @@ function MenageStandardInner() {
                             autoComplete="tel"
                             className="rc3-field"
                             value={phoneNumber}
-                            onChange={(e) => setPhoneNumber(e.target.value)}
+                            aria-invalid={fieldErrors.phone ? "true" : undefined}
+                            aria-describedby={fieldErrors.phone ? "err-phone" : undefined}
+                            onChange={(e) => {
+                              setPhoneNumber(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "phone"));
+                            }}
                             placeholder="06 XX XX XX XX"
                           />
                         </div>
+                        <FieldErrorText id="err-phone" message={fieldErrors.phone} />
 
                         <label className="rc3-checkline" style={{ marginTop: 10 }}>
                           <input
@@ -1402,10 +1594,16 @@ function MenageStandardInner() {
                                 inputMode="tel"
                                 className="rc3-field"
                                 value={otherWhatsNumber}
-                                onChange={(e) => setOtherWhatsNumber(e.target.value)}
+                                aria-invalid={fieldErrors.otherWhats ? "true" : undefined}
+                                aria-describedby={fieldErrors.otherWhats ? "err-otherWhats" : undefined}
+                                onChange={(e) => {
+                                  setOtherWhatsNumber(e.target.value);
+                                  setFieldErrors((p) => clearFieldErrorKey(p, "otherWhats"));
+                                }}
                                 placeholder="Votre numéro WhatsApp"
                               />
                             </div>
+                            <FieldErrorText id="err-otherWhats" message={fieldErrors.otherWhats} />
                           </div>
                         )}
 
@@ -1434,73 +1632,133 @@ function MenageStandardInner() {
                         </div>
                       </details>
 
-                      {/* Récapitulatif de la demande */}
-                      <div className="rc3-fieldset">
-                        <span className="rc3-fieldlabel">Récapitulatif de votre demande</span>
-                        <div className="rc3-summaryBox">
-                          <div className="rc3-sumRow">
-                            <span>Formule</span>
-                            <b>
-                              {mode === "subscription"
-                                ? `Abonnement (${frequencyPerWeek}x/sem · −${Math.round(pricing.discountRate * 100)} %)`
-                                : "Ponctuel (1 fois)"}
-                            </b>
-                          </div>
-                          <div className="rc3-sumRow">
-                            <span>Zone</span>
-                            <b>
-                              {city} — {quartierDisplay}
-                            </b>
-                          </div>
-                          <div className="rc3-sumRow">
-                            <span>Configuration</span>
-                            <b>
-                              {house} · {people} pers. × {hours} h
-                            </b>
-                          </div>
-                          <div className="rc3-sumRow">
-                            <span>Date &amp; créneau</span>
-                            <b>
-                              {date} ·{" "}
-                              {timeType === "fixed"
-                                ? fixedTime
-                                : slot === "matin"
-                                ? "Matin"
-                                : "Après-midi"}
-                            </b>
-                          </div>
-                          {mode === "subscription" && (
-                            <div className="rc3-sumRow">
-                              <span>Jours</span>
-                              <b>{selectedDaysDisplay}</b>
+                      {/* Récapitulatif de la demande (C09 : détail complet abonnement + Grand ménage intégré) */}
+                      {(() => {
+                        const activeMonth =
+                          mode === "subscription" && pricing.months
+                            ? pricing.months[pricing.primaryMonthOffset ?? 0]
+                            : null;
+                        const formatFrDate = (iso: string | null | undefined) => {
+                          if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || "—";
+                          const [y, m, d] = iso.split("-").map(Number);
+                          return new Intl.DateTimeFormat("fr-FR", {
+                            weekday: "short",
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                            timeZone: "UTC",
+                          }).format(new Date(Date.UTC(y, m - 1, d)));
+                        };
+                        const startupOptionsDetail: string[] = [];
+                        if (products) startupOptionsDetail.push("Kit 5 produits (+90 DH)");
+                        if (cloths) startupOptionsDetail.push("Torchons & serpillières (+40 DH)");
+                        const grandMonthsLabel =
+                          grandMonths === "recurring"
+                            ? "chaque mois"
+                            : grandMonths === "current"
+                            ? "ce mois uniquement"
+                            : "mois suivant uniquement";
+                        return (
+                          <div className="rc3-fieldset">
+                            <span className="rc3-fieldlabel">Récapitulatif de votre demande</span>
+                            <div className="rc3-summaryBox">
+                              <div className="rc3-sumRow">
+                                <span>Formule</span>
+                                <b>
+                                  {mode === "subscription"
+                                    ? `Abonnement (${frequencyPerWeek}x/sem · remise −${Math.round(pricing.discountRate * 100)} % sur main-d’œuvre)`
+                                    : "Ponctuel (1 fois)"}
+                                </b>
+                              </div>
+                              <div className="rc3-sumRow">
+                                <span>Zone</span>
+                                <b>
+                                  {city} — {quartierDisplay}
+                                </b>
+                              </div>
+                              <div className="rc3-sumRow">
+                                <span>
+                                  {mode === "subscription" ? "Passages Standard" : "Configuration"}
+                                </span>
+                                <b>
+                                  {mode === "subscription" && activeMonth
+                                    ? `${activeMonth.standardCount} passage${activeMonth.standardCount > 1 ? "s" : ""} · ${people} pers. × ${hours} h (${house})`
+                                    : `${house} · ${people} pers. × ${hours} h`}
+                                </b>
+                              </div>
+                              {mode === "subscription" && grandEnabled && (
+                                <div className="rc3-sumRow">
+                                  <span>Grand Ménage intégré (substitué au dernier passage)</span>
+                                  <b>
+                                    {activeMonth && activeMonth.grandCount > 0
+                                      ? `1 passage · ${grandPeople} pers. × ${grandHours} h (${grandMonthsLabel}${activeMonth.grandDate ? `, le ${formatFrDate(activeMonth.grandDate)}` : ""})`
+                                      : `${grandPeople} pers. × ${grandHours} h (${grandMonthsLabel})`}
+                                  </b>
+                                </div>
+                              )}
+                              <div className="rc3-sumRow">
+                                <span>Date de démarrage &amp; créneau</span>
+                                <b>
+                                  {formatFrDate(date)} ·{" "}
+                                  {timeType === "fixed"
+                                    ? fixedTime
+                                    : slot === "matin"
+                                    ? "Matin"
+                                    : "Après-midi"}
+                                </b>
+                              </div>
+                              {mode === "subscription" && (
+                                <div className="rc3-sumRow">
+                                  <span>Jours sélectionnés</span>
+                                  <b>{selectedDaysDisplay}</b>
+                                </div>
+                              )}
+                              {mode === "subscription" && (
+                                <div className="rc3-sumRow">
+                                  <span>
+                                    Main-d’œuvre {activeMonth ? `(${activeMonth.name}, remise −${Math.round(pricing.discountRate * 100)} % incluse)` : ""}
+                                  </span>
+                                  <b>{formatMoney(pricing.laborTotal)}</b>
+                                </div>
+                              )}
+                              {pricing.optionsTotal > 0 && (
+                                <div className="rc3-sumRow">
+                                  <span>
+                                    {mode === "subscription"
+                                      ? `Options de démarrage (facturées 1 seule fois : ${startupOptionsDetail.join(" + ")})`
+                                      : `Options (${startupOptionsDetail.join(" + ")})`}
+                                  </span>
+                                  <b>+{formatMoney(pricing.optionsTotal)}</b>
+                                </div>
+                              )}
+                              <div className="rc3-sumRow">
+                                <span>Frais de déplacement (non remisés)</span>
+                                <b>
+                                  {pricing.transportTotal === null
+                                    ? "À confirmer (hors total)"
+                                    : pricing.transportTotal === 0
+                                    ? "Déplacement inclus"
+                                    : formatMoney(pricing.transportTotal)}
+                                </b>
+                              </div>
+                              {discountFromPromo > 0 && (
+                                <div className="rc3-sumRow" style={{ color: "var(--green)" }}>
+                                  <span>Code {appliedPromo?.code}</span>
+                                  <b>−{formatMoney(discountFromPromo)}</b>
+                                </div>
+                              )}
+                              <div className="rc3-sumRow total">
+                                <span>{totalLabel}</span>
+                                <b>
+                                  {displayedTotal !== null
+                                    ? `${formatMoney(displayedTotal)}${pricing.priceExcludesTravel ? " hors déplacement" : ""}`
+                                    : "—"}
+                                </b>
+                              </div>
                             </div>
-                          )}
-                          {pricing.optionsTotal > 0 && (
-                            <div className="rc3-sumRow">
-                              <span>Options produits / textiles</span>
-                              <b>+{formatMoney(pricing.optionsTotal)}</b>
-                            </div>
-                          )}
-                          <div className="rc3-sumRow">
-                            <span>Transport</span>
-                            <b>
-                              {pricing.transportTotal !== null
-                                ? formatMoney(pricing.transportTotal)
-                                : "À confirmer"}
-                            </b>
                           </div>
-                          {discountFromPromo > 0 && (
-                            <div className="rc3-sumRow" style={{ color: "var(--green)" }}>
-                              <span>Code {appliedPromo?.code}</span>
-                              <b>−{formatMoney(discountFromPromo)}</b>
-                            </div>
-                          )}
-                          <div className="rc3-sumRow total">
-                            <span>{totalLabel}</span>
-                            <b>{displayedTotal !== null ? formatMoney(displayedTotal) : "—"}</b>
-                          </div>
-                        </div>
-                      </div>
+                        );
+                      })()}
 
                       <details className="rc3-accordion">
                         <summary>☑ Voir les prestations incluses et exclues</summary>
@@ -1533,14 +1791,21 @@ function MenageStandardInner() {
 
                       <label className="rc3-checkline">
                         <input
+                          id="accepted"
                           type="checkbox"
                           checked={accepted}
-                          onChange={(e) => setAccepted(e.target.checked)}
+                          aria-invalid={fieldErrors.accepted ? "true" : undefined}
+                          aria-describedby={fieldErrors.accepted ? "err-accepted" : undefined}
+                          onChange={(e) => {
+                            setAccepted(e.target.checked);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "accepted"));
+                          }}
                         />
                         <span>
                           J&apos;ai pris connaissance du périmètre et des conditions de ma demande.
                         </span>
                       </label>
+                      <FieldErrorText id="err-accepted" message={fieldErrors.accepted} />
 
                       {errorStep2 && (
                         <p className="rc3-error" role="alert">
@@ -1564,7 +1829,13 @@ function MenageStandardInner() {
                         </span>
                         <div className="rc3-micro">{totalNote}</div>
                       </div>
-                      <b>{displayedTotal !== null ? formatMoney(displayedTotal) : "—"}</b>
+                      <b>
+                        {subscriptionHasNoPassages
+                          ? "Aucun passage prévu"
+                          : displayedTotal !== null
+                          ? formatMoney(displayedTotal)
+                          : "—"}
+                      </b>
                     </div>
                     <button
                       type="button"

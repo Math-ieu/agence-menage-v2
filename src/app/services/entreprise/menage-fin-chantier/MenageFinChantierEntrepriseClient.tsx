@@ -7,6 +7,14 @@ import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import B2bReferences from "@/components/B2bReferences";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
 import { createDemande, uploadPublicAttachments } from "@/lib/api";
 import { getTodayCasablancaISO } from "@/lib/v6-pricing";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
@@ -43,6 +51,7 @@ export default function MenageFinChantierEntrepriseClient() {
   // Step 2
   const [company, setCompany] = useState("");
   const [contact, setContact] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -50,6 +59,7 @@ export default function MenageFinChantierEntrepriseClient() {
   const [files, setFiles] = useState<File[]>([]);
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -91,36 +101,24 @@ export default function MenageFinChantierEntrepriseClient() {
   };
 
   const handleNext = () => {
-    setError("");
-    if (!site) {
-      setError("Veuillez sélectionner le type de bâtiment.");
-      return;
-    }
-    if (!city.trim()) {
-      setError("Veuillez renseigner la ville du chantier.");
-      return;
-    }
+    const errors: FieldErrors = {};
+    if (!site) errors.site = "Veuillez sélectionner le type de bâtiment.";
+    if (!city.trim()) errors.city = "Veuillez renseigner la ville du chantier.";
     const areaNum = Number(area);
     if (!area || !Number.isFinite(areaNum) || areaNum < 1) {
-      setError("Veuillez renseigner la surface totale en m².");
+      errors.area = "Veuillez renseigner la surface totale en m².";
+    }
+    if (!work) errors.work = "Veuillez préciser la nature des travaux.";
+    if (!condition) errors.condition = "Veuillez indiquer l’état actuel du chantier.";
+    if (!glass) errors.glass = "Veuillez indiquer l’importance de la vitrerie.";
+    if (!mode) errors.mode = "Veuillez choisir l’organisation souhaitée.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["site", "city", "area", "work", "condition", "glass", "mode"]);
       return;
     }
-    if (!work) {
-      setError("Veuillez préciser la nature des travaux.");
-      return;
-    }
-    if (!condition) {
-      setError("Veuillez indiquer l’état actuel du chantier.");
-      return;
-    }
-    if (!glass) {
-      setError("Veuillez indiquer l’importance de la vitrerie.");
-      return;
-    }
-    if (!mode) {
-      setError("Veuillez choisir l’organisation souhaitée.");
-      return;
-    }
+    setError("");
     setStep(2);
     scrollToForm();
   };
@@ -131,23 +129,23 @@ export default function MenageFinChantierEntrepriseClient() {
       handleNext();
       return;
     }
-    setError("");
-    if (!company.trim()) {
-      setError("Veuillez renseigner le nom de votre entreprise.");
-      return;
-    }
-    if (!contact.trim()) {
-      setError("Veuillez renseigner votre nom et prénom.");
-      return;
-    }
-    if (!isValidPhone(phone)) {
-      setError("Veuillez saisir un numéro de téléphone valide.");
-      return;
+    const errors: FieldErrors = {};
+    if (!company.trim()) errors.company = "Veuillez renseigner le nom de votre entreprise.";
+    if (!contact.trim()) errors.contact = "Veuillez renseigner votre nom et prénom.";
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!phone.trim() || !isValidPhone(fullPhone)) {
+      errors.phone = "Veuillez saisir un numéro de téléphone valide (marocain ou international).";
     }
     if (deadline && deadline < todayISO) {
-      setError("La date de livraison souhaitée ne peut pas être dans le passé.");
+      errors.deadline = "La date de livraison souhaitée ne peut pas être dans le passé.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, ["company", "contact", "phone", "deadline"]);
       return;
     }
+    setError("");
 
     setSubmitting(true);
     try {
@@ -170,7 +168,7 @@ export default function MenageFinChantierEntrepriseClient() {
         audience: "entreprise",
         client_nom: contact.trim(),
         client_entity: company.trim(),
-        client_phone: normalizePhone(phone),
+        client_phone: normalizePhone(fullPhone),
         client_email: email.trim() || null,
         client_ville: city.trim(),
         date_intervention: deadline || null,
@@ -311,9 +309,12 @@ export default function MenageFinChantierEntrepriseClient() {
                           className="field"
                           id="site"
                           value={site}
+                          aria-invalid={fieldErrors.site ? "true" : undefined}
+                          aria-describedby={fieldErrors.site ? "err-site" : undefined}
                           onChange={(e) => {
                             markStarted();
                             setSite(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "site"));
                           }}
                           required
                         >
@@ -328,6 +329,7 @@ export default function MenageFinChantierEntrepriseClient() {
                           <option>Établissement scolaire</option>
                           <option>Autre</option>
                         </select>
+                        <FieldErrorText id="err-site" message={fieldErrors.site} />
                       </div>
 
                       <div className="row2">
@@ -341,9 +343,15 @@ export default function MenageFinChantierEntrepriseClient() {
                             placeholder="Ex. Casablanca"
                             type="text"
                             value={city}
-                            onChange={(e) => setCity(e.target.value)}
+                            aria-invalid={fieldErrors.city ? "true" : undefined}
+                            aria-describedby={fieldErrors.city ? "err-city" : undefined}
+                            onChange={(e) => {
+                              setCity(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "city"));
+                            }}
                             required
                           />
+                          <FieldErrorText id="err-city" message={fieldErrors.city} />
                         </div>
                         <div className="fieldset">
                           <label className="fieldlabel" htmlFor="area">
@@ -357,9 +365,15 @@ export default function MenageFinChantierEntrepriseClient() {
                             step="any"
                             type="number"
                             value={area}
-                            onChange={(e) => setArea(e.target.value)}
+                            aria-invalid={fieldErrors.area ? "true" : undefined}
+                            aria-describedby={fieldErrors.area ? "err-area" : undefined}
+                            onChange={(e) => {
+                              setArea(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "area"));
+                            }}
                             required
                           />
+                          <FieldErrorText id="err-area" message={fieldErrors.area} />
                         </div>
                       </div>
 
@@ -371,7 +385,12 @@ export default function MenageFinChantierEntrepriseClient() {
                           className="field"
                           id="work"
                           value={work}
-                          onChange={(e) => setWork(e.target.value)}
+                          aria-invalid={fieldErrors.work ? "true" : undefined}
+                          aria-describedby={fieldErrors.work ? "err-work" : undefined}
+                          onChange={(e) => {
+                            setWork(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "work"));
+                          }}
                           required
                         >
                           <option value="">Choisir</option>
@@ -379,6 +398,7 @@ export default function MenageFinChantierEntrepriseClient() {
                           <option>Rénovation complète</option>
                           <option>Aménagement ou travaux partiels</option>
                         </select>
+                        <FieldErrorText id="err-work" message={fieldErrors.work} />
                       </div>
 
                       <div className="fieldset">
@@ -389,7 +409,12 @@ export default function MenageFinChantierEntrepriseClient() {
                           className="field"
                           id="condition"
                           value={condition}
-                          onChange={(e) => setCondition(e.target.value)}
+                          aria-invalid={fieldErrors.condition ? "true" : undefined}
+                          aria-describedby={fieldErrors.condition ? "err-condition" : undefined}
+                          onChange={(e) => {
+                            setCondition(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "condition"));
+                          }}
                           required
                         >
                           <option value="">Choisir</option>
@@ -397,6 +422,7 @@ export default function MenageFinChantierEntrepriseClient() {
                           <option>Travaux en cours de finition</option>
                           <option>Travaux encore en cours</option>
                         </select>
+                        <FieldErrorText id="err-condition" message={fieldErrors.condition} />
                       </div>
 
                       {showConditionRisk && (
@@ -414,7 +440,12 @@ export default function MenageFinChantierEntrepriseClient() {
                           className="field"
                           id="glass"
                           value={glass}
-                          onChange={(e) => setGlass(e.target.value)}
+                          aria-invalid={fieldErrors.glass ? "true" : undefined}
+                          aria-describedby={fieldErrors.glass ? "err-glass" : undefined}
+                          onChange={(e) => {
+                            setGlass(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "glass"));
+                          }}
                           required
                         >
                           <option value="">Choisir</option>
@@ -423,6 +454,7 @@ export default function MenageFinChantierEntrepriseClient() {
                           <option>Vitrerie difficilement accessible</option>
                           <option>Aucune vitrerie</option>
                         </select>
+                        <FieldErrorText id="err-glass" message={fieldErrors.glass} />
                       </div>
 
                       <div className="fieldset">
@@ -433,7 +465,12 @@ export default function MenageFinChantierEntrepriseClient() {
                           className="field"
                           id="mode"
                           value={mode}
-                          onChange={(e) => setMode(e.target.value)}
+                          aria-invalid={fieldErrors.mode ? "true" : undefined}
+                          aria-describedby={fieldErrors.mode ? "err-mode" : undefined}
+                          onChange={(e) => {
+                            setMode(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "mode"));
+                          }}
                           required
                         >
                           <option value="">Choisir</option>
@@ -441,6 +478,7 @@ export default function MenageFinChantierEntrepriseClient() {
                           <option>Intervention par phases</option>
                           <option>Plusieurs sites</option>
                         </select>
+                        <FieldErrorText id="err-mode" message={fieldErrors.mode} />
                       </div>
 
                       <details className="accordion">
@@ -516,9 +554,15 @@ export default function MenageFinChantierEntrepriseClient() {
                           id="company"
                           type="text"
                           value={company}
-                          onChange={(e) => setCompany(e.target.value)}
+                          aria-invalid={fieldErrors.company ? "true" : undefined}
+                          aria-describedby={fieldErrors.company ? "err-company" : undefined}
+                          onChange={(e) => {
+                            setCompany(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "company"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-company" message={fieldErrors.company} />
                       </div>
 
                       <div className="fieldset">
@@ -531,25 +575,40 @@ export default function MenageFinChantierEntrepriseClient() {
                           id="contact"
                           type="text"
                           value={contact}
-                          onChange={(e) => setContact(e.target.value)}
+                          aria-invalid={fieldErrors.contact ? "true" : undefined}
+                          aria-describedby={fieldErrors.contact ? "err-contact" : undefined}
+                          onChange={(e) => {
+                            setContact(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "contact"));
+                          }}
                           required
                         />
+                        <FieldErrorText id="err-contact" message={fieldErrors.contact} />
                       </div>
 
                       <div className="fieldset">
                         <label className="fieldlabel" htmlFor="phone">
                           Téléphone *
                         </label>
-                        <input
-                          autoComplete="tel"
-                          className="field"
-                          id="phone"
-                          placeholder="06… ou +212…"
-                          type="tel"
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          required
-                        />
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                          <input
+                            autoComplete="tel"
+                            className="field"
+                            id="phone"
+                            placeholder="06 XX XX XX XX"
+                            type="tel"
+                            value={phone}
+                            aria-invalid={fieldErrors.phone ? "true" : undefined}
+                            aria-describedby={fieldErrors.phone ? "err-phone" : undefined}
+                            onChange={(e) => {
+                              setPhone(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "phone"));
+                            }}
+                            required
+                          />
+                        </div>
+                        <FieldErrorText id="err-phone" message={fieldErrors.phone} />
                       </div>
 
                       <div className="fieldset">

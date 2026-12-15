@@ -57,14 +57,14 @@ export default function MobileServiceDock({
           <button
             type="button"
             onClick={onCtaClick}
-            className="flex-1 inline-flex items-center justify-center gap-[6px] min-h-[44px] py-[10px] px-[12px] rounded-[10px] font-extrabold text-[13px] bg-[#007d6d] text-white shadow-[0_7px_15px_rgba(0,125,109,0.1)] cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-[6px] min-h-[44px] py-[10px] px-[12px] rounded-[10px] font-extrabold text-[13px] bg-[#006B5D] hover:bg-[#00594d] active:bg-[#004f44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B5D] !text-white shadow-[0_7px_15px_rgba(0,107,93,0.14)] cursor-pointer transition-colors"
           >
             {ctaLabel || "Postuler"}
           </button>
         ) : (
           <a
             href="#candidature"
-            className="flex-1 inline-flex items-center justify-center gap-[6px] min-h-[44px] py-[10px] px-[12px] rounded-[10px] font-extrabold text-[13px] bg-[#007d6d] text-white shadow-[0_7px_15px_rgba(0,125,109,0.1)]"
+            className="flex-1 inline-flex items-center justify-center gap-[6px] min-h-[44px] py-[10px] px-[12px] rounded-[10px] font-extrabold text-[13px] bg-[#006B5D] hover:bg-[#00594d] active:bg-[#004f44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B5D] !text-white shadow-[0_7px_15px_rgba(0,107,93,0.14)] transition-colors"
           >
             {ctaLabel || "Postuler"}
           </a>
@@ -82,7 +82,7 @@ export default function MobileServiceDock({
       <a
         href={primaryPhoneHref}
         onClick={() => trackPhoneClick("dock_mobile")}
-        className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[42px] py-[9px] px-[4px] rounded-[10px] font-extrabold text-[11px] sm:text-[12px] bg-white text-[#006658] border border-[#98cdc1] whitespace-nowrap"
+        className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[44px] py-[9px] px-[6px] rounded-[10px] font-extrabold text-[12px] bg-white hover:bg-[#f2faf7] active:bg-[#e5f5ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006658] !text-[#006658] border border-[#98cdc1] whitespace-nowrap transition-colors"
       >
         <PhoneIcon className="w-[15px] h-[15px] shrink-0" />
         <span>Appeler</span>
@@ -93,7 +93,7 @@ export default function MobileServiceDock({
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => trackWhatsappClick("dock_mobile", isPro ? "entreprise" : "particulier")}
-        className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[42px] py-[9px] px-[4px] rounded-[10px] font-extrabold text-[11px] sm:text-[12px] bg-[#1fa855] text-white shadow-[0_7px_15px_rgba(31,168,85,0.13)] whitespace-nowrap"
+        className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[44px] py-[9px] px-[6px] rounded-[10px] font-extrabold text-[12px] bg-[#157A3F] hover:bg-[#116433] active:bg-[#0e542a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#157A3F] !text-white shadow-[0_7px_15px_rgba(21,122,63,0.16)] whitespace-nowrap transition-colors"
       >
         <WhatsAppIcon className="w-[15px] h-[15px] shrink-0" />
         <span>WhatsApp</span>
@@ -107,7 +107,7 @@ export default function MobileServiceDock({
               trackBookingStart(bookingService, audience);
               onCtaClick();
             }}
-            className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[42px] py-[9px] px-[4px] rounded-[10px] font-extrabold text-[11px] sm:text-[12px] bg-[#007d6d] text-white shadow-[0_7px_15px_rgba(0,125,109,0.1)] whitespace-nowrap cursor-pointer"
+            className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[44px] py-[9px] px-[6px] rounded-[10px] font-extrabold text-[12px] bg-[#006B5D] hover:bg-[#00594d] active:bg-[#004f44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B5D] !text-white shadow-[0_7px_15px_rgba(0,107,93,0.14)] whitespace-nowrap cursor-pointer transition-colors"
           >
             {resolvedCtaLabel}
           </button>
@@ -115,7 +115,7 @@ export default function MobileServiceDock({
           <Link
             href={ctaHref}
             onClick={() => trackBookingStart(bookingService, audience)}
-            className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[42px] py-[9px] px-[4px] rounded-[10px] font-extrabold text-[11px] sm:text-[12px] bg-[#007d6d] text-white shadow-[0_7px_15px_rgba(0,125,109,0.1)] whitespace-nowrap"
+            className="flex-1 min-w-0 inline-flex items-center justify-center gap-[4px] min-h-[44px] py-[9px] px-[6px] rounded-[10px] font-extrabold text-[12px] bg-[#006B5D] hover:bg-[#00594d] active:bg-[#004f44] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B5D] !text-white shadow-[0_7px_15px_rgba(0,107,93,0.14)] whitespace-nowrap transition-colors"
           >
             {resolvedCtaLabel}
           </Link>

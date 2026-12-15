@@ -8,6 +8,14 @@ import "@/styles/contact.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
+import { isValidPhone } from "@/lib/phone-validation";
 import { createContactLead } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -86,6 +94,7 @@ function ContactInner() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => newUuid());
   const [submittedResult, setSubmittedResult] = useState<{
@@ -120,26 +129,41 @@ function ContactInner() {
     setError("");
     if (profile === "job") return;
 
+    const errors: FieldErrors = {};
     if (!city) {
-      setError("Veuillez choisir votre ville d'intervention.");
-      return;
-    }
-    if (city === "Autre" && (!otherCity.trim() || !isNationalService)) {
-      setError("Hors Casablanca, Rabat et Marrakech, précisez votre ville et choisissez Gestion RH, Gestion 360° ou Fin de chantier entreprises.");
-      return;
+      errors["ct-city"] = "Veuillez choisir votre ville d'intervention.";
+    } else if (city === "Autre" && (!otherCity.trim() || !isNationalService)) {
+      errors["ct-other-city"] =
+        "Hors Casablanca, Rabat et Marrakech, précisez votre ville et choisissez Gestion RH, Gestion 360° ou Fin de chantier entreprises.";
     }
     if (profile === "business" && !company.trim()) {
-      setError("Veuillez indiquer le nom de votre entreprise.");
-      return;
+      errors["ct-company"] = "Veuillez indiquer le nom de votre entreprise.";
     }
-    if (!name.trim() || !phoneNumber.trim()) {
-      setError("Veuillez renseigner votre nom et votre numéro de téléphone.");
+    if (!name.trim()) {
+      errors["ct-name"] = "Veuillez renseigner votre nom et prénom.";
+    }
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
+    if (!phoneNumber.trim()) {
+      errors["ct-phone"] = "Veuillez renseigner votre numéro de téléphone.";
+    } else if (!isValidPhone(fullPhone)) {
+      errors["ct-phone"] =
+        "Veuillez saisir un numéro de téléphone valide (marocain ou international avec indicatif).";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, [
+        "ct-city",
+        "ct-other-city",
+        "ct-company",
+        "ct-name",
+        "ct-phone",
+      ]);
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const fullPhone = formatPhoneWithPrefix(phonePrefix, phoneNumber);
       const resolvedCity = city === "Autre" ? otherCity.trim() : city;
 
       const segment =
@@ -238,7 +262,11 @@ function ContactInner() {
                   <a
                     className="btn secondary"
                     href={primaryPhoneHref}
-                    onClick={() => trackPhoneClick("contact_direct")}
+                    onClick={() => {
+                      if (profile !== "existing" && profile !== "job") {
+                        trackPhoneClick("contact_direct");
+                      }
+                    }}
                   >
                     Appeler
                   </a>
@@ -247,12 +275,14 @@ function ContactInner() {
                     href={waHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() =>
-                      trackWhatsappClick(
-                        "contact_direct",
-                        profile === "business" ? "entreprise" : "particulier"
-                      )
-                    }
+                    onClick={() => {
+                      if (profile !== "existing" && profile !== "job") {
+                        trackWhatsappClick(
+                          "contact_direct",
+                          profile === "business" ? "entreprise" : "particulier"
+                        );
+                      }
+                    }}
                   >
                     WhatsApp
                   </a>
@@ -351,7 +381,12 @@ function ContactInner() {
                         id="ct-city"
                         className="field"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
+                        aria-invalid={fieldErrors["ct-city"] ? "true" : undefined}
+                        aria-describedby={fieldErrors["ct-city"] ? "err-ct-city" : undefined}
+                        onChange={(e) => {
+                          setCity(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "ct-city"));
+                        }}
                       >
                         <option value="">Choisir une ville</option>
                         <option value="Casablanca">Casablanca</option>
@@ -361,6 +396,7 @@ function ContactInner() {
                           <option value="Autre">Autre ville au Maroc (RH / 360° / Chantier)</option>
                         )}
                       </select>
+                      <FieldErrorText id="err-ct-city" message={fieldErrors["ct-city"]} />
                     </div>
 
                     {city === "Autre" && profile === "business" && (
@@ -372,9 +408,15 @@ function ContactInner() {
                           id="ct-other-city"
                           className="field"
                           value={otherCity}
-                          onChange={(e) => setOtherCity(e.target.value)}
+                          aria-invalid={fieldErrors["ct-other-city"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ct-other-city"] ? "err-ct-other-city" : undefined}
+                          onChange={(e) => {
+                            setOtherCity(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ct-other-city"));
+                          }}
                           placeholder="Ex. Tanger, Agadir, Kénitra…"
                         />
+                        <FieldErrorText id="err-ct-other-city" message={fieldErrors["ct-other-city"]} />
                       </div>
                     )}
 
@@ -431,8 +473,14 @@ function ContactInner() {
                           className="field"
                           autoComplete="organization"
                           value={company}
-                          onChange={(e) => setCompany(e.target.value)}
+                          aria-invalid={fieldErrors["ct-company"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ct-company"] ? "err-ct-company" : undefined}
+                          onChange={(e) => {
+                            setCompany(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ct-company"));
+                          }}
                         />
+                        <FieldErrorText id="err-ct-company" message={fieldErrors["ct-company"]} />
                       </div>
                     )}
 
@@ -445,8 +493,14 @@ function ContactInner() {
                         className="field"
                         autoComplete="name"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        aria-invalid={fieldErrors["ct-name"] ? "true" : undefined}
+                        aria-describedby={fieldErrors["ct-name"] ? "err-ct-name" : undefined}
+                        onChange={(e) => {
+                          setName(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "ct-name"));
+                        }}
                       />
+                      <FieldErrorText id="err-ct-name" message={fieldErrors["ct-name"]} />
                     </div>
 
                     <div className="fieldset">
@@ -461,10 +515,16 @@ function ContactInner() {
                           autoComplete="tel"
                           className="field"
                           value={phoneNumber}
-                          onChange={(e) => setPhoneNumber(e.target.value)}
+                          aria-invalid={fieldErrors["ct-phone"] ? "true" : undefined}
+                          aria-describedby={fieldErrors["ct-phone"] ? "err-ct-phone" : undefined}
+                          onChange={(e) => {
+                            setPhoneNumber(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "ct-phone"));
+                          }}
                           placeholder="06 XX XX XX XX"
                         />
                       </div>
+                      <FieldErrorText id="err-ct-phone" message={fieldErrors["ct-phone"]} />
                     </div>
 
                     <div className="fieldset">
@@ -579,7 +639,7 @@ function ContactInner() {
                 <h3>Casablanca</h3>
                 <p>
                   {config.bureau_casa_address ||
-                    "36 bd d’Anfa, résidence Anafe A, 7e étage."}
+                    "36, boulevard d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca"}
                 </p>
               </article>
               <article className="info">
@@ -591,7 +651,7 @@ function ContactInner() {
               </article>
               <article className="info">
                 <h3>Marrakech</h3>
-                <p>Zone d’intervention opérationnelle. Ouverture prochaine de notre agence à Marrakech.</p>
+                <p>Zone d’intervention opérationnelle (services selon les quartiers couverts).</p>
               </article>
             </div>
             <div className="info" style={{ marginTop: 16 }}>

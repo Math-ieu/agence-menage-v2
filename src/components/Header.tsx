@@ -110,13 +110,19 @@ export default function Header() {
             href="/"
             onClick={closeAllMenus}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Agence Ménage"
-              height={57}
-              width={132}
-              src="/assets/logo-agence-menage.png"
-            />
+            <picture>
+              <source srcSet="/assets/logo-agence-menage.avif" type="image/avif" />
+              <source srcSet="/assets/logo-agence-menage.webp" type="image/webp" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                alt="Agence Ménage"
+                height={57}
+                width={132}
+                src="/assets/logo-agence-menage.png"
+                fetchPriority="high"
+                decoding="async"
+              />
+            </picture>
           </Link>
 
           <nav aria-label="Navigation principale" className="v5-desktop">

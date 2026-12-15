@@ -7,6 +7,14 @@ import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import B2bReferences from "@/components/B2bReferences";
+import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
+import { FieldErrorText } from "@/components/FieldErrorText";
+import {
+  buildErrorSummary,
+  clearFieldErrorKey,
+  focusFirstInvalidField,
+  type FieldErrors,
+} from "@/lib/form-a11y";
 import { createContactLead } from "@/lib/api";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
 
@@ -94,12 +102,14 @@ export default function EntrepriseClient() {
   const [sector, setSector] = useState("");
   const [cities, setCities] = useState("");
   const [name, setName] = useState("");
+  const [phonePrefix, setPhonePrefix] = useState("+212");
   const [phone, setPhone] = useState("");
   const [contactMode, setContactMode] = useState<"telephone" | "whatsapp" | "email">("telephone");
   const [email, setEmail] = useState("");
   const [details, setDetails] = useState("");
 
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedRef, setSubmittedRef] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string | null>(null);
@@ -125,32 +135,33 @@ export default function EntrepriseClient() {
     e.preventDefault();
     setError("");
 
-    if (!offer) {
-      setError("Veuillez choisir la solution recherchée.");
-      return;
-    }
-    if (!company.trim()) {
-      setError("Veuillez renseigner le nom de votre entreprise.");
-      return;
-    }
-    if (!sector) {
-      setError("Veuillez sélectionner votre secteur d’activité.");
-      return;
-    }
-    if (!cities.trim()) {
-      setError("Veuillez préciser la ou les ville(s) d’intervention.");
-      return;
-    }
-    if (!name.trim()) {
-      setError("Veuillez renseigner votre nom et prénom.");
-      return;
-    }
-    if (!isValidPhone(phone)) {
-      setError("Vérifiez votre numéro de téléphone (format marocain ou international avec indicatif).");
-      return;
+    const errors: FieldErrors = {};
+    if (!offer) errors.offer = "Veuillez choisir la solution recherchée.";
+    if (!company.trim()) errors.company = "Veuillez renseigner le nom de votre entreprise.";
+    if (!sector) errors.sector = "Veuillez sélectionner votre secteur d’activité.";
+    if (!cities.trim()) errors.cities = "Veuillez préciser la ou les ville(s) d’intervention.";
+    if (!name.trim()) errors.name = "Veuillez renseigner votre nom et prénom.";
+    const fullPhone = formatPhoneWithPrefix(phonePrefix, phone);
+    if (!phone.trim() || !isValidPhone(fullPhone)) {
+      errors.phone =
+        "Vérifiez votre numéro de téléphone (format marocain ou international avec indicatif).";
     }
     if (contactMode === "email" && !email.trim()) {
-      setError("Veuillez indiquer votre e-mail professionnel pour être recontacté par e-mail.");
+      errors.email =
+        "Veuillez indiquer votre e-mail professionnel pour être recontacté par e-mail.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) {
+      setError(buildErrorSummary(errors));
+      focusFirstInvalidField(errors, [
+        "offer",
+        "company",
+        "sector",
+        "cities",
+        "name",
+        "phone",
+        "email",
+      ]);
       return;
     }
 
@@ -163,26 +174,19 @@ export default function EntrepriseClient() {
             : `ent-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       }
 
-      const notesLines = [
-        `Solution : ${offer}`,
-        `Secteur : ${sector}`,
-        `Ville(s) : ${cities.trim()}`,
-        `Mode de contact souhaité : ${contactMode}`,
-        details.trim() ? `Précisions : ${details.trim()}` : null,
-      ]
-        .filter(Boolean)
-        .join("\n");
-
+      // R-11 / A11 : secteur et mode de contact en champs dédiés CRM, notes libres réservées aux commentaires
       const res = await createContactLead({
         segment: "entreprise",
         channel: "contact_form",
         entity_name: company.trim(),
         contact_name: name.trim(),
-        phone: normalizePhone(phone),
+        phone: normalizePhone(fullPhone),
         email: email.trim() || undefined,
         city: cities.trim(),
         service: offer,
-        notes: notesLines,
+        secteur_activite: sector,
+        mode_contact_prefere: contactMode,
+        notes: details.trim() || undefined,
         source_page: "/entreprise",
         idempotency_key: idempotencyKeyRef.current,
       });
@@ -615,7 +619,12 @@ export default function EntrepriseClient() {
                       <select
                         id="offer"
                         value={offer}
-                        onChange={(e) => setOffer(e.target.value)}
+                        aria-invalid={fieldErrors.offer ? "true" : undefined}
+                        aria-describedby={fieldErrors.offer ? "err-offer" : undefined}
+                        onChange={(e) => {
+                          setOffer(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "offer"));
+                        }}
                         required
                       >
                         <option value="">Choisir une solution</option>
@@ -627,6 +636,7 @@ export default function EntrepriseClient() {
                         <option>Airbnb / Conciergeries</option>
                         <option>J’ai besoin d’être conseillé</option>
                       </select>
+                      <FieldErrorText id="err-offer" message={fieldErrors.offer} />
                     </label>
 
                     <label>
@@ -636,9 +646,15 @@ export default function EntrepriseClient() {
                         maxLength={150}
                         placeholder="Raison sociale"
                         value={company}
-                        onChange={(e) => setCompany(e.target.value)}
+                        aria-invalid={fieldErrors.company ? "true" : undefined}
+                        aria-describedby={fieldErrors.company ? "err-company" : undefined}
+                        onChange={(e) => {
+                          setCompany(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "company"));
+                        }}
                         required
                       />
+                      <FieldErrorText id="err-company" message={fieldErrors.company} />
                     </label>
 
                     <label>
@@ -646,7 +662,12 @@ export default function EntrepriseClient() {
                       <select
                         id="sector"
                         value={sector}
-                        onChange={(e) => setSector(e.target.value)}
+                        aria-invalid={fieldErrors.sector ? "true" : undefined}
+                        aria-describedby={fieldErrors.sector ? "err-sector" : undefined}
+                        onChange={(e) => {
+                          setSector(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "sector"));
+                        }}
                         required
                       >
                         <option value="">Votre secteur</option>
@@ -657,6 +678,7 @@ export default function EntrepriseClient() {
                         ))}
                         <option value="Autre">Autre</option>
                       </select>
+                      <FieldErrorText id="err-sector" message={fieldErrors.sector} />
                     </label>
 
                     <label className="wide">
@@ -666,9 +688,15 @@ export default function EntrepriseClient() {
                         maxLength={200}
                         placeholder="Ex. Casablanca, Rabat, Tanger"
                         value={cities}
-                        onChange={(e) => setCities(e.target.value)}
+                        aria-invalid={fieldErrors.cities ? "true" : undefined}
+                        aria-describedby={fieldErrors.cities ? "err-cities" : undefined}
+                        onChange={(e) => {
+                          setCities(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "cities"));
+                        }}
                         required
                       />
+                      <FieldErrorText id="err-cities" message={fieldErrors.cities} />
                     </label>
 
                     <label>
@@ -678,36 +706,50 @@ export default function EntrepriseClient() {
                         id="name"
                         maxLength={100}
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        required
-                      />
-                    </label>
-
-                    <label>
-                      Téléphone professionnel *
-                      <input
-                        autoComplete="tel"
-                        id="phone"
-                        maxLength={25}
-                        placeholder="06 XX XX XX XX ou +212…"
-                        type="tel"
-                        value={phone}
+                        aria-invalid={fieldErrors.name ? "true" : undefined}
+                        aria-describedby={fieldErrors.name ? "err-name" : undefined}
                         onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (error) setError("");
+                          setName(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "name"));
                         }}
                         required
                       />
+                      <FieldErrorText id="err-name" message={fieldErrors.name} />
                     </label>
+
+                    <div>
+                      <label htmlFor="phone">Téléphone professionnel *</label>
+                      <div style={{ display: "flex", gap: 6, marginTop: 6 }}>
+                        <PhonePrefixSelect value={phonePrefix} onValueChange={setPhonePrefix} />
+                        <input
+                          autoComplete="tel"
+                          id="phone"
+                          maxLength={25}
+                          placeholder="06 XX XX XX XX"
+                          type="tel"
+                          value={phone}
+                          aria-invalid={fieldErrors.phone ? "true" : undefined}
+                          aria-describedby={fieldErrors.phone ? "err-phone" : undefined}
+                          onChange={(e) => {
+                            setPhone(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "phone"));
+                            if (error) setError("");
+                          }}
+                          required
+                        />
+                      </div>
+                      <FieldErrorText id="err-phone" message={fieldErrors.phone} />
+                    </div>
 
                     <label>
                       Mode de contact préféré
                       <select
                         id="contactMode"
                         value={contactMode}
-                        onChange={(e) =>
-                          setContactMode(e.target.value as "telephone" | "whatsapp" | "email")
-                        }
+                        onChange={(e) => {
+                          setContactMode(e.target.value as "telephone" | "whatsapp" | "email");
+                          setFieldErrors((p) => clearFieldErrorKey(p, "email"));
+                        }}
                       >
                         <option value="telephone">Appel téléphonique</option>
                         <option value="whatsapp">WhatsApp</option>
@@ -723,9 +765,15 @@ export default function EntrepriseClient() {
                         type="email"
                         placeholder="prenom@entreprise.ma"
                         value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        aria-invalid={fieldErrors.email ? "true" : undefined}
+                        aria-describedby={fieldErrors.email ? "err-email" : undefined}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          setFieldErrors((p) => clearFieldErrorKey(p, "email"));
+                        }}
                         required={contactMode === "email"}
                       />
+                      <FieldErrorText id="err-email" message={fieldErrors.email} />
                     </label>
 
                     <label className="wide">

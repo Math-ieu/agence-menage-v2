@@ -17,7 +17,10 @@ export const OPERATIONAL_CITIES: OperationalCity[] = [
 ];
 
 export const ZONE_VERIFICATION_MESSAGE =
-  "Pour cette zone, notre équipe vérifiera la disponibilité et vous communiquera les frais de déplacement avant toute confirmation.";
+  "Frais de déplacement à confirmer hors total : notre équipe vérifiera la disponibilité et vous communiquera les frais exacts avant toute confirmation.";
+
+export const ZONE_CUSTOM_MESSAGE =
+  "Quartier hors liste : frais de déplacement à confirmer hors total avant validation définitive.";
 
 export const ZONES_REFERENTIEL: ZonesReferentiel =
   rawZonesReferentiel as ZonesReferentiel;
@@ -45,7 +48,7 @@ export function getZonesForCity(
 export function searchZones(
   city: string,
   query: string,
-  preserveId = "",
+  _preserveId = "",
   referentiel: Record<string, ZoneEntry[]> = ZONES_REFERENTIEL
 ): ZoneEntry[] {
   const list = getZonesForCity(city, referentiel);
@@ -53,10 +56,60 @@ export function searchZones(
   if (!q) return list;
   return list.filter(
     (z) =>
-      z.id === preserveId ||
       normalizeLocationText(z.label).includes(q) ||
       normalizeLocationText(z.id).includes(q)
   );
+}
+
+/**
+ * R-03 / A08 : Libellés commerciaux harmonisés sur les 4 états de frais de déplacement.
+ * Ne modifie aucun calcul tarifaire ni le référentiel des 194 zones.
+ */
+export function getTravelFeeNotice(
+  city: string,
+  zoneId: string,
+  zoneLookup: ZoneLookupResult | null,
+  options?: { isB2B?: boolean }
+): string {
+  const isB2B = Boolean(options?.isB2B);
+  const unit = isB2B ? "DH HT" : "DH";
+  if (!zoneId) {
+    return `Sélectionnez votre quartier ou commune à ${city} pour afficher les frais de déplacement.`;
+  }
+  if (zoneId === "other") {
+    return ZONE_CUSTOM_MESSAGE;
+  }
+  if (!zoneLookup || zoneLookup.requiresReview || zoneLookup.fee === null) {
+    return ZONE_VERIFICATION_MESSAGE;
+  }
+  if (zoneLookup.fee === 0) {
+    return `Déplacement inclus (${zoneLookup.label}).`;
+  }
+  return `Zone ${zoneLookup.label} : +${zoneLookup.fee} ${unit} / intervenante / passage inclus dans l'estimation${isB2B ? " HT" : ""}.`;
+}
+
+export function formatTravelFeeBadge(
+  zoneId: string,
+  zoneLookup: ZoneLookupResult | null,
+  options?: { isB2B?: boolean; totalAmount?: number | null }
+): string {
+  const isB2B = Boolean(options?.isB2B);
+  const unit = isB2B ? "DH HT" : "DH";
+  if (!zoneId) {
+    return "À déterminer selon votre quartier";
+  }
+  if (zoneId === "other" || !zoneLookup || zoneLookup.requiresReview || zoneLookup.fee === null) {
+    return "Frais à confirmer hors total";
+  }
+  if (zoneLookup.fee === 0) {
+    return "Déplacement inclus";
+  }
+  const amount = options?.totalAmount;
+  if (typeof amount === "number" && amount > 0) {
+    const formatted = Math.round(amount).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
+    return `+${formatted} ${unit} (${zoneLookup.fee} ${unit} / intervenante)`;
+  }
+  return `+${zoneLookup.fee} ${unit} / intervenante / passage`;
 }
 
 export interface ZoneLookupResult {

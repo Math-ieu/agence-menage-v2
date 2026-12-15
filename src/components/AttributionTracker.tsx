@@ -1,40 +1,58 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CONSENT_UPDATED_EVENT, getStoredConsent } from "@/lib/consent";
+import {
+  CONSENT_UPDATED_EVENT,
+  ConsentPreferences,
+  getConsentPreferences,
+} from "@/lib/consent";
 import { captureCurrentAttribution, purgeAttributionStorage } from "@/lib/attribution";
+import { trackPageView } from "@/lib/analytics";
 
 /**
- * Suit automatiquement la provenance marketing sur chaque changement de page Next.js (SPA)
- * et purge immédiatement le stockage en cas de refus de consentement (Loi 09-08).
+ * Suit la provenance marketing et les vues SPA réelles (page_view / service_view)
+ * sans déclencher sur préchargement ni doubler en StrictMode, et purge sur refus/retrait.
  */
 export default function AttributionTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchKey = searchParams?.toString() || "";
+  const routeKey = `${pathname || "/"}${searchKey ? `?${searchKey}` : ""}`;
+  const lastTrackedRouteRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (getStoredConsent() === "rejected") {
+    const prefs = getConsentPreferences();
+    if (prefs && !prefs.advertising) {
       purgeAttributionStorage();
-      return;
+    } else if (prefs?.advertising) {
+      captureCurrentAttribution();
     }
-    captureCurrentAttribution();
-  }, [pathname, searchKey]);
+
+    if (prefs && (prefs.analytics || prefs.advertising) && lastTrackedRouteRef.current !== routeKey) {
+      lastTrackedRouteRef.current = routeKey;
+      trackPageView(pathname || "/", searchParams);
+    }
+  }, [pathname, searchParams, routeKey]);
 
   useEffect(() => {
     const onConsentChange = (evt: Event) => {
-      const detail = (evt as CustomEvent<"accepted" | "rejected">).detail;
-      const choice = detail || getStoredConsent();
-      if (choice === "rejected") {
+      const detail = (evt as CustomEvent<ConsentPreferences>).detail;
+      const prefs = detail || getConsentPreferences();
+      if (!prefs || !prefs.advertising) {
         purgeAttributionStorage();
-      } else if (choice === "accepted") {
+      } else {
         captureCurrentAttribution();
+      }
+
+      if (prefs && (prefs.analytics || prefs.advertising) && lastTrackedRouteRef.current !== routeKey) {
+        lastTrackedRouteRef.current = routeKey;
+        trackPageView(pathname || "/", searchParams);
       }
     };
     window.addEventListener(CONSENT_UPDATED_EVENT, onConsentChange);
     return () => window.removeEventListener(CONSENT_UPDATED_EVENT, onConsentChange);
-  }, []);
+  }, [pathname, searchParams, routeKey]);
 
   return null;
 }

@@ -85,7 +85,7 @@
 .rc3-home .audienceChecks{list-style:none;padding:0;margin:4px 0 16px;display:grid;gap:6px;font-size:13px;color:#3f6158}
 .rc3-home .audienceChecks li::before{content:'✓';color:var(--green);font-weight:900;margin-right:8px}
 .rc3-home .statsBand{background:#fff;border-block:1px solid #e6efeb}
-.rc3-home .statsGrid{display:grid;grid-template-columns:repeat(4,1fr)}
+.rc3-home .statsGrid{display:grid;grid-template-columns:repeat(5,1fr)}
 .rc3-home .stat{padding:24px 14px;text-align:center;border-right:1px solid #eef3f1}.rc3-home .stat:last-child{border-right:0}
 .rc3-home .stat b{display:block;font-size:30px;letter-spacing:-.03em;color:var(--ink);line-height:1.1}
 .rc3-home .stat b .stars{color:#f4b400;font-size:15px;letter-spacing:0;vertical-align:middle}
@@ -192,8 +192,9 @@
 .rc3-home .team-v3-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
 .rc3-home .v3-person{background:#fff;border:1px solid #e0ede8;border-radius:16px;overflow:hidden;box-shadow:0 8px 18px #0c45340b}
 .rc3-home .v3-person[hidden]{display:none!important}
-.rc3-home .v3-photo{height:145px;overflow:hidden;background:linear-gradient(130deg,#e6f4ee,#d1e5dd);position:relative}
-.rc3-home .v3-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block}
+.rc3-home .v3-photo{width:100%;aspect-ratio:1/1;overflow:hidden;background:linear-gradient(130deg,#e6f4ee,#d1e5dd);position:relative}
+.rc3-home .v3-photo picture{display:block;width:100%;height:100%}
+.rc3-home .v3-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
 .rc3-home .v3-photo-fallback{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;color:#568274}
 .rc3-home .v3-photo-fallback>span{font-size:25px}.rc3-home .v3-photo-fallback small{font-size:11px;text-align:center;font-weight:650;line-height:1.35}
 
@@ -253,7 +254,7 @@
  .rc3-home .team-v3-terrain{height:116px;border-radius:12px}
  .rc3-home .team-v3-terrain span{font-size:9px;padding:10px 7px 6px}
  .rc3-home .team-v3-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .rc3-home .v3-photo{height:116px}
+ .rc3-home .v3-photo{width:100%;height:auto;aspect-ratio:1/1}
  .rc3-home .v3-person-info{padding:10px}
  .rc3-home .v3-person-info strong{font-size:12px}
  .rc3-home .team-v3-footer{display:block;text-align:center;margin-top:14px;padding:11px}
