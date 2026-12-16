@@ -68,9 +68,9 @@ const CITY_INFO: Record<AirbnbCity, { banner: string; zoneNote: string }> = {
   },
   Marrakech: {
     banner:
-      "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (sans linge ni réassort). Supplément Marrakech inclus : +50 DH par intervenante et par rotation.",
+      "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (linge et réassort non disponibles).",
     zoneNote:
-      "Marrakech (avenant A13) : supplément de +50 DH par intervenante et par rotation inclus dans la grille ci-dessus (+50 DH pour 1 intervenante en appartement, +100 DH pour 2 intervenantes en villa/riad — appliqué selon l'effectif réel), pour les hôtes et les conciergeries (tarifs HT). Linge et réassort non disponibles à Marrakech.",
+      "Tarifs Marrakech : les montants affichés ci-dessus incluent la tarification spécifique de la ville (selon le nombre d'intervenantes). Linge et réassort non disponibles ; tarifs conciergerie indiqués HT.",
   },
 };
 
