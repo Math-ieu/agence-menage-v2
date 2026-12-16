@@ -48,3 +48,9 @@ __tests__/
 tests/
 e2e/
 scripts/verify-rc3-recette.mjs
+
+# Clés de compte de service GCP (SEC-01)
+agence-menage-tracking-*.json
+*service-account*.json
+*service_account*.json
+*gserviceaccount*.json

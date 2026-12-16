@@ -24,6 +24,35 @@ type AirbnbCity = "Casablanca" | "Rabat" | "Marrakech";
 
 const AIRBNB_CITIES: AirbnbCity[] = ["Casablanca", "Rabat", "Marrakech"];
 
+interface AirbnbRateRow {
+  label: string;
+  cleaners: number;
+  hostBase: number;
+  conciergeBase: number;
+}
+
+const AIRBNB_BASE_RATES: readonly AirbnbRateRow[] = [
+  { label: "Studio / 1 chambre", cleaners: 1, hostBase: 180, conciergeBase: 130 },
+  { label: "2 chambres", cleaners: 1, hostBase: 210, conciergeBase: 160 },
+  { label: "3 chambres", cleaners: 1, hostBase: 240, conciergeBase: 190 },
+  { label: "4 chambres", cleaners: 1, hostBase: 270, conciergeBase: 220 },
+  { label: "5 chambres", cleaners: 1, hostBase: 300, conciergeBase: 250 },
+  { label: "Villa / Riad", cleaners: 2, hostBase: 400, conciergeBase: 300 },
+] as const;
+
+const MARRAKECH_SURCHARGE_PER_CLEANER = 50;
+
+function getAirbnbRatesForCity(city: AirbnbCity) {
+  return AIRBNB_BASE_RATES.map((row) => {
+    const surcharge = city === "Marrakech" ? MARRAKECH_SURCHARGE_PER_CLEANER * row.cleaners : 0;
+    return {
+      ...row,
+      hostPrice: row.hostBase + surcharge,
+      conciergePrice: row.conciergeBase + surcharge,
+    };
+  });
+}
+
 const CITY_INFO: Record<AirbnbCity, { banner: string; zoneNote: string }> = {
   Casablanca: {
     banner:
@@ -39,9 +68,9 @@ const CITY_INFO: Record<AirbnbCity, { banner: string; zoneNote: string }> = {
   },
   Marrakech: {
     banner:
-      "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (sans linge ni réassort). Vidéo et matériel à confirmer selon le secteur.",
+      "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (sans linge ni réassort). Supplément Marrakech inclus : +50 DH par intervenante et par rotation.",
     zoneNote:
-      "Conciergerie : pas de supplément systématique de 50 DH par intervenante pour le moment (tarifs HT pour les conciergeries). Frais éventuels des zones éloignées et règle Hôte à confirmer avec le chargé de compte.",
+      "Marrakech (avenant A13) : supplément de +50 DH par intervenante et par rotation inclus dans la grille ci-dessus (+50 DH pour 1 intervenante en appartement, +100 DH pour 2 intervenantes en villa/riad — appliqué selon l'effectif réel), pour les hôtes et les conciergeries (tarifs HT). Linge et réassort non disponibles à Marrakech.",
   },
 };
 
@@ -82,12 +111,14 @@ export default function MenageAirbnbClient() {
 
   const parsedCount = parseInt(count, 10);
   const isConciergerie = Number.isFinite(parsedCount) && parsedCount >= 3;
+  const isMarrakechOnly = cities.length === 1 && cities[0] === "Marrakech";
+  const displayedRates = getAirbnbRatesForCity(tariffCity);
 
   const offerHint = !count.trim()
     ? "Tarif Hôte : 1–2 biens. Conciergerie : 3 biens ou plus."
     : isConciergerie
-    ? `Offre Conciergerie applicable (${parsedCount} logements · dès 130 DH HT / rotation).`
-    : `Offre Hôte applicable (${parsedCount || 1} logement${parsedCount > 1 ? "s" : ""} · dès 180 DH / rotation).`;
+    ? `Offre Conciergerie applicable (${parsedCount} logements · dès ${isMarrakechOnly ? 180 : 130} DH HT / rotation${isMarrakechOnly ? " à Marrakech" : ""}).`
+    : `Offre Hôte applicable (${parsedCount || 1} logement${parsedCount > 1 ? "s" : ""} · dès ${isMarrakechOnly ? 230 : 180} DH / rotation${isMarrakechOnly ? " à Marrakech" : ""}).`;
 
   const toggleCity = (c: AirbnbCity) => {
     setCities((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
@@ -613,12 +644,13 @@ export default function MenageAirbnbClient() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><th scope="row">Studio / 1 chambre</th><td>180 DH</td><td>130 DH HT</td></tr>
-                  <tr><th scope="row">2 chambres</th><td>210 DH</td><td>160 DH HT</td></tr>
-                  <tr><th scope="row">3 chambres</th><td>240 DH</td><td>190 DH HT</td></tr>
-                  <tr><th scope="row">4 chambres</th><td>270 DH</td><td>220 DH HT</td></tr>
-                  <tr><th scope="row">5 chambres</th><td>300 DH</td><td>250 DH HT</td></tr>
-                  <tr><th scope="row">Villa / Riad</th><td>400 DH</td><td>300 DH HT</td></tr>
+                  {displayedRates.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      <td>{row.hostPrice} DH</td>
+                      <td>{row.conciergePrice} DH HT</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

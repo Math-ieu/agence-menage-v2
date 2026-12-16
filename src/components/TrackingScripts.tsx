@@ -80,30 +80,7 @@ export default function TrackingScripts() {
 
   return (
     <>
-      {/* Initialisation unique window.dataLayer + Basic Consent Mode v2 (tout refusé par défaut) */}
-      <Script
-        id="google-consent-default"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            if (!window.__amConsentDefaultInit) {
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              window.gtag = window.gtag || gtag;
-              gtag('consent', 'default', {
-                'ad_storage': 'denied',
-                'ad_user_data': 'denied',
-                'ad_personalization': 'denied',
-                'analytics_storage': 'denied',
-                'wait_for_update': 500
-              });
-              window.__amConsentDefaultInit = true;
-            }
-          `,
-        }}
-      />
-
-      {/* Point d'entrée unique GTM-MCPC5PJJ (le gtag.js direct redondant AW-17907112455 a été retiré — TR-18) */}
+      {/* Point d'entrée unique GTM-MCPC5PJJ (Consent Mode v2 default est déjà initialisé en synchrone dans <head> — GTM-01) */}
       {hasOptionalConsent && loadGtm && (
         <Script
           id="gtm-script"

@@ -36,8 +36,9 @@ export function ensureGoogleConsentDefault(): void {
   if (typeof window === "undefined" || window.__amConsentDefaultInit) return;
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
-    window.gtag = function gtag(...args: unknown[]) {
-      window.dataLayer?.push(args);
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer?.push(arguments);
     };
   }
   window.gtag("consent", "default", {
@@ -204,11 +205,20 @@ export function updateGoogleConsentMode(input: boolean | ConsentChoiceInput): vo
   };
 
   window.dataLayer = window.dataLayer || [];
-  if (typeof window.gtag === "function") {
-    window.gtag("consent", "update", payload);
-  } else {
-    window.dataLayer.push(["consent", "update", payload]);
+  if (typeof window.gtag !== "function") {
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer?.push(arguments);
+    };
   }
+  window.gtag("consent", "update", payload);
+
+  // GTM-05 : signal explicite pour initialiser les balises de base (ONCE_PER_LOAD) lors d'une acceptation tardive sans rechargement
+  window.dataLayer.push({
+    event: "am_consent_updated",
+    consent_analytics: Boolean(prefs.analytics),
+    consent_advertising: Boolean(prefs.advertising),
+  });
 
   // Révocation / mise à jour explicite des SDK tiers s'ils sont déjà chargés
   if (typeof window.oaiq === "function") {

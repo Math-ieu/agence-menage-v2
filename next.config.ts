@@ -24,11 +24,11 @@ const devApiOrigins = isDev
 
 const cspDirectives = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net https://bzr.openai.com https://cdn.openai.com https://va.vercel-scripts.com https://challenges.cloudflare.com`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://www.googletagmanager.com https://www.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://connect.facebook.net https://bzrcdn.openai.com https://bzr.openai.com https://va.vercel-scripts.com https://challenges.cloudflare.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     `img-src 'self'${devApiOrigins ? ` ${devApiOrigins}` : ""} https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.facebook.com https://api.agencemenage.ma https://*.agencemenage.ma https://*.railway.app data: blob:`,
-    `connect-src 'self'${devApiOrigins ? ` ${devApiOrigins}` : ""} https://api.agencemenage.ma https://*.agencemenage.ma https://*.railway.app https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.facebook.com https://connect.facebook.net https://bzr.openai.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://challenges.cloudflare.com`,
+    `connect-src 'self'${devApiOrigins ? ` ${devApiOrigins}` : ""} https://api.agencemenage.ma https://*.agencemenage.ma https://*.railway.app https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.google.com https://www.facebook.com https://connect.facebook.net https://bzr.openai.com https://bzrcdn.openai.com https://vitals.vercel-insights.com https://va.vercel-scripts.com https://challenges.cloudflare.com`,
     "frame-src 'self' https://www.google.com https://maps.google.com https://challenges.cloudflare.com https://www.googletagmanager.com https://td.doubleclick.net",
     "object-src 'none'",
     "base-uri 'self'",

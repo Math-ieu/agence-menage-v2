@@ -83,6 +83,13 @@ export default async function RootLayout({
         <html lang="fr-MA" suppressHydrationWarning>
             <head>
                 <meta name="google-site-verification" content="aIvUpt-vH6Kct-44tIJYPYciubL4YDEMnoc24z0MrJA" />
+                {/* GTM-01 : Initialisation synchrone Consent Mode v2 (4 signaux à denied) AVANT tout tag / GTM */}
+                <script
+                    id="google-consent-default"
+                    dangerouslySetInnerHTML={{
+                        __html: `(function(){if(window.__amConsentDefaultInit)return;window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;window.gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'denied','wait_for_update':500});window.__amConsentDefaultInit=true;})();`,
+                    }}
+                />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
                 <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
