@@ -15,8 +15,6 @@ export const metadata: Metadata = {
 };
 
 export default function MentionsLegalesPage() {
-  const isPreprod = process.env.NEXT_PUBLIC_SITE_ENV !== "production";
-
   return (
     <div className="rc3-page">
       <Header />
@@ -26,26 +24,6 @@ export default function MentionsLegalesPage() {
           <h1 style={{ fontSize: "clamp(28px,3.5vw,40px)", fontWeight: 850, margin: "8px 0 18px" }}>
             Mentions légales
           </h1>
-
-          {isPreprod && (
-            <div
-              role="note"
-              style={{
-                background: "#fffbeb",
-                border: "1px solid #f59e0b",
-                color: "#92400e",
-                borderRadius: 12,
-                padding: "12px 16px",
-                marginBottom: 18,
-                fontSize: 13.5,
-                lineHeight: 1.5,
-              }}
-            >
-              <strong>Version de préproduction (projet) :</strong> ces mentions légales sont
-              présentées pour validation finale par la direction et son conseil juridique avant mise
-              en production.
-            </div>
-          )}
 
           <div
             style={{
