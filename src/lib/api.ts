@@ -375,7 +375,7 @@ export function normalizeMediaUrl(raw: unknown): string {
   let trimmed = raw.trim();
   if (!trimmed) return '';
   trimmed = trimmed.replace(
-    /^http:\/\/(agencemenage-api\.up\.railway\.app|agence-menage-api-preproduction\.up\.railway\.app|api\.agencemenage\.ma)\b/i,
+    /^http:\/\/(agencemenage-api\.up\.railway\.app|agence-menage-api-preproduction\.up\.railway\.app)\b/i,
     'https://$1'
   );
   // C17 : en production, basculer toute origine média Railway de test vers l'API de production approuvée
@@ -383,7 +383,7 @@ export function normalizeMediaUrl(raw: unknown): string {
     process.env.NEXT_PUBLIC_SITE_ENV === 'production' &&
     /^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app\b/i.test(trimmed)
   ) {
-    const prodBase = API_URL.includes('preproduction') ? 'https://api.agencemenage.ma' : API_URL;
+    const prodBase = API_URL.includes('preproduction') ? 'https://agencemenage-api.up.railway.app' : API_URL;
     trimmed = trimmed.replace(/^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app/i, prodBase);
   }
   return trimmed;
