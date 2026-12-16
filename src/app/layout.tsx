@@ -17,8 +17,8 @@ import CookieConsentBanner from "@/components/CookieConsentBanner";
 import AttributionTracker from "@/components/AttributionTracker";
 
 const isProductionIndexable =
-    process.env.VERCEL_ENV === "production" ||
-    process.env.NEXT_PUBLIC_SITE_ENV === "production";
+    process.env.NEXT_PUBLIC_SITE_ENV === "production" ||
+    (process.env.VERCEL_ENV === "production" && process.env.NEXT_PUBLIC_SITE_ENV !== "preprod");
 
 export const metadata: Metadata = {
     authors: [{ name: "Agence Ménage" }],
