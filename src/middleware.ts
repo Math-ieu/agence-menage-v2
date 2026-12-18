@@ -22,7 +22,9 @@ const STATIC_301_REDIRECTS: Record<string, string> = {
   "/services/particulier/menage-airbnb": "/services/menage-airbnb",
   "/services/particulier/menage-airbnb/merci": "/services/menage-airbnb",
   "/services/menage-airbnb/merci": "/services/menage-airbnb",
-  // Ancienne route Placement -> Gestion RH
+  // Ancienne route Placement -> Gestion RH (A16 / RC4-N02 : inclut route courte /placement)
+  "/placement": "/services/entreprise/gestion-rh",
+  "/placement/merci": "/services/entreprise/gestion-rh",
   "/services/entreprise/placement": "/services/entreprise/gestion-rh",
   "/services/entreprise/placement/merci": "/services/entreprise/gestion-rh",
   // Ancienne route Grand ménage bureaux -> Ménage de bureaux
@@ -180,8 +182,10 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(canonicalTarget, { status: 301 });
   }
 
-  // Service arrêté : renvoyer 410 Gone directement (inclut /garde-malade/merci)
+  // Service arrêté : renvoyer 410 Gone directement (A16 / RC4-N02 : inclut /garde-malade et /services/particulier/garde-malade)
   if (
+    normalizedPath === "/garde-malade" ||
+    normalizedPath.startsWith("/garde-malade/") ||
     normalizedPath === "/services/particulier/garde-malade" ||
     normalizedPath.startsWith("/services/particulier/garde-malade/")
   ) {

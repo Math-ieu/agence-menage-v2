@@ -83,11 +83,11 @@ export default async function RootLayout({
         <html lang="fr-MA" suppressHydrationWarning>
             <head>
                 <meta name="google-site-verification" content="aIvUpt-vH6Kct-44tIJYPYciubL4YDEMnoc24z0MrJA" />
-                {/* GTM-01 : Initialisation synchrone Consent Mode v2 (4 signaux à denied) AVANT tout tag / GTM */}
+                {/* GTM-01 / GTM-04 : Initialisation synchrone Consent Mode v2 (4 signaux à denied) + variable environment AVANT tout tag / GTM */}
                 <script
                     id="google-consent-default"
                     dangerouslySetInnerHTML={{
-                        __html: `(function(){if(window.__amConsentDefaultInit)return;window.dataLayer=window.dataLayer||[];function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;window.gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'denied','wait_for_update':500});window.__amConsentDefaultInit=true;})();`,
+                        __html: `(function(){if(window.__amConsentDefaultInit)return;window.dataLayer=window.dataLayer||[];var h=(window.location&&window.location.hostname)||'';var env=(h==='agencemenage.ma'||h==='www.agencemenage.ma')?'production':'preprod';window.dataLayer.push({environment:env});function gtag(){window.dataLayer.push(arguments);}window.gtag=window.gtag||gtag;window.gtag('consent','default',{'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','analytics_storage':'denied','wait_for_update':500});window.__amConsentDefaultInit=true;})();`,
                     }}
                 />
                 <link rel="preconnect" href="https://fonts.googleapis.com" />

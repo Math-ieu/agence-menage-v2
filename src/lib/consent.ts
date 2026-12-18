@@ -213,9 +213,12 @@ export function updateGoogleConsentMode(input: boolean | ConsentChoiceInput): vo
   }
   window.gtag("consent", "update", payload);
 
-  // GTM-05 : signal explicite pour initialiser les balises de base (ONCE_PER_LOAD) lors d'une acceptation tardive sans rechargement
+  // GTM-04 / GTM-05 : signal explicite avec environment pour initialiser les balises de base (ONCE_PER_LOAD) lors d'une acceptation tardive sans rechargement
+  const host = typeof window !== "undefined" ? window.location.hostname : "";
+  const env = host === "agencemenage.ma" || host === "www.agencemenage.ma" ? "production" : "preprod";
   window.dataLayer.push({
     event: "am_consent_updated",
+    environment: env,
     consent_analytics: Boolean(prefs.analytics),
     consent_advertising: Boolean(prefs.advertising),
   });

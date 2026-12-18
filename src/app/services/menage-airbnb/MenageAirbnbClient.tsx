@@ -68,9 +68,9 @@ const CITY_INFO: Record<AirbnbCity, { banner: string; zoneNote: string }> = {
   },
   Marrakech: {
     banner:
-      "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (linge et réassort non disponibles).",
+      "Vous consultez les tarifs et services pour Marrakech — ménage opérationnel (50 DH/intervenante/passage inclus ; villa/riad +100 DH inclus ; sans linge ni réassort).",
     zoneNote:
-      "Tarifs Marrakech : les montants affichés ci-dessus incluent la tarification spécifique de la ville (selon le nombre d'intervenantes). Linge et réassort non disponibles ; tarifs conciergerie indiqués HT.",
+      "Tarifs Marrakech : 50 DH/intervenante/passage inclus dans la grille ci-dessus ; villa/riad +100 DH inclus (2 intervenantes). Sans linge ni réassort ; tarifs conciergeries indiqués en DH HT.",
   },
 };
 

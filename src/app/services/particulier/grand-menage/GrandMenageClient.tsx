@@ -1175,8 +1175,9 @@ export default function GrandMenageClient() {
                         : "Paiement en espèces, virement ou chèque après l'intervention."}
                     </div>
                     <div className="reminder" style={{ marginTop: 17 }}>
-                      Marrakech : 50 DH de déplacement par intervenante, pour chaque intervention,
-                      quelle que soit la zone. Le transport n&apos;est jamais remisé.
+                      Marrakech : 50 DH de déplacement par intervenante sur les zones tarifées ;
+                      zones éloignées ou sur étude (ex. Agafay, hors liste) à confirmer hors total.
+                      Le transport n&apos;est jamais remisé.
                     </div>
                   </div>
                 </aside>
@@ -1489,9 +1490,10 @@ export default function GrandMenageClient() {
                 <details>
                   <summary>Quels sont les frais de transport à Marrakech ?</summary>
                   <p>
-                    À Marrakech, 50 DH de déplacement sont ajoutés par intervenante et par
-                    intervention, quelle que soit la zone. Par exemple, deux intervenantes
-                    représentent 100 DH de déplacement.
+                    À Marrakech, 50 DH de déplacement par intervenante s&apos;appliquent sur les
+                    zones tarifées (par exemple, deux intervenantes représentent 100 DH). Pour les
+                    zones éloignées ou sur étude comme Agafay (ou quartier hors liste), les frais de
+                    déplacement restent à confirmer hors total avant validation.
                   </p>
                 </details>
                 <details>

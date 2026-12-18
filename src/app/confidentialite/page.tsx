@@ -72,7 +72,9 @@ export default function ConfidentialitePage() {
             <section id="recrutement">
               <h2 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>Candidatures</h2>
               <p style={{ margin: "0 0 10px" }}>
-                Les coordonnées, compétences, disponibilités et CV facultatif servent uniquement à
+                Les coordonnées, compétences, disponibilités et CV facultatif (formats autorisés :
+                PDF, DOC, DOCX, JPG, JPEG ou PNG, 5 Mo maximum, vérifiés et stockés en accès privé)
+                servent uniquement à
                 étudier la candidature et proposer des missions si adaptées. Le dépôt ne garantit
                 pas un emploi. Le traitement des candidatures est distinct de l’acquisition
                 commerciale.

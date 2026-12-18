@@ -101,7 +101,7 @@ export async function getSiteConfigServer(): Promise<SiteConfig> {
   for (const url of endpoints) {
     try {
       const res = await fetch(url, {
-        cache: "no-store",
+        next: { revalidate: 60 },
       });
       if (res.ok) {
         const data = await res.json();

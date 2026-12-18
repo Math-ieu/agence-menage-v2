@@ -378,13 +378,28 @@ export function normalizeMediaUrl(raw: unknown): string {
     /^http:\/\/(agencemenage-api\.up\.railway\.app|agence-menage-api-preproduction\.up\.railway\.app)\b/i,
     'https://$1'
   );
-  // C17 : en production, basculer toute origine média Railway de test vers l'API de production approuvée
-  if (
-    process.env.NEXT_PUBLIC_SITE_ENV === 'production' &&
-    /^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app\b/i.test(trimmed)
-  ) {
-    const prodBase = API_URL.includes('preproduction') ? 'https://agencemenage-api.up.railway.app' : API_URL;
-    trimmed = trimmed.replace(/^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app/i, prodBase);
+  // C17 : en production, basculer toute origine média de test vers l'API de production approuvée
+  // et rejeter toute origine non approuvée (liste blanche stricte)
+  if (process.env.NEXT_PUBLIC_SITE_ENV === 'production') {
+    if (/^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app\b/i.test(trimmed)) {
+      const prodBase = API_URL.includes('preproduction') ? 'https://agencemenage-api.up.railway.app' : API_URL;
+      trimmed = trimmed.replace(/^https?:\/\/agence-menage-api-preproduction\.up\.railway\.app/i, prodBase);
+    }
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      try {
+        const parsed = new URL(trimmed);
+        const approvedProdHosts = new Set([
+          'www.agencemenage.ma',
+          'agencemenage.ma',
+          'agencemenage-api.up.railway.app',
+        ]);
+        if (parsed.protocol !== 'https:' || !approvedProdHosts.has(parsed.hostname.toLowerCase())) {
+          return '';
+        }
+      } catch {
+        return '';
+      }
+    }
   }
   return trimmed;
 }

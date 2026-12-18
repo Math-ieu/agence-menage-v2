@@ -11,18 +11,51 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
+const APPROVED_MEDIA_HOSTS_PROD = new Set([
+  "www.agencemenage.ma",
+  "agencemenage.ma",
+  "agencemenage-api.up.railway.app",
+]);
+
+const APPROVED_MEDIA_HOSTS_PREPROD = new Set([
+  ...APPROVED_MEDIA_HOSTS_PROD,
+  "testsiteweb.agencemenage.ma",
+  "agence-menage-api-preproduction.up.railway.app",
+]);
+
 function resolveSafeOgImage(raw: unknown): string {
   const trimmed = normalizeMediaUrl(raw);
   if (!trimmed) return "/og-main.png";
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed, "https://www.agencemenage.ma");
-    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
-      return trimmed.startsWith("/") ? trimmed : parsed.toString();
+    const isProd = process.env.NEXT_PUBLIC_SITE_ENV === "production";
+    const allowedHosts = isProd ? APPROVED_MEDIA_HOSTS_PROD : APPROVED_MEDIA_HOSTS_PREPROD;
+    if (
+      (parsed.protocol === "https:" || (!isProd && parsed.protocol === "http:")) &&
+      allowedHosts.has(parsed.hostname.toLowerCase())
+    ) {
+      return parsed.toString();
     }
   } catch {
     return "/og-main.png";
   }
   return "/og-main.png";
+}
+
+function resolvePublicAuthor(post: { author_display_name?: unknown; author_name?: unknown }): string {
+  const candidates = [post.author_display_name, post.author_name];
+  for (const c of candidates) {
+    if (typeof c === "string") {
+      const trimmed = c.trim();
+      if (trimmed && !trimmed.toLowerCase().startsWith("mathieu")) {
+        return trimmed;
+      }
+    }
+  }
+  return "Équipe Agence Ménage";
 }
 
 function safeIsoDate(raw: unknown): string | undefined {
@@ -48,10 +81,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     (typeof post.meta_description === "string" && post.meta_description.trim()) ||
     (typeof post.excerpt === "string" && post.excerpt.trim()) ||
     "Conseils et guides pratiques d’entretien et de nettoyage professionnel au Maroc par Agence Ménage.";
-  const authorName =
-    (typeof post.author_display_name === "string" && post.author_display_name.trim()) ||
-    (typeof post.author_name === "string" && post.author_name.trim()) ||
-    "Équipe Agence Ménage";
+  const authorName = resolvePublicAuthor(post);
   const ogImage = resolveSafeOgImage(post.featured_image);
   const canonicalSlug = encodeURIComponent((post.slug || params.slug || "").trim());
   const publishedTime = safeIsoDate(post.published_at || post.created_at);
@@ -102,10 +132,7 @@ export default async function BlogArticlePage(props: Props) {
   const postTitle =
     (typeof post.title === "string" && post.title.trim()) || "Article Agence Ménage";
   const postSlug = (post.slug || params.slug || "").trim();
-  const authorName =
-    (typeof post.author_display_name === "string" && post.author_display_name.trim()) ||
-    (typeof post.author_name === "string" && post.author_name.trim()) ||
-    "Équipe Agence Ménage";
+  const authorName = resolvePublicAuthor(post);
   const isDefaultTeamAuthor = authorName.toLowerCase() === "équipe agence ménage";
   const categoryName =
     post.category_name || post.category_details?.name || "Conseils d’entretien";
@@ -155,7 +182,7 @@ export default async function BlogArticlePage(props: Props) {
           { name: postTitle, url: `/blog/${postSlug}` },
         ]}
       />
-      <BlogArticleClient initialPost={post} />
+      <BlogArticleClient initialPost={{ ...post, author_name: authorName, author_display_name: authorName === "Équipe Agence Ménage" ? "" : authorName }} />
     </>
   );
 }

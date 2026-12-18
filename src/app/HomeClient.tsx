@@ -1130,14 +1130,32 @@ function HomeClientInner() {
               </div>
             </details>
 
-            <div className="marrakechNotice" id="marrakechNotice">
-              <strong>📍 Marrakech — services disponibles</strong>
-              <span>
-                Ménage standard, grand ménage, ménage de bureaux et ménage Airbnb (sans linge). Fin
-                de chantier et post-sinistre sur étude. Ouverture prochaine de notre agence à
-                Marrakech — notre équipe confirme votre créneau.
-              </span>
-            </div>
+            {config.marrakech_status !== "hidden" && (
+              <div className="marrakechNotice" id="marrakechNotice">
+                <strong>📍 Marrakech — services disponibles</strong>
+                <span>
+                  {(() => {
+                    const ms = config.marrakech_services || {};
+                    const hasAnyExplicit = Object.keys(ms).length > 0;
+                    const std = hasAnyExplicit ? ms.menage_standard !== false : true;
+                    const gm = hasAnyExplicit ? ms.grand_menage !== false : true;
+                    const b2b = hasAnyExplicit ? ms.entreprises !== false : true;
+                    const bnb = hasAnyExplicit ? ms.menage_airbnb !== false : true;
+                    const activeList = [
+                      std && "Ménage standard",
+                      gm && "grand ménage",
+                      b2b && "ménage de bureaux",
+                      bnb && "ménage Airbnb (sans linge ni réassort)",
+                    ].filter(Boolean);
+                    const summary =
+                      activeList.length > 0
+                        ? `${activeList.join(", ")}.`
+                        : "Ménage standard, grand ménage, ménage de bureaux et ménage Airbnb (sans linge ni réassort).";
+                    return `${summary} Fin de chantier et post-sinistre sur étude. Prestations opérationnelles à Marrakech — notre équipe confirme votre créneau.`;
+                  })()}
+                </span>
+              </div>
+            )}
           </div>
         </section>
 

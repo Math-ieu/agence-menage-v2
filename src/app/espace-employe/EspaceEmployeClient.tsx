@@ -431,11 +431,11 @@ export default function EspaceEmployeClient() {
       setCvFile(null);
       return;
     }
-    if (!/\.(pdf|docx?)$/i.test(file.name) || file.size > MAX_CV_BYTES) {
+    if (!/\.(pdf|docx?|jpe?g|png)$/i.test(file.name) || file.size > MAX_CV_BYTES) {
       triggerFieldError(
         "cv",
-        "CV : PDF, DOC ou DOCX, 5 Mo maximum.",
-        "السيرة الذاتية: PDF ولا DOC ولا DOCX، ما تفوتش 5 ميغا.",
+        "CV : PDF, DOC, DOCX, JPG, JPEG ou PNG, 5 Mo maximum.",
+        "السيرة الذاتية: PDF ولا DOC ولا DOCX ولا صورة JPG/JPEG/PNG، ما تفوتش 5 ميغا.",
         "cv"
       );
       setCvFile(null);
@@ -554,11 +554,11 @@ export default function EspaceEmployeClient() {
       );
       return;
     }
-    if (cvFile && (!/\.(pdf|docx?)$/i.test(cvFile.name) || cvFile.size > MAX_CV_BYTES)) {
+    if (cvFile && (!/\.(pdf|docx?|jpe?g|png)$/i.test(cvFile.name) || cvFile.size > MAX_CV_BYTES)) {
       triggerFieldError(
         "cv",
-        "CV : PDF, DOC ou DOCX, 5 Mo maximum.",
-        "السيرة الذاتية: PDF ولا DOC ولا DOCX، ما تفوتش 5 ميغا.",
+        "CV : PDF, DOC, DOCX, JPG, JPEG ou PNG, 5 Mo maximum.",
+        "السيرة الذاتية: PDF ولا DOC ولا DOCX ولا صورة JPG/JPEG/PNG، ما تفوتش 5 ميغا.",
         "cv"
       );
       return;
@@ -1117,7 +1117,7 @@ export default function EspaceEmployeClient() {
                       >
                         <input
                           ref={cvInputRef}
-                          accept=".pdf,.doc,.docx"
+                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                           className="reFileInput"
                           id="cv"
                           name="cv"
@@ -1156,8 +1156,8 @@ export default function EspaceEmployeClient() {
                       {renderFieldError("cv")}
                       <p className="reNote">
                         {txt(
-                          "PDF, DOC ou DOCX, 5 Mo maximum.",
-                          "PDF ولا DOC ولا DOCX، ما يفوتش 5 ميغا."
+                          "PDF, DOC, DOCX, JPG, JPEG ou PNG, 5 Mo maximum.",
+                          "PDF ولا DOC ولا DOCX ولا JPG/JPEG/PNG، ما يفوتش 5 ميغا."
                         )}
                       </p>
                     </fieldset>
