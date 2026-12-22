@@ -118,8 +118,29 @@ function buildMonthCalendar(todayISO: string, offset: 0 | 1) {
   return { daysInMonth, startPad };
 }
 
-function MenageBureauxInner() {
+function MenageBureauxSearchParamsSync({
+  onCityChange,
+  onSubscriptionMode,
+}: {
+  onCityChange: (nextCity: string) => void;
+  onSubscriptionMode: () => void;
+}) {
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const v = searchParams.get("ville") || searchParams.get("city");
+    if (v && (OPERATIONAL_CITIES as readonly string[]).includes(v)) {
+      onCityChange(v);
+    }
+    if (searchParams.get("mode") === "abonnement") {
+      onSubscriptionMode();
+    }
+  }, [searchParams, onCityChange, onSubscriptionMode]);
+
+  return null;
+}
+
+export default function MenageBureauxClient() {
   const { config } = useSiteConfig();
   const phoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
 
@@ -160,17 +181,10 @@ function MenageBureauxInner() {
   const idempotencyKeyRef = useRef<string | null>(null);
   const bookingStartedRef = useRef(false);
 
-  // Init from query params (?ville=...&mode=abonnement)
-  useEffect(() => {
-    const v = searchParams.get("ville") || searchParams.get("city");
-    if (v && (OPERATIONAL_CITIES as readonly string[]).includes(v)) {
-      setCity(v);
-    }
-    if (searchParams.get("mode") === "abonnement") {
-      setMode("subscription");
-      setHours(2);
-    }
-  }, [searchParams]);
+  const handleSubscriptionMode = React.useCallback(() => {
+    setMode("subscription");
+    setHours(2);
+  }, []);
 
   const markBookingStarted = () => {
     if (!bookingStartedRef.current) {
@@ -1577,15 +1591,13 @@ function MenageBureauxInner() {
         </section>
       </main>
 
+      <Suspense fallback={null}>
+        <MenageBureauxSearchParamsSync
+          onCityChange={setCity}
+          onSubscriptionMode={handleSubscriptionMode}
+        />
+      </Suspense>
       <Footer />
     </div>
-  );
-}
-
-export default function MenageBureauxClient() {
-  return (
-    <Suspense fallback={null}>
-      <MenageBureauxInner />
-    </Suspense>
   );
 }

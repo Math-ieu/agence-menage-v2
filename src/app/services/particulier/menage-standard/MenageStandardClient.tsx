@@ -166,23 +166,31 @@ function newUuid(): string {
   return `am_std_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function MenageStandardInner() {
+function MenageStandardSearchParamsSync({
+  onSubscriptionMode,
+}: {
+  onSubscriptionMode: () => void;
+}) {
   const searchParams = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("mode") === "abonnement") {
+      onSubscriptionMode();
+    }
+  }, [searchParams, onSubscriptionMode]);
+
+  return null;
+}
+
+export default function MenageStandardClient() {
   const { config } = useSiteConfig();
   const todayISO = useMemo(() => getTodayCasablancaISO(), []);
   const maxSubISO = useMemo(() => getMaxSubscriptionDateISO(todayISO), [todayISO]);
 
-  const initialSub = searchParams.get("mode") === "abonnement";
-
   // Step & mode
   const [step, setStep] = useState<1 | 2>(1);
-  const [mode, setMode] = useState<"once" | "subscription">(initialSub ? "subscription" : "once");
-
-  useEffect(() => {
-    if (searchParams.get("mode") === "abonnement") {
-      setMode("subscription");
-    }
-  }, [searchParams]);
+  const [mode, setMode] = useState<"once" | "subscription">("once");
+  const handleSubscriptionMode = React.useCallback(() => setMode("subscription"), []);
 
   // Location (194 zones + search + "other")
   const [city, setCity] = useState<OperationalCity>("Casablanca");
@@ -1987,15 +1995,10 @@ function MenageStandardInner() {
         </section>
       </main>
 
+      <Suspense fallback={null}>
+        <MenageStandardSearchParamsSync onSubscriptionMode={handleSubscriptionMode} />
+      </Suspense>
       <Footer />
     </div>
-  );
-}
-
-export default function MenageStandardClient() {
-  return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#f4faf7" }} />}>
-      <MenageStandardInner />
-    </Suspense>
   );
 }

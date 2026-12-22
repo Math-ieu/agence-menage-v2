@@ -26,6 +26,29 @@ export type AmServiceCode =
   | "post_sinistre_b2b"
   | "contact_commercial";
 
+export const COMMERCIAL_SERVICE_CODES: readonly AmServiceCode[] = [
+  "menage_standard",
+  "abonnement",
+  "grand_menage",
+  "fin_chantier_b2c",
+  "airbnb_hote",
+  "airbnb_conciergerie",
+  "post_sinistre_b2c",
+  "menage_bureaux",
+  "gestion_rh",
+  "gestion_360",
+  "fin_chantier_b2b",
+  "post_sinistre_b2b",
+  "contact_commercial",
+] as const;
+
+const COMMERCIAL_SERVICE_CODE_SET = new Set<string>(COMMERCIAL_SERVICE_CODES);
+
+export function isCommercialServiceCode(raw?: string | null): raw is AmServiceCode {
+  if (!raw) return false;
+  return COMMERCIAL_SERVICE_CODE_SET.has(String(raw).trim().toLowerCase());
+}
+
 export type AmSegmentCode = "b2c" | "b2b";
 
 export type AmLeadTypeCode =
@@ -118,6 +141,23 @@ export function normalizeServiceCode(
   const seg = normalizeSegmentCode(rawSegment);
   const formula = sanitizeTrackingSlug(rawFormula);
 
+  // G09 : exclure explicitement les flux non commerciaux (SAV, recrutement, réclamation)
+  if (
+    norm === "sav" ||
+    norm === "recrutement" ||
+    norm === "candidat" ||
+    norm === "candidature" ||
+    norm.includes("reclamation") ||
+    norm.includes("suivi dossier") ||
+    norm.includes("reporter une intervention") ||
+    norm.includes("facturation") ||
+    norm.includes("recrut") ||
+    norm.includes("candidat") ||
+    norm.includes("emploi")
+  ) {
+    return null;
+  }
+
   if (norm === "abonnement" || norm.includes("abonnement")) {
     return "abonnement";
   }
@@ -158,8 +198,7 @@ export function normalizeServiceCode(
     norm === "contact_commercial" ||
     norm.includes("contact") ||
     norm.includes("information") ||
-    norm.includes("devis") ||
-    norm.includes("autre")
+    norm.includes("devis")
   ) {
     return "contact_commercial";
   }
@@ -346,8 +385,15 @@ export function trackCommercialLead(params: TrackCommercialLeadParams): boolean 
   if (!hasAnyOptionalConsent()) return false;
   if (params.isCommercial === false || params.idempotentReplay === true) return false;
 
-  const segRaw = String(params.segment || "").toLowerCase();
-  if (segRaw === "sav" || segRaw === "candidat" || segRaw === "existing" || segRaw === "job") {
+  const segRaw = String(params.segment || "").trim().toLowerCase();
+  if (
+    segRaw === "sav" ||
+    segRaw === "candidat" ||
+    segRaw === "candidature" ||
+    segRaw === "recrutement" ||
+    segRaw === "existing" ||
+    segRaw === "job"
+  ) {
     return false;
   }
 
@@ -367,10 +413,18 @@ export function trackCommercialLead(params: TrackCommercialLeadParams): boolean 
 
   const segment = normalizeSegmentCode(serverEvt?.segment ?? params.segment) || "b2c";
   const formula = sanitizeTrackingSlug(serverEvt?.formula ?? params.formula);
-  const service =
-    (serverEvt?.service as AmServiceCode | null | undefined) ||
-    normalizeServiceCode(params.service, segment, formula) ||
-    "contact_commercial";
+
+  // G09 : liste positive stricte des 13 codes commerciaux (aucun fallback contact_commercial pour inconnu/vide/SAV/RH)
+  const serverServiceRaw = serverEvt?.service ? String(serverEvt.service).trim().toLowerCase() : null;
+  const resolvedService: AmServiceCode | null = serverServiceRaw
+    ? (isCommercialServiceCode(serverServiceRaw) ? serverServiceRaw : null)
+    : normalizeServiceCode(params.service, segment, formula);
+
+  if (!resolvedService || !isCommercialServiceCode(resolvedService)) {
+    return false;
+  }
+
+  const service: AmServiceCode = resolvedService;
   const leadType = inferLeadType(service, formula, serverEvt?.lead_type ?? params.leadType);
 
   const rawValue =

@@ -78,20 +78,29 @@ const PhoneSvg = () => (
   </svg>
 );
 
-function HomeClientInner() {
-  const { config } = useSiteConfig();
+function HomeSearchParamsSync({
+  onAudienceChange,
+}: {
+  onAudienceChange: (next: AudienceType) => void;
+}) {
   const searchParams = useSearchParams();
-
-  const [audience, setAudience] = useState<AudienceType>("part");
 
   useEffect(() => {
     const param = searchParams.get("audience") || searchParams.get("univers");
     if (param === "pro" || param === "entreprise" || param === "entreprises") {
-      setAudience("pro");
+      onAudienceChange("pro");
     } else if (param === "part" || param === "particulier" || param === "particuliers") {
-      setAudience("part");
+      onAudienceChange("part");
     }
-  }, [searchParams]);
+  }, [searchParams, onAudienceChange]);
+
+  return null;
+}
+
+export default function HomeClient() {
+  const { config } = useSiteConfig();
+
+  const [audience, setAudience] = useState<AudienceType>("part");
 
   const primaryPhone = config.phone_mobile_1 || "06 64 22 67 90";
   const primaryPhoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
@@ -1323,15 +1332,10 @@ function HomeClientInner() {
 
       <Footer />
     </div>
+    <Suspense fallback={null}>
+      <HomeSearchParamsSync onAudienceChange={setAudience} />
+    </Suspense>
     <MobileStickyBar audience={audience} />
     </>
-  );
-}
-
-export default function HomeClient() {
-  return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#f7faf9" }} />}>
-      <HomeClientInner />
-    </Suspense>
   );
 }

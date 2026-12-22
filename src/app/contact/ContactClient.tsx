@@ -64,24 +64,28 @@ function newUuid(): string {
   return `am_ct_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function ContactInner() {
+function ContactSearchParamsSync({
+  onProfileChange,
+}: {
+  onProfileChange: (next: ContactProfile) => void;
+}) {
   const searchParams = useSearchParams();
-  const { config } = useSiteConfig();
-  const formCardRef = useRef<HTMLDivElement>(null);
-
-  const paramProfile = searchParams.get("profil") as ContactProfile | null;
-  const [profile, setProfile] = useState<ContactProfile>(
-    paramProfile && ["private", "business", "existing", "job"].includes(paramProfile)
-      ? paramProfile
-      : "private"
-  );
 
   useEffect(() => {
     const p = searchParams.get("profil") as ContactProfile | null;
     if (p && ["private", "business", "existing", "job"].includes(p)) {
-      setProfile(p);
+      onProfileChange(p);
     }
-  }, [searchParams]);
+  }, [searchParams, onProfileChange]);
+
+  return null;
+}
+
+export default function ContactClient() {
+  const { config } = useSiteConfig();
+  const formCardRef = useRef<HTMLDivElement>(null);
+
+  const [profile, setProfile] = useState<ContactProfile>("private");
 
   const [city, setCity] = useState("");
   const [otherCity, setOtherCity] = useState("");
@@ -727,15 +731,10 @@ function ContactInner() {
         </section>
       </main>
 
+      <Suspense fallback={null}>
+        <ContactSearchParamsSync onProfileChange={setProfile} />
+      </Suspense>
       <Footer />
     </div>
-  );
-}
-
-export default function ContactClient() {
-  return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "#f6f9f7" }} />}>
-      <ContactInner />
-    </Suspense>
   );
 }
