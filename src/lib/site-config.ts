@@ -55,8 +55,13 @@ export interface SiteConfig {
   updated_at?: string;
 }
 
+export const OFFICIAL_LEGAL_NAME = "AGENCE MENAGE SARL AU";
+
+export const OFFICIAL_SIEGE_ADDRESS =
+  "96, boulevard d’Anfa, Résidence Le Printemps d’Anfa, 7e étage, n° 71, Casablanca, Maroc";
+
 export const OFFICIAL_CASA_ADDRESS =
-  "36, boulevard d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca";
+  "36, boulevard d’Anfa, Résidence Anafee A, n° 78, 7e étage, Casablanca";
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   phone_mobile_1: "06 64 22 67 90",

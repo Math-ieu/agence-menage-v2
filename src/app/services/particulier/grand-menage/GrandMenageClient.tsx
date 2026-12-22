@@ -6,6 +6,7 @@ import "@/styles/base.css";
 import "@/styles/grand-menage.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
@@ -85,6 +86,7 @@ export default function GrandMenageClient() {
   const [whatsappPrefix, setWhatsappPrefix] = useState("+212");
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [acceptScope, setAcceptScope] = useState(false);
+  const [earlyStartRequested, setEarlyStartRequested] = useState(false);
 
   const [errorStep1, setErrorStep1] = useState("");
   const [errorStep2, setErrorStep2] = useState("");
@@ -251,6 +253,9 @@ export default function GrandMenageClient() {
           promo_code: appliedPromo?.code || undefined,
           landmark: landmark.trim() || undefined,
           accepted_scope: acceptScope,
+          cgv_version: "2026-12-rc4-particuliers",
+          cgv_accepted_at: new Date().toISOString(),
+          early_start_requested: earlyStartRequested,
         },
       });
 
@@ -1050,11 +1055,7 @@ export default function GrandMenageClient() {
                       </div>
 
                       <div className="scope-check">
-                        <p className="am-privacy-notice">
-                          Vos informations servent à traiter votre demande.{" "}
-                          <Link href="/confidentialite">Confidentialité</Link> ·{" "}
-                          <Link href="/conditions-generales">Conditions générales</Link>.
-                        </p>
+                        <FormPrivacyNotice variant="reservation" className="mb-3" />
                         <label>
                           <input
                             id="gm-scope"
@@ -1068,18 +1069,40 @@ export default function GrandMenageClient() {
                             }}
                           />
                           <span>
-                            J&apos;ai lu et compris le{" "}
+                            J&apos;ai lu et j&apos;accepte le{" "}
                             <a
                               href="#prestations"
                               style={{ textDecoration: "underline", color: "var(--green)" }}
                             >
                               périmètre du Grand Ménage
-                            </a>
-                            , ses exclusions et les conditions de ma demande. Je comprends que la
-                            disponibilité sera confirmée par l&apos;équipe.
+                            </a>{" "}
+                            et les{" "}
+                            <Link
+                              href="/conditions-generales"
+                              target="_blank"
+                              style={{ textDecoration: "underline", color: "var(--green)", fontWeight: 700 }}
+                            >
+                              conditions générales de vente des particuliers (FR / AR téléchargeables)
+                            </Link>
+                            . *
                           </span>
                         </label>
                         <FieldErrorText id="err-gm-scope" message={fieldErrors["gm-scope"]} />
+
+                        <label style={{ marginTop: 8 }}>
+                          <input
+                            id="gm-early-start"
+                            type="checkbox"
+                            checked={earlyStartRequested}
+                            onChange={(e) => setEarlyStartRequested(e.target.checked)}
+                          />
+                          <span>
+                            (Facultatif · Loi 31-08) Je demande que le service commence avant la
+                            fin des sept jours francs. Je comprends que, sauf accord contraire, mon
+                            droit de rétractation prend fin dès le commencement effectif de la
+                            prestation avec mon accord dans ce délai.
+                          </span>
+                        </label>
                       </div>
 
                       {errorStep2 && (

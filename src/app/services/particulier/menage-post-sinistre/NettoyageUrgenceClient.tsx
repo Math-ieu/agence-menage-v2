@@ -7,6 +7,7 @@ import "@/styles/b2b.css";
 import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
 import {
@@ -772,11 +773,7 @@ export default function NettoyageUrgenceClient() {
                         Vos coordonnées serviront à traiter votre demande d’étude. Aucun prix ni
                         délai n’est garanti avant validation technique.
                       </p>
-                      <p className="am-privacy-notice">
-                        Vos informations servent à traiter votre demande.{" "}
-                        <Link href="/confidentialite">Confidentialité</Link> ·{" "}
-                        <Link href="/conditions-generales">Conditions générales</Link>.
-                      </p>
+                      <FormPrivacyNotice variant="devis" className="mb-3" />
 
                       <button type="submit" className="btn full" disabled={submitting}>
                         {submitting ? "Envoi en cours…" : "Envoyer ma demande d’évaluation"}

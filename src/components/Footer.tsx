@@ -8,7 +8,11 @@ import SafeEmailLink from "./SafeEmailLink";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { openCookieSettings } from "@/lib/consent";
 import { trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
-import { DEFAULT_SITE_CONFIG } from "@/lib/site-config";
+import {
+  DEFAULT_SITE_CONFIG,
+  OFFICIAL_LEGAL_NAME,
+  OFFICIAL_SIEGE_ADDRESS,
+} from "@/lib/site-config";
 import logoPlaceholder from "@/assets/LOGO-AGENCE-MENAGE.webp";
 
 function isSafeHttpsUrl(value?: string | null): string | null {
@@ -271,7 +275,15 @@ const Footer = () => {
               <li className="flex items-start gap-2.5 text-xs leading-snug pt-1">
                 <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
                 <div>
-                  <span className="font-bold text-white block">{casaLabel}</span>
+                  <span className="font-bold text-white block">Siège social &amp; courrier</span>
+                  <span className="text-[#d3e6dd]/80">{OFFICIAL_SIEGE_ADDRESS}</span>
+                </div>
+              </li>
+
+              <li className="flex items-start gap-2.5 text-xs leading-snug">
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
+                <div>
+                  <span className="font-bold text-white block">Accueil commercial — {casaLabel}</span>
                   <span className="text-[#d3e6dd]/80">{casaAddress}</span>
                 </div>
               </li>
@@ -302,7 +314,7 @@ const Footer = () => {
 
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 pt-2 border-t border-white/10 text-xs">
             <p className="text-[#d3e6dd]/75 font-medium m-0">
-              © 2026 Agence Ménage — Tous droits réservés.
+              © 2026 {OFFICIAL_LEGAL_NAME} — RC Casablanca 704771 · IF 71002832 · ICE 003854034000063.
             </p>
             <nav aria-label="Liens légaux" className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
               {legalLinks.map((link) => (

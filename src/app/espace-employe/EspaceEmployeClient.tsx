@@ -326,6 +326,8 @@ export default function EspaceEmployeClient() {
   const [phone, setPhone] = useState("");
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [consent, setConsent] = useState(false);
+  const [consentFutureMissions, setConsentFutureMissions] = useState(false);
+  const [showRhPrivacyDetails, setShowRhPrivacyDetails] = useState(false);
 
   const [fieldError, setFieldError] = useState<FieldErrorState | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -595,6 +597,8 @@ export default function EspaceEmployeClient() {
       const availFr = findLabel(AVAILABILITIES, availability, "fr");
       const missionsFr = missions.map((m) => findLabel(MISSIONS, m, "fr"));
 
+      const capturedAt = new Date().toISOString();
+      const rhPolicyVersion = "2026-12-rc4-rh-v1";
       const notesParts = [
         `Langue du formulaire : ${lang === "ar" ? "الدارجة (Darija)" : "Français"}`,
         `Poste recherché : ${jobFr}`,
@@ -604,6 +608,8 @@ export default function EspaceEmployeClient() {
         `Disponibilité : ${availFr}`,
         `Missions souhaitées : ${missionsFr.join(", ")}`,
         cvFile ? `CV joint : ${cvFile.name}` : "CV : Non fourni",
+        `Accord candidature : Oui (${rhPolicyVersion}, ${capturedAt})`,
+        `Accord futures missions (2 ans max hors CV) : ${consentFutureMissions ? "Oui" : "Non"}`,
       ];
 
       await createContactLead({
@@ -618,6 +624,11 @@ export default function EspaceEmployeClient() {
         source_page: "/espace-employe",
         attachment_ids: attachmentIds,
         idempotency_key: idempotencyKeyRef.current,
+        consent_application: true,
+        consent_future_missions: consentFutureMissions,
+        consent_language: lang === "ar" ? "ary" : "fr",
+        consent_policy_version: rhPolicyVersion,
+        consent_captured_at: capturedAt,
       });
 
       setSubmitted(true);
@@ -1156,8 +1167,8 @@ export default function EspaceEmployeClient() {
                       {renderFieldError("cv")}
                       <p className="reNote">
                         {txt(
-                          "PDF, DOC, DOCX, JPG, JPEG ou PNG, 5 Mo maximum.",
-                          "PDF ولا DOC ولا DOCX ولا JPG/JPEG/PNG، ما يفوتش 5 ميغا."
+                          "CV facultatif • PDF, DOC, DOCX, JPG, JPEG ou PNG • 5 Mo maximum. N’envoyez ni CIN, ni casier judiciaire, ni certificat médical ici.",
+                          "السيرة الذاتية ماشي ضرورية. إلا بغيتي تصيفطها (PDF • DOC • DOCX • JPG • JPEG • PNG)، ما تفوتش 5 ميغا. ما تصيفطش هنا البطاقة الوطنية ولا السجل العدلي ولا شهادة طبية."
                         )}
                       </p>
                     </fieldset>
@@ -1171,15 +1182,125 @@ export default function EspaceEmployeClient() {
                       ))}
                     </div>
 
-                    <p className="am-privacy-notice">
-                      <Link href="/confidentialite#recrutement">
-                        {txt(
-                          "Confidentialité de votre candidature",
-                          "سرية المعلومات ديال طلب الخدمة"
+                    {/* Notice pré-collecte RH FR / Darija (02_Textes_site_FR_AR.html p. 11) */}
+                    <div
+                      style={{
+                        background: "#f4faf7",
+                        border: "1px solid #cce3da",
+                        borderRadius: 12,
+                        padding: "12px 14px",
+                        marginBottom: 12,
+                        fontSize: 13,
+                        lineHeight: 1.6,
+                        color: "#1e3a34",
+                      }}
+                    >
+                      <p style={{ margin: 0 }}>
+                        {lang === "ar" ? (
+                          <>
+                            <strong>AGENCE MENAGE SARL AU</strong> هي المسؤولة على المعلومات ديالك.
+                            الخانات اللي فيها النجمة (*) ضرورية باش نقراو الطلب ديالك. الخانات
+                            الأخرى اختيارية. إلا بغيتي تشوف المعلومات ديالك أو تصلحها أو تعترض على
+                            استعمالها، راسلنا فـ{" "}
+                            <a
+                              href="mailto:contact@agencemenage.ma"
+                              style={{ color: "#006b69", fontWeight: 700, textDecoration: "underline" }}
+                            >
+                              contact@agencemenage.ma
+                            </a>
+                            .{" "}
+                          </>
+                        ) : (
+                          <>
+                            <strong>AGENCE MENAGE SARL AU</strong> · Les champs * sont nécessaires à
+                            l&apos;étude de votre candidature. Sans les champs obligatoires nous
+                            pourrions ne pas pouvoir donner suite. Les autres sont facultatifs.
+                            Accès, rectification et opposition auprès de{" "}
+                            <a
+                              href="mailto:contact@agencemenage.ma"
+                              style={{ color: "#006b69", fontWeight: 700, textDecoration: "underline" }}
+                            >
+                              contact@agencemenage.ma
+                            </a>
+                            .{" "}
+                          </>
                         )}
-                      </Link>
-                    </p>
+                        <button
+                          type="button"
+                          onClick={() => setShowRhPrivacyDetails((v) => !v)}
+                          aria-expanded={showRhPrivacyDetails}
+                          style={{
+                            background: "transparent",
+                            border: 0,
+                            padding: 0,
+                            color: "#006b69",
+                            fontWeight: 700,
+                            textDecoration: "underline",
+                            cursor: "pointer",
+                            fontSize: "inherit",
+                          }}
+                        >
+                          {showRhPrivacyDetails
+                            ? txt("Masquer", "خفي التفاصيل")
+                            : txt("En savoir plus", "المزيد")}
+                        </button>
+                      </p>
 
+                      {showRhPrivacyDetails && (
+                        <div
+                          style={{
+                            marginTop: 8,
+                            paddingTop: 8,
+                            borderTop: "1px solid #cce3da",
+                            fontSize: 12.5,
+                          }}
+                        >
+                          {lang === "ar" ? (
+                            <p style={{ margin: 0 }}>
+                              فريق التوظيف والناس المكلفين بالتقنيات المسموح ليهم كيستعملو المعلومات
+                              باش نقراو الطلب ونتاصلو بيك (خوادم في باريس وأمستردام وتخزين الملفات
+                              في سان خوزي). كنمسحو السيرة الذاتية والنسخ ديالها فـ 180 يوم على الأكثر
+                              من نهار توصلنا بها. إلا ما تقبلش طلبك وما وافقتيش نتاصلو بيك من بعد،
+                              كنمسحو الملف ملي كيسالي التوظيف. فالإنترنت يقدرو ناس آخرين يشوفو
+                              المعلومات بلا إذن. ممكن نتاصلو بالمشغلين السابقين اللي عطيتينا
+                              المعلومات ديالهم باش نتأكدو من التجربة ديالك. تقدر توضح أي اختلاف قبل
+                              القرار.{" "}
+                              <Link
+                                href="/confidentialite"
+                                style={{ color: "#006b69", fontWeight: 700, textDecoration: "underline" }}
+                              >
+                                سياسة الخصوصية
+                              </Link>
+                              .
+                            </p>
+                          ) : (
+                            <p style={{ margin: 0 }}>
+                              Notre équipe recrutement et nos prestataires techniques habilités
+                              (hébergement site Paris, API/base Amsterdam, stockage fichiers San
+                              Jose) utilisent vos informations pour examiner votre demande et vous
+                              contacter. CV et copies supprimés dès que possible et sous 180 jours
+                              après réception. Sans accord pour de futures missions, dossier non
+                              retenu supprimé dès la clôture. Avec accord, nous conservons les
+                              renseignements utiles hors CV pendant deux ans maximum dès le dépôt.
+                              Retrait à tout moment par courriel à contact@agencemenage.ma. Sur
+                              Internet, des tiers non autorisés peuvent intercepter des
+                              informations. Nous pouvons vérifier vos références auprès des anciens
+                              employeurs dont vous nous avez communiqué les coordonnées ; vous
+                              pourrez expliquer tout écart avant notre décision.{" "}
+                              <Link
+                                href="/confidentialite"
+                                style={{ color: "#006b69", fontWeight: 700, textDecoration: "underline" }}
+                              >
+                                Politique de confidentialité
+                              </Link>
+                              .
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Choix 1 (requis pour la candidature en cours, décoché par défaut) */}
                     <label className="reConsent">
                       <input
                         id="consent"
@@ -1197,20 +1318,28 @@ export default function EspaceEmployeClient() {
                         }
                       />
                       <span>
-                        {lang === "ar" ? (
-                          <>
-                            كنوافق تستعمل{" "}
-                            <bdi dir="ltr" style={{ display: "inline-block" }}>
-                              Agence Ménage
-                            </bdi>{" "}
-                            المعلومات ديالي باش تدرس طلب الخدمة ديالي. *
-                          </>
-                        ) : (
-                          "J’accepte que mes informations soient utilisées pour traiter ma candidature. *"
-                        )}
+                        {lang === "ar"
+                          ? "كنوافق على استعمال المعلومات ديالي لدراسة طلب الخدمة ديالي. *"
+                          : "J’accepte l’utilisation de mes données pour ma candidature. *"}
                       </span>
                     </label>
                     {renderFieldError("consent")}
+
+                    {/* Choix 2 (distinct, facultatif, décoché par défaut — refus ne bloque jamais) */}
+                    <label className="reConsent" style={{ marginTop: 8 }}>
+                      <input
+                        id="consentFutureMissions"
+                        name="consentFutureMissions"
+                        type="checkbox"
+                        checked={consentFutureMissions}
+                        onChange={(e) => setConsentFutureMissions(e.target.checked)}
+                      />
+                      <span>
+                        {lang === "ar"
+                          ? "كنوافق تعاودو تتاصلو بيا على ود مهام أخرى لمدة عامين. هاد الاختيار ما كيأثرش على طلبي الحالي. غير المعلومات الضرورية بلا السيرة الذاتية كتبقى حتى لعامين من نهار دفعت الطلب. نقدر نسحب الموافقة فأي وقت."
+                          : "J’accepte d’être recontacté(e) pour de futures missions pendant deux ans (facultatif : un refus ne change rien à la candidature en cours ; seules les informations utiles hors CV sont conservées au plus deux ans dès le dépôt, avec retrait à tout moment)."}
+                      </span>
+                    </label>
                     {renderFieldError("submit")}
 
                     <button className="btn" type="submit" disabled={submitting}>
@@ -1381,11 +1510,11 @@ export default function EspaceEmployeClient() {
 
           <div className="footBottom">
             <Link href="/mentions-legales">{txt("Mentions légales", "معلومات قانونية")}</Link> ·{" "}
-            <Link href="/confidentialite#recrutement">
+            <Link href="/confidentialite">
               {txt("Confidentialité des candidatures", "سرية معلومات طلب الخدمة")}
             </Link>
             <br />
-            <bdi dir="ltr">© Agence Ménage — Maroc</bdi>
+            <bdi dir="ltr">© AGENCE MENAGE SARL AU — RC Casablanca 704771 · contact@agencemenage.ma</bdi>
           </div>
         </div>
       </footer>

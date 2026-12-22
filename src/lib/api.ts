@@ -284,6 +284,12 @@ export interface ContactLeadPayload {
   idempotency_key?: string;
   attachment_ids?: string[];
   marketing_attribution?: MarketingAttributionPayload;
+  // CNDP-05 / CNDP-06 : preuves de consentement recrutement
+  consent_application?: boolean;
+  consent_future_missions?: boolean;
+  consent_language?: string;
+  consent_policy_version?: string;
+  consent_captured_at?: string;
 }
 
 export async function createContactLead(
@@ -298,9 +304,13 @@ export async function createContactLead(
   tracking_event?: Partial<AmDataLayerEventPayload>;
 }> {
   try {
+    // CNDP-05 / CNDP-12 : aucune donnée d'attribution publicitaire sur recrutement (candidat) ni SAV
+    const isNonCommercialFlow = payload.segment === 'candidat' || payload.segment === 'sav';
     const attribution =
-      payload.marketing_attribution ||
-      (typeof window !== 'undefined' ? getAttributionPayload() : undefined);
+      isNonCommercialFlow
+        ? undefined
+        : payload.marketing_attribution ||
+          (typeof window !== 'undefined' ? getAttributionPayload() : undefined);
 
     const enrichedPayload: ContactLeadPayload = {
       ...payload,

@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
@@ -253,6 +254,7 @@ export default function MenageStandardClient() {
   const [otherWhatsPrefix, setOtherWhatsPrefix] = useState("+212");
   const [otherWhatsNumber, setOtherWhatsNumber] = useState("");
   const [accepted, setAccepted] = useState(false);
+  const [earlyStartRequested, setEarlyStartRequested] = useState(false);
 
   // Errors & Submission
   const [errorStep1, setErrorStep1] = useState("");
@@ -527,6 +529,9 @@ export default function MenageStandardClient() {
           promo_code: appliedPromo?.code || undefined,
           landmark: landmark.trim() || undefined,
           accepted_scope: accepted,
+          cgv_version: "2026-12-rc4-particuliers",
+          cgv_accepted_at: new Date().toISOString(),
+          early_start_requested: earlyStartRequested,
         },
       });
 
@@ -1791,11 +1796,10 @@ export default function MenageStandardClient() {
                         </div>
                       </details>
 
-                      <p className="am-privacy-notice">
-                        Vos informations servent à traiter votre demande.{" "}
-                        <Link href="/confidentialite">Confidentialité</Link> ·{" "}
-                        <Link href="/conditions-generales">Conditions générales</Link>.
-                      </p>
+                      <FormPrivacyNotice
+                        variant={mode === "subscription" ? "abonnement" : "reservation"}
+                        className="mb-3"
+                      />
 
                       <label className="rc3-checkline">
                         <input
@@ -1810,10 +1814,35 @@ export default function MenageStandardClient() {
                           }}
                         />
                         <span>
-                          J&apos;ai pris connaissance du périmètre et des conditions de ma demande.
+                          J&apos;accepte le récapitulatif et les{" "}
+                          <Link
+                            href="/conditions-generales"
+                            target="_blank"
+                            style={{ textDecoration: "underline", color: "var(--green)", fontWeight: 700 }}
+                          >
+                            conditions générales de vente des particuliers (FR / AR téléchargeables)
+                          </Link>
+                          . *
                         </span>
                       </label>
                       <FieldErrorText id="err-accepted" message={fieldErrors.accepted} />
+
+                      <label className="rc3-checkline" style={{ marginTop: 8 }}>
+                        <input
+                          id="early-start"
+                          type="checkbox"
+                          checked={earlyStartRequested}
+                          onChange={(e) => setEarlyStartRequested(e.target.checked)}
+                        />
+                        <span>
+                          (Facultatif · Loi 31-08) Je demande que le service commence le{" "}
+                          <strong>{date}</strong>
+                          {timeType === "fixed" ? ` à ${fixedTime}` : ""}, avant la fin des sept
+                          jours francs. Je comprends que, sauf accord contraire, mon droit de
+                          rétractation prend fin dès le commencement effectif de la prestation avec
+                          mon accord dans ce délai.
+                        </span>
+                      </label>
 
                       {errorStep2 && (
                         <p className="rc3-error" role="alert">

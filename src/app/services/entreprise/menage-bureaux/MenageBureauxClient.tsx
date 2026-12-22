@@ -7,6 +7,7 @@ import "@/styles/base.css";
 import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import B2bReferences from "@/components/B2bReferences";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
@@ -1349,6 +1350,15 @@ export default function MenageBureauxClient() {
                             .
                           </p>
                         )}
+                      </div>
+                    )}
+                    {step === 2 && (
+                      <div style={{ marginBottom: 12 }}>
+                        <FormPrivacyNotice variant="devis" />
+                        <p style={{ margin: "6px 0 0", fontSize: 12, color: "#475569" }}>
+                          Prestation professionnelle B2B : soumise au devis et aux conditions
+                          commerciales professionnelles dédiées (hors CGV des particuliers).
+                        </p>
                       </div>
                     )}
                     <button

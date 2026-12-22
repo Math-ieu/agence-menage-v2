@@ -84,18 +84,18 @@ export default function CookieConsentBanner() {
             </div>
             <div className="text-sm text-slate-700 leading-relaxed">
               <p className="font-bold text-slate-900 mb-1">
-                Respect de votre vie privée (Loi 09-08 / CNDP)
+                Votre confidentialité
               </p>
               <p>
-                Nous utilisons des traceurs techniques indispensables au fonctionnement du site et,
-                uniquement avec votre accord, des cookies de mesure d&apos;audience et de publicité.
-                Votre choix est conservé 6 mois maximum et reste modifiable à tout moment en pied de
-                page.{" "}
+                Les cookies nécessaires assurent le fonctionnement du site. Avec votre accord, nous
+                pouvons mesurer la fréquentation et évaluer nos campagnes commerciales. Votre choix
+                (accord ou refus) est conservé au maximum 180 jours, sans prolongation automatique,
+                et reste modifiable à tout moment dans « Gérer mes cookies ».{" "}
                 <Link
-                  href="/confidentialite"
+                  href="/confidentialite#cookies"
                   className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
                 >
-                  Politique de confidentialité
+                  En savoir plus
                 </Link>
                 .
               </p>
@@ -122,14 +122,15 @@ export default function CookieConsentBanner() {
                 </span>
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Sécurité, enregistrement de votre demande et mémorisation de votre choix de
-                consentement.
+                Faire fonctionner le site, le protéger et mémoriser vos choix. Identifiants de
+                session, préférences et informations techniques. Ces fonctions indispensables
+                restent actives.
               </p>
             </div>
 
             <label className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5 cursor-pointer flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-slate-900">Mesure d&apos;audience</span>
+                <span className="font-bold text-slate-900">Mesure d&apos;audience · facultatif</span>
                 <input
                   type="checkbox"
                   checked={analyticsEnabled}
@@ -138,13 +139,14 @@ export default function CookieConsentBanner() {
                 />
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Statistiques anonymisées de fréquentation et performance des pages (GA4).
+                Comprendre les pages consultées et les difficultés de navigation à partir des
+                visites et interactions, sans établir de profil personnel (GA4).
               </p>
             </label>
 
             <label className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5 cursor-pointer flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-slate-900">Publicité &amp; conversions</span>
+                <span className="font-bold text-slate-900">Publicité et conversions · facultatif</span>
                 <input
                   type="checkbox"
                   checked={advertisingEnabled}
@@ -153,8 +155,9 @@ export default function CookieConsentBanner() {
                 />
               </div>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Mesure de l&apos;efficacité de nos campagnes (Google Ads, Meta Ads) et attribution
-                de provenance.
+                Relier une publicité à une demande commerciale (hors SAV/RH) grâce à des
+                identifiants de clic, de navigateur et d&apos;événement (attribution limitée à 30
+                jours).
               </p>
             </label>
           </div>

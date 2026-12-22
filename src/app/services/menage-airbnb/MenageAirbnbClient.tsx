@@ -6,6 +6,7 @@ import "@/styles/base.css";
 import "@/styles/airbnb.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
 import {
@@ -522,11 +523,7 @@ export default function MenageAirbnbClient() {
                           </p>
                         )}
 
-                        <p className="am-privacy-notice">
-                          Vos informations servent à traiter votre demande.{" "}
-                          <Link href="/confidentialite">Confidentialité</Link> ·{" "}
-                          <Link href="/conditions-generales">Conditions générales</Link>.
-                        </p>
+                        <FormPrivacyNotice variant="devis" className="mb-3" />
 
                         <button type="submit" disabled={isSubmitting} className="btn full">
                           {isSubmitting

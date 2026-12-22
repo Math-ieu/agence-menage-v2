@@ -6,6 +6,7 @@ import "@/styles/base.css";
 import "@/styles/b2b.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import B2bReferences from "@/components/B2bReferences";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
@@ -686,10 +687,9 @@ export default function MenageFinChantierEntrepriseClient() {
                         Vos coordonnées servent à traiter votre demande. Aucun prix ou délai
                         confirmé avant devis.
                       </p>
-                      <p className="am-privacy-notice">
-                        Vos informations servent à traiter votre demande.{" "}
-                        <Link href="/confidentialite">Confidentialité</Link> ·{" "}
-                        <Link href="/conditions-generales">Conditions générales</Link>.
+                      <FormPrivacyNotice variant="devis" className="mb-3" />
+                      <p style={{ margin: "0 0 10px", fontSize: 12, color: "#475569" }}>
+                        Prestation professionnelle B2B : régie par devis et contrat professionnel distinct (hors CGV des particuliers).
                       </p>
 
                       <button className="btn full" type="submit" disabled={submitting}>
