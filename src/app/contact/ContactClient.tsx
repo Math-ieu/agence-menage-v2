@@ -295,6 +295,7 @@ export default function ContactClient() {
                 <p className="micro">
                   Accueil général : {primaryPhone} · WhatsApp : {waDisplay}
                 </p>
+                <FormPrivacyNotice variant="whatsapp" className="mt-2 mb-2" />
                 <a href={`mailto:${config.email_contact || "contact@agencemenage.ma"}`}>
                   {config.email_contact || "contact@agencemenage.ma"}
                 </a>

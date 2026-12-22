@@ -106,7 +106,7 @@ const Footer = () => {
     config.bureau_rabat_address || "Avenue Hassan II, centre commercial Reda, porte G, appt. 49";
 
   return (
-    <footer className="am-site-footer bg-[#103e35] text-[#d3e6dd] font-sans pb-20 md:pb-0">
+    <footer className="am-site-footer bg-[#103e35] text-[#d3e6dd] font-sans pb-20 min-[1051px]:pb-0">
       {/* Main container (structure RC3 : bloc marque + grille 4 colonnes) */}
       <div className="mx-auto max-w-[1200px] w-full px-5 md:px-8 pt-12 pb-10">
         {/* Top brand bar (logo blanc design ancien + réseaux sociaux Facebook / Instagram) */}
@@ -252,6 +252,15 @@ const Footer = () => {
                   >
                     {phoneMobile2} (WhatsApp)
                   </a>
+                  <span className="text-[11px] font-normal leading-snug text-[#d3e6dd]/75 mb-1">
+                    Échange via WhatsApp (service tiers) : évitez les documents sensibles.{" "}
+                    <Link
+                      href="/confidentialite"
+                      className="underline text-[#d3e6dd] hover:text-white inline-flex items-center min-h-[32px]"
+                    >
+                      Confidentialité
+                    </Link>
+                  </span>
                   <a
                     href={`tel:${phoneFixeIntl}`}
                     onClick={() => trackPhoneClick("footer_fixe")}
@@ -321,7 +330,7 @@ const Footer = () => {
                 <span key={link.href} className="inline-flex items-center gap-2">
                   <Link
                     href={link.href}
-                    className="text-[#d3e6dd]/80 hover:text-white transition-colors"
+                    className="text-[#d3e6dd]/80 hover:text-white transition-colors min-h-[44px] inline-flex items-center"
                   >
                     {link.label}
                   </Link>
@@ -331,7 +340,7 @@ const Footer = () => {
               <button
                 type="button"
                 onClick={openCookieSettings}
-                className="text-[#d3e6dd]/80 hover:text-white transition-colors underline-offset-2 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                className="text-[#d3e6dd]/80 hover:text-white transition-colors underline-offset-2 hover:underline bg-transparent border-0 p-0 cursor-pointer min-h-[44px] inline-flex items-center"
               >
                 Gérer mes cookies
               </button>

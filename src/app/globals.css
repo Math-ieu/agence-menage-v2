@@ -252,3 +252,25 @@ textarea[aria-invalid="true"] {
   border-color: #d92d20 !important;
   box-shadow: 0 0 0 2px rgba(217, 45, 32, 0.14);
 }
+
+/* R07 / R08 : Anti-zoom Safari iOS (champs >= 16px sur mobile sans bloquer le zoom) & cibles tactiles */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 20px;
+    min-height: 20px;
+  }
+
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 44px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}

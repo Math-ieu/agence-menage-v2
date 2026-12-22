@@ -404,8 +404,15 @@ export default function Header() {
                 >
                   Appeler le {primaryPhone}
                 </a>
-                <small style={{ display: "block", marginTop: 12, color: "#4d665d", fontSize: 13 }}>
-                  WhatsApp s&apos;ouvre dans une autre fenêtre. Réponse selon la disponibilité de notre équipe.
+                <small style={{ display: "block", marginTop: 12, color: "#4d665d", fontSize: 13, lineHeight: 1.45 }}>
+                  WhatsApp s&apos;ouvre dans une autre fenêtre (service tiers). Évitez d&apos;y envoyer des documents sensibles (CIN, justificatifs).{" "}
+                  <Link
+                    href="/confidentialite"
+                    onClick={() => setHelpOpen(false)}
+                    style={{ color: "#007e70", textDecoration: "underline", fontWeight: 600 }}
+                  >
+                    Confidentialité
+                  </Link>
                 </small>
               </div>
             )}
@@ -433,8 +440,15 @@ export default function Header() {
                 >
                   تواصل معنا فالواتساب
                 </a>
-                <small style={{ display: "block", marginTop: 12, color: "#4d665d", fontSize: 13 }}>
-                  الواتساب كيتحل فنافذة أخرى. الجواب حسب توفر الفريق.
+                <small style={{ display: "block", marginTop: 12, color: "#4d665d", fontSize: 13, lineHeight: 1.5 }}>
+                  الواتساب كيتحل فنافذة أخرى (خدمة خارجية). تجنب صيفط وثائق حساسة بحال بطاقة التعريف.{" "}
+                  <Link
+                    href="/confidentialite"
+                    onClick={() => setHelpOpen(false)}
+                    style={{ color: "#007e70", textDecoration: "underline", fontWeight: 600 }}
+                  >
+                    سياسة الخصوصية
+                  </Link>
                 </small>
               </div>
             )}
@@ -462,8 +476,15 @@ export default function Header() {
                 >
                   Message us on WhatsApp
                 </a>
-                <small style={{ display: "block", marginTop: 12, color: "#4d665d", fontSize: 13 }}>
-                  WhatsApp opens in a new window. Reply subject to team availability.
+                <small style={{ display: "block", marginTop: 12, color: "#4d665d", fontSize: 13, lineHeight: 1.45 }}>
+                  WhatsApp opens in a new window (third-party service). Please avoid sending sensitive ID documents.{" "}
+                  <Link
+                    href="/confidentialite"
+                    onClick={() => setHelpOpen(false)}
+                    style={{ color: "#007e70", textDecoration: "underline", fontWeight: 600 }}
+                  >
+                    Privacy notice
+                  </Link>
                 </small>
               </div>
             )}

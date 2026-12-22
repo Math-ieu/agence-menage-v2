@@ -51,7 +51,7 @@ export default function MobileServiceDock({
       <div
         role="region"
         aria-label={ariaLabel || "Action recrutement"}
-        className="font-v32 flex md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/[0.97] border-t border-[#dbe9e2] shadow-[0_-4px_23px_rgba(9,45,32,0.11)] gap-[7px] px-[10px] pt-[7px] pb-[calc(8px+env(safe-area-inset-bottom))]"
+        className="font-v32 flex min-[1051px]:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/[0.97] border-t border-[#dbe9e2] shadow-[0_-4px_23px_rgba(9,45,32,0.11)] gap-[7px] px-[10px] pt-[7px] pb-[calc(8px+env(safe-area-inset-bottom))]"
       >
         {onCtaClick ? (
           <button
@@ -77,7 +77,7 @@ export default function MobileServiceDock({
     <div
       role="region"
       aria-label="Actions rapides"
-      className="font-v32 flex md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/[0.97] border-t border-[#dbe9e2] shadow-[0_-4px_23px_rgba(9,45,32,0.11)] gap-[7px] px-[10px] pt-[7px] pb-[calc(8px+env(safe-area-inset-bottom))]"
+      className="font-v32 flex min-[1051px]:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/[0.97] border-t border-[#dbe9e2] shadow-[0_-4px_23px_rgba(9,45,32,0.11)] gap-[7px] px-[10px] pt-[7px] pb-[calc(8px+env(safe-area-inset-bottom))]"
     >
       <a
         href={primaryPhoneHref}
