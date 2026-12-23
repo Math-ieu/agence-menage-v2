@@ -33,9 +33,9 @@ const STATIC_301_REDIRECTS: Record<string, string> = {
   // Ancienne route Nettoyage urgence -> Post-sinistre particuliers
   "/services/particulier/nettoyage-urgence": "/services/particulier/menage-post-sinistre",
   "/services/particulier/nettoyage-urgence/merci": "/services/particulier/menage-post-sinistre",
-  // Ancienne route Ménage déménagement -> Accueil
-  "/services/particulier/menage-demenagement": "/",
-  "/services/particulier/menage-demenagement/merci": "/",
+  // Ancienne route Ménage déménagement -> Grand ménage (arbitrage A11 / A16-D)
+  "/services/particulier/menage-demenagement": "/services/particulier/grand-menage",
+  "/services/particulier/menage-demenagement/merci": "/services/particulier/grand-menage",
   // Anciennes pages /merci des parcours actifs
   "/services/particulier/menage-standard/merci": "/services/particulier/menage-standard",
   "/services/particulier/grand-menage/merci": "/services/particulier/grand-menage",
