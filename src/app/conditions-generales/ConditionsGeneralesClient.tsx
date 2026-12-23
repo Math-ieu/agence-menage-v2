@@ -13,8 +13,6 @@ interface CgvArticle {
   subsections?: { subtitle: string; paragraphs: string[] }[];
 }
 
-const CGV_VERSION = "V6 RC4 — Version de préproduction (21/12/2026)";
-
 const FR_ARTICLES: CgvArticle[] = [
   {
     id: "art-1",
@@ -208,49 +206,9 @@ const AR_ARTICLES: CgvArticle[] = [
   },
 ];
 
-function buildDurableHtml(lang: CgvLang): string {
-  const articles = lang === "ar" ? AR_ARTICLES : FR_ARTICLES;
-  const dir = lang === "ar" ? "rtl" : "ltr";
-  const title =
-    lang === "ar"
-      ? "الشروط العامة للبيع للأفراد — AGENCE MENAGE SARL AU"
-      : "Conditions Générales de Vente des particuliers — AGENCE MENAGE SARL AU";
-
-  const bodyHtml = articles
-    .map((art) => {
-      const pHtml = art.paragraphs.map((p) => `<p>${p}</p>`).join("");
-      const subHtml = (art.subsections || [])
-        .map(
-          (s) =>
-            `<h3>${s.subtitle}</h3>${s.paragraphs.map((p) => `<p>${p}</p>`).join("")}`
-        )
-        .join("");
-      return `<section><h2>${art.title}</h2>${pHtml}${subHtml}</section>`;
-    })
-    .join("");
-
-  return `<!doctype html><html lang="${lang}" dir="${dir}"><meta charset="utf-8"><title>${title}</title><style>body{font-family:Arial,sans-serif;max-width:800px;margin:24px auto;padding:0 16px;color:#193648;line-height:1.6}h1{color:#04685e;border-bottom:2px solid #168679;padding-bottom:8px}h2{color:#04685e;margin-top:20px}p{margin:8px 0}</style><body><h1>${title}</h1><p><small>${CGV_VERSION}</small></p>${bodyHtml}</body></html>`;
-}
-
 export default function ConditionsGeneralesClient() {
   const [lang, setLang] = useState<CgvLang>("fr");
   const articles = lang === "ar" ? AR_ARTICLES : FR_ARTICLES;
-
-  const handleDownloadDurableCopy = (targetLang: CgvLang) => {
-    const html = buildDurableHtml(targetLang);
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download =
-      targetLang === "ar"
-        ? "CGV_Particuliers_Agence_Menage_AR.html"
-        : "CGV_Particuliers_Agence_Menage_FR.html";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
@@ -328,9 +286,9 @@ export default function ConditionsGeneralesClient() {
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button
-            type="button"
-            onClick={() => handleDownloadDurableCopy("fr")}
+          <a
+            href="/documents/CGV_Particuliers_Agence_Menage_FR.pdf"
+            download="CGV_Particuliers_Agence_Menage_FR.pdf"
             style={{
               padding: "8px 14px",
               borderRadius: 10,
@@ -339,14 +297,16 @@ export default function ConditionsGeneralesClient() {
               color: "#0f172a",
               fontWeight: 600,
               fontSize: 13,
-              cursor: "pointer",
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
             }}
           >
-            Télécharger copie durable (FR)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDownloadDurableCopy("ar")}
+            Télécharger en PDF (FR)
+          </a>
+          <a
+            href="/documents/CGV_Particuliers_Agence_Menage_AR.pdf"
+            download="CGV_Particuliers_Agence_Menage_AR.pdf"
             style={{
               padding: "8px 14px",
               borderRadius: 10,
@@ -355,11 +315,13 @@ export default function ConditionsGeneralesClient() {
               color: "#0f172a",
               fontWeight: 600,
               fontSize: 13,
-              cursor: "pointer",
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
             }}
           >
-            تحميل نسخة دائمة (AR)
-          </button>
+            تحميل بصيغة PDF (AR)
+          </a>
         </div>
       </div>
 
@@ -379,8 +341,6 @@ export default function ConditionsGeneralesClient() {
           textAlign: lang === "ar" ? "right" : "left",
         }}
       >
-        <p style={{ margin: 0, fontSize: 12.5, color: "#64748b" }}>{CGV_VERSION}</p>
-
         {articles.map((art) => (
           <details
             key={art.id}
