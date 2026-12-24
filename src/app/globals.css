@@ -253,14 +253,18 @@ textarea[aria-invalid="true"] {
   box-shadow: 0 0 0 2px rgba(217, 45, 32, 0.14);
 }
 
-/* R07 / R08 : Anti-zoom Safari iOS (champs >= 16px sur mobile sans bloquer le zoom) & cibles tactiles */
-@media (max-width: 767px) {
+/* R07 : Anti-zoom Safari iOS / iPadOS (champs >= 16px sur mobile et tablette <= 1024px sans bloquer le zoom) */
+@media (max-width: 1024px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
   select,
-  textarea {
+  textarea,
+  [role="combobox"] {
     font-size: 16px !important;
   }
+}
 
+/* R08 : Cibles tactiles confortables sur mobile */
+@media (max-width: 767px) {
   input[type="checkbox"],
   input[type="radio"] {
     min-width: 20px;
