@@ -10,8 +10,26 @@ import {
   updateGoogleConsentMode,
 } from "@/lib/consent";
 
+const GTM_PUBLIC_ENABLED = process.env.NEXT_PUBLIC_GTM_ENABLED !== "false";
+const GTM_PREVIEW_STORAGE_KEY = "am_gtm_preview_session";
+
+function detectGtmPreviewSession(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("gtm_debug") || params.has("gtm_auth") || params.has("gtm_preview")) {
+      window.sessionStorage.setItem(GTM_PREVIEW_STORAGE_KEY, "1");
+      return true;
+    }
+    return window.sessionStorage.getItem(GTM_PREVIEW_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export default function TrackingScripts() {
   const [isProd, setIsProd] = useState(false);
+  const [gtmAllowed, setGtmAllowed] = useState(GTM_PUBLIC_ENABLED);
   const [hasOptionalConsent, setHasOptionalConsent] = useState(false);
   const [loadGtm, setLoadGtm] = useState(false);
 
@@ -20,6 +38,10 @@ export default function TrackingScripts() {
     if (hostname === "agencemenage.ma" || hostname === "www.agencemenage.ma") {
       setIsProd(true);
     }
+
+    const previewSession = detectGtmPreviewSession();
+    const canLoadGtm = GTM_PUBLIC_ENABLED || previewSession;
+    setGtmAllowed(canLoadGtm);
 
     ensureGoogleConsentDefault();
     const stored = getConsentPreferences();
@@ -34,7 +56,7 @@ export default function TrackingScripts() {
       const next = detail || getConsentPreferences();
       const nextAllowed = Boolean(next && (next.analytics || next.advertising));
       setHasOptionalConsent(nextAllowed);
-      if (nextAllowed) {
+      if (nextAllowed && canLoadGtm) {
         setLoadGtm(true);
       } else {
         setLoadGtm(false);
@@ -48,7 +70,7 @@ export default function TrackingScripts() {
   }, []);
 
   useEffect(() => {
-    if (!isProd || !hasOptionalConsent || loadGtm) return;
+    if (!isProd || !gtmAllowed || !hasOptionalConsent || loadGtm) return;
 
     const loadTracking = () => {
       setLoadGtm(true);
@@ -72,16 +94,16 @@ export default function TrackingScripts() {
 
     const timeoutId = setTimeout(loadTracking, 4000);
     return cleanup;
-  }, [isProd, hasOptionalConsent, loadGtm]);
+  }, [isProd, gtmAllowed, hasOptionalConsent, loadGtm]);
 
-  if (!isProd) {
+  if (!isProd || !gtmAllowed) {
     return null;
   }
 
   return (
     <>
       {/* Point d'entrée unique GTM-MCPC5PJJ (Consent Mode v2 default est déjà initialisé en synchrone dans <head> — GTM-01) */}
-      {hasOptionalConsent && loadGtm && (
+      {gtmAllowed && hasOptionalConsent && loadGtm && (
         <Script
           id="gtm-script"
           strategy="afterInteractive"
