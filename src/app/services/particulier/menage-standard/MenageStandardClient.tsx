@@ -686,6 +686,10 @@ export default function MenageStandardClient() {
                 <img
                   alt="Salon propre et lumineux — illustration du service Ménage Standard"
                   src="/assets/embedded/dda150ca619d7319c5bf.jpg"
+                  width={349}
+                  height={215}
+                  loading="lazy"
+                  decoding="async"
                 />
                 <small>Visuel illustratif</small>
               </div>

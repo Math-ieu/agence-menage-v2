@@ -145,6 +145,11 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
                   <img
                     src={featuredImageUrl}
                     alt={post.title}
+                    width={960}
+                    height={420}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
                     style={{
                       width: "100%",
                       maxHeight: 420,
@@ -190,6 +195,10 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
                         <img
                           src={item.image}
                           alt={item.caption || post.title}
+                          width={480}
+                          height={200}
+                          loading="lazy"
+                          decoding="async"
                           style={{
                             width: "100%",
                             height: 200,

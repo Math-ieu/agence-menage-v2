@@ -260,10 +260,22 @@ export default function GestionRhClient() {
                 *Selon les engagements contractuels. Durée du contrat négociée.
               </p>
               <div className="heroPhoto">
-                <img
-                  alt="Intervenante en tenue professionnelle, illustration de notre activité"
-                  src="/assets/embedded/d326b5638e720ceb8b6a.jpg"
-                />
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcSet="/assets/embedded/d326b5638e720ceb8b6a-480w.webp 480w, /assets/embedded/d326b5638e720ceb8b6a-800w.webp 800w"
+                    sizes="(max-width: 760px) 100vw, 520px"
+                  />
+                  <img
+                    alt="Intervenante en tenue professionnelle, illustration de notre activité"
+                    src="/assets/embedded/d326b5638e720ceb8b6a-800w.webp"
+                    width={800}
+                    height={1250}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                </picture>
                 <small>Équipe Agence Ménage • illustration de notre activité</small>
               </div>
             </div>

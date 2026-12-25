@@ -791,15 +791,27 @@ export default function EspaceEmployeClient() {
             </div>
 
             <figure className="about-hero-photo">
-              <img
-                alt="Agence Ménage"
-                src="/assets/embedded/30c8d403a78447488dd6.jpg"
-                width={640}
-                height={350}
-                loading="eager"
-                fetchPriority="high"
-                decoding="async"
-              />
+              <picture>
+                <source
+                  type="image/avif"
+                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
+                  sizes="(max-width: 760px) 100vw, 640px"
+                />
+                <source
+                  type="image/webp"
+                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                  sizes="(max-width: 760px) 100vw, 640px"
+                />
+                <img
+                  alt="Agence Ménage"
+                  src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
+                  width={640}
+                  height={350}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </picture>
               <figcaption>
                 {txt(
                   "Une photographie authentique de notre activité.",
@@ -1482,6 +1494,10 @@ export default function EspaceEmployeClient() {
                   alt="Agence Ménage"
                   className="am-footer-logo"
                   src="/assets/embedded/1b1891a868b5c9dc37a8.png"
+                  width={132}
+                  height={56}
+                  loading="lazy"
+                  decoding="async"
                 />
               </Link>
               <p>

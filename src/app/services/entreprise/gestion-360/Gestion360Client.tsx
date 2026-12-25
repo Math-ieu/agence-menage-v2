@@ -254,10 +254,22 @@ export default function Gestion360Client() {
                 Déploiement national sur étude. Périmètre et durée adaptés à votre projet.
               </p>
               <div className="heroPhoto">
-                <img
-                  alt="Intervenante nettoyant une fenêtre, illustration de notre activité"
-                  src="/assets/embedded/90cf6d2a79a327ea4ec5.jpg"
-                />
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcSet="/assets/embedded/90cf6d2a79a327ea4ec5-480w.webp 480w, /assets/embedded/90cf6d2a79a327ea4ec5-800w.webp 800w"
+                    sizes="(max-width: 760px) 100vw, 520px"
+                  />
+                  <img
+                    alt="Intervenante nettoyant une fenêtre, illustration de notre activité"
+                    src="/assets/embedded/90cf6d2a79a327ea4ec5-800w.webp"
+                    width={800}
+                    height={1304}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                </picture>
                 <small>Équipe Agence Ménage • illustration de notre activité</small>
               </div>
             </div>

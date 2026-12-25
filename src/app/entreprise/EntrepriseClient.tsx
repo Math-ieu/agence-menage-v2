@@ -242,10 +242,27 @@ export default function EntrepriseClient() {
               </div>
             </div>
             <div className="entPhoto">
-              <img
-                alt="Équipe de nettoyage en tenue, illustration de notre activité professionnelle"
-                src="/assets/embedded/47003573bfa53fa5d416.jpg"
-              />
+              <picture>
+                <source
+                  type="image/avif"
+                  srcSet="/assets/embedded/47003573bfa53fa5d416-480w.avif 480w, /assets/embedded/47003573bfa53fa5d416-800w.avif 800w"
+                  sizes="(max-width: 760px) 100vw, 480px"
+                />
+                <source
+                  type="image/webp"
+                  srcSet="/assets/embedded/47003573bfa53fa5d416-480w.webp 480w, /assets/embedded/47003573bfa53fa5d416-800w.webp 800w"
+                  sizes="(max-width: 760px) 100vw, 480px"
+                />
+                <img
+                  alt="Équipe de nettoyage en tenue, illustration de notre activité professionnelle"
+                  src="/assets/embedded/47003573bfa53fa5d416-800w.webp"
+                  width={800}
+                  height={1120}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </picture>
             </div>
           </div>
         </section>

@@ -166,6 +166,11 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
                     <img
                       src={normalizeMediaUrl(featuredPost.featured_image)}
                       alt={featuredPost.title}
+                      width={640}
+                      height={190}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
                       style={{
                         width: "100%",
                         height: 190,
@@ -241,6 +246,10 @@ export default function BlogClientPage({ initialPosts = [] }: BlogClientPageProp
                             <img
                               src={normalizeMediaUrl(post.featured_image)}
                               alt={post.title}
+                              width={420}
+                              height={155}
+                              loading="lazy"
+                              decoding="async"
                               style={{
                                 width: "100%",
                                 height: 155,

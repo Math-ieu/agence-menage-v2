@@ -249,10 +249,26 @@ export default function NettoyageUrgenceEntrepriseClient() {
                 Pas de réservation immédiate. Délai et faisabilité confirmés après évaluation.
               </p>
               <div className="heroPhoto">
-                <img
-                  alt="Intervenante Agence Ménage en tenue professionnelle"
-                  src="/assets/embedded/30c8d403a78447488dd6.jpg"
-                />
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
+                    sizes="(max-width: 760px) 100vw, 520px"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                    sizes="(max-width: 760px) 100vw, 520px"
+                  />
+                  <img
+                    alt="Intervenante Agence Ménage en tenue professionnelle"
+                    src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
+                    width={800}
+                    height={459}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
                 <small>
                   Équipe Agence Ménage • illustration générale, pas une réalisation post-sinistre
                 </small>

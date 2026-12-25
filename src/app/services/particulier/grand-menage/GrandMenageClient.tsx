@@ -1215,11 +1215,27 @@ export default function GrandMenageClient() {
             </div>
 
             <div className="hero-visual">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                alt="Intervenante Agence Ménage en situation de nettoyage dans un salon"
-                src="/assets/embedded/30c8d403a78447488dd6.jpg"
-              />
+              <picture>
+                <source
+                  type="image/avif"
+                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
+                  sizes="(max-width: 760px) 100vw, 540px"
+                />
+                <source
+                  type="image/webp"
+                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                  sizes="(max-width: 760px) 100vw, 540px"
+                />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  alt="Intervenante Agence Ménage en situation de nettoyage dans un salon"
+                  src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
+                  width={800}
+                  height={459}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
               <div className="hero-badge">
                 Nettoyage approfondi
                 <br />

@@ -1101,11 +1101,27 @@ export default function HomeClient() {
                 </p>
               </div>
               <div className="team-v3-terrain">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  alt="Intervenante Agence Ménage en situation de travail"
-                  src="/assets/embedded/30c8d403a78447488dd6.jpg"
-                />
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
+                    sizes="(max-width: 760px) 160px, 240px"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                    sizes="(max-width: 760px) 160px, 240px"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt="Intervenante Agence Ménage en situation de travail"
+                    src="/assets/embedded/30c8d403a78447488dd6-480w.webp"
+                    width={480}
+                    height={276}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
                 <span>Nos intervenantes sur le terrain</span>
               </div>
             </div>
