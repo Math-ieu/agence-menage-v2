@@ -1175,7 +1175,7 @@ export default function GrandMenageClient() {
                             : pricing.transportTotal === null
                             ? "Frais à confirmer hors total"
                             : pricing.transportTotal === 0
-                            ? "Déplacement inclus"
+                            ? "Inclus (0 DH)"
                             : formatMoney(pricing.transportTotal)}
                         </b>
                       </div>

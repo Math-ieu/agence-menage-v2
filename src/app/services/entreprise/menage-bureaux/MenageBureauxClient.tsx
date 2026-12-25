@@ -1280,7 +1280,7 @@ export default function MenageBureauxClient() {
                               : locationReview
                                 ? "Frais à confirmer hors total"
                                 : perPassageTravelHT === 0
-                                  ? "Déplacement inclus (0 DH HT)"
+                                  ? "Inclus (0 DH HT)"
                                   : `+${formatMoney(perPassageTravelHT ?? 0)} HT`}
                           </b>
                         </div>

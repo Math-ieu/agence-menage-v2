@@ -7,8 +7,9 @@ import "@/styles/b2b.css";
 import "@/styles/pages.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import MobileServiceDock from "@/components/MobileServiceDock";
 import { BlogPost, normalizeMediaUrl } from "@/lib/api";
-import { extractRelatedServices, formatBlogDate } from "@/lib/blogUtils";
+import { extractRelatedServices, formatBlogDate, resolveArticlePrimaryCta } from "@/lib/blogUtils";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 interface BlogArticleClientProps {
@@ -48,6 +49,7 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
     }));
 
   const relatedServices = extractRelatedServices(post.related_services);
+  const primaryCta = resolveArticlePrimaryCta(post);
 
   const renderContent = (text: string) => {
     if (text.trim().startsWith("<")) {
@@ -244,11 +246,24 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
               </aside>
 
               <div className="blogCTA">
-                <h2>Vous hésitez entre deux prestations ?</h2>
-                <p>Décrivez votre besoin à notre équipe.</p>
-                <Link className="blogBtn" href="/contact">
-                  Contacter Agence Ménage
-                </Link>
+                <h2>{primaryCta.heading}</h2>
+                <p>{primaryCta.description}</p>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 14 }}>
+                  <Link className="blogBtn" href={primaryCta.href}>
+                    {primaryCta.ctaLabel} →
+                  </Link>
+                  <Link
+                    className="blogBtn"
+                    href="/contact"
+                    style={{
+                      background: "transparent",
+                      color: "#ffffff",
+                      border: "1px solid rgba(255,255,255,0.45)",
+                    }}
+                  >
+                    Contacter notre équipe
+                  </Link>
+                </div>
               </div>
             </article>
           </div>
@@ -256,6 +271,14 @@ export default function BlogArticleClient({ initialPost }: BlogArticleClientProp
       </main>
 
       <Footer />
+      <MobileServiceDock
+        mode="commercial"
+        audience={primaryCta.audience}
+        ctaLabel={primaryCta.dockLabel}
+        ctaHref={primaryCta.href}
+        bookingService={primaryCta.bookingService}
+        waMessage={primaryCta.waMessage}
+      />
     </div>
   );
 }

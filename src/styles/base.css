@@ -1415,3 +1415,17 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Harmonisation globale de la respiration visuelle au-dessus des boutons CTA après texte/titre/liste
+   (compense le reset Tailwind Preflight p/ul/h2 { margin: 0 } sur l'ensemble des pages .rc3-page) */
+.rc3-page :where(p, h1, h2, h3, ul, ol, .notice, .recap) + :where(.btn, .blogBtn, .rc3-btn) {
+  margin-top: 20px;
+}
+
+.rc3-page .blogHero p + .blogBtn,
+.rc3-page .whyText p + .btn,
+.rc3-page p.hint + .btn,
+.rc3-page .section p + .btn,
+.rc3-page .sections p + .btn {
+  margin-top: 22px;
+}

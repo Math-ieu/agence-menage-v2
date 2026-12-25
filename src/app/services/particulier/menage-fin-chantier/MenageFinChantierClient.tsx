@@ -947,7 +947,7 @@ export default function MenageFinChantierClient() {
               </Link>
               . Tarification professionnelle sur devis, exprimée en HT.
             </p>
-            <a className="btn" href="#reservation" style={{ marginTop: 10 }}>
+            <a className="btn" href="#reservation">
               Demander mon devis →
             </a>
           </div>

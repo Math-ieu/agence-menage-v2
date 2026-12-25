@@ -1239,13 +1239,24 @@ export default function MenageStandardClient() {
                                         setGrandMonths(e.target.value as V6GrandMonths)
                                       }
                                     >
-                                      <option value="recurring">Chaque mois de l&apos;abonnement</option>
-                                      <option value="current">Mois en cours seulement</option>
-                                      <option value="next">Mois prochain seulement</option>
+                                      <option value="recurring">
+                                        Chaque mois de l&apos;abonnement (récurrent)
+                                      </option>
+                                      <option value="current">
+                                        Mois en cours uniquement
+                                        {pricing.months?.[0]?.name ? ` (${pricing.months[0].name})` : ""}
+                                      </option>
+                                      <option value="next">
+                                        Mois suivant uniquement
+                                        {pricing.months?.[1]?.name ? ` (${pricing.months[1].name})` : ""}
+                                      </option>
                                     </select>
                                     <p className="rc3-micro" style={{ margin: "6px 0 0" }}>
-                                      Le dernier passage chronologique du mois devient un Grand
-                                      Ménage, même si ce mois compte 4 ou 5 passages.
+                                      {grandMonths === "recurring"
+                                        ? "Chaque mois, le dernier passage programmé de votre calendrier est remplacé par un Grand Ménage (sans ajouter de passage supplémentaire)."
+                                        : grandMonths === "current"
+                                        ? `Seul le dernier passage de ${pricing.months?.[0]?.name || "ce mois-ci"} devient un Grand Ménage ; les mois suivants restent 100 % en Ménage Standard.`
+                                        : `Aucun Grand Ménage sur ${pricing.months?.[0]?.name || "le mois en cours"} ; le dernier passage de ${pricing.months?.[1]?.name || "mois suivant"} devient un Grand Ménage.`}
                                     </p>
                                   </div>
 
@@ -1435,8 +1446,22 @@ export default function MenageStandardClient() {
                                   ) : (
                                     <>
                                       <small>
-                                        {m.count} passage{m.count > 1 ? "s" : ""}
-                                        {m.grandCount > 0 ? " (dont 1 Grand Ménage)" : ""}
+                                        {grandEnabled ? (
+                                          m.grandCount > 0 ? (
+                                            <>
+                                              {m.standardCount} passage{m.standardCount > 1 ? "s" : ""} Standard +{" "}
+                                              <strong>1 Grand Ménage</strong>
+                                            </>
+                                          ) : (
+                                            <>
+                                              {m.standardCount} passage{m.standardCount > 1 ? "s" : ""} Standard (sans Grand Ménage ce mois-ci)
+                                            </>
+                                          )
+                                        ) : (
+                                          <>
+                                            {m.count} passage{m.count > 1 ? "s" : ""}
+                                          </>
+                                        )}
                                       </small>
                                       <strong>
                                         {m.total !== null ? formatMoney(m.total) : "À confirmer"}
@@ -1451,11 +1476,14 @@ export default function MenageStandardClient() {
                                           {m.transportTotal === null
                                             ? "À confirmer hors total"
                                             : m.transportTotal === 0
-                                            ? "Déplacement inclus"
+                                            ? "Inclus (0 DH)"
                                             : formatMoney(m.transportTotal)}
                                         </div>
                                         {m.grandDate && (
-                                          <em>Grand Ménage le {formatDateFr(m.grandDate)}</em>
+                                          <em>
+                                            Grand Ménage substitué au dernier passage :{" "}
+                                            {formatDateFr(m.grandDate)} ({grandPeople} pers. × {grandHours} h)
+                                          </em>
                                         )}
                                       </div>
                                     </>
@@ -1825,7 +1853,7 @@ export default function MenageStandardClient() {
                                   {pricing.transportTotal === null
                                     ? "À confirmer (hors total)"
                                     : pricing.transportTotal === 0
-                                    ? "Déplacement inclus"
+                                    ? "Inclus (0 DH)"
                                     : formatMoney(pricing.transportTotal)}
                                 </b>
                               </div>

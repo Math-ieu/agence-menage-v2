@@ -6,18 +6,33 @@ import MobileServiceDock from "@/components/MobileServiceDock";
 
 export default function GlobalMobileDock() {
   const pathname = usePathname() || "/";
+  const [mounted, setMounted] = useState(false);
   const [isRtl, setIsRtl] = useState(false);
 
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted || typeof document === "undefined") return;
     const syncDir = () => setIsRtl(document.documentElement.dir === "rtl");
     syncDir();
     const observer = new MutationObserver(syncDir);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["dir"] });
     return () => observer.disconnect();
-  }, [pathname]);
+  }, [mounted, pathname]);
 
-  if (pathname === "/") {
+  // Rendu strictement client après hydratation (position: fixed -> 0 CLS, 0 mismatch SSR/React #418)
+  if (!mounted) {
+    return null;
+  }
+
+  // Accueil gère son propre MobileStickyBar ; chaque article de blog gère son dock contextualisé
+  if (
+    pathname === "/" ||
+    pathname === "/index" ||
+    (pathname.startsWith("/blog/") && pathname !== "/blog/")
+  ) {
     return null;
   }
 
@@ -93,6 +108,13 @@ export default function GlobalMobileDock() {
         label: "Réserver",
         href: "#reservation",
         service: "grand-menage",
+      };
+    }
+    if (pathname === "/blog" || pathname === "/blog/") {
+      return {
+        label: "Nos services",
+        href: "/#services",
+        service: "blog",
       };
     }
     return {

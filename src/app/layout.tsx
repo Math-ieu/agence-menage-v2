@@ -8,8 +8,8 @@ import QueryProvider from "@/components/QueryProvider";
 import dynamic from "next/dynamic";
 import { getSiteConfigServer } from "@/lib/site-config";
 import { SiteConfigProvider } from "@/context/SiteConfigContext";
+import GlobalMobileDock from "@/components/GlobalMobileDock";
 
-const GlobalMobileDock = dynamic(() => import("@/components/GlobalMobileDock"));
 const ScrollToTop = dynamic(() => import("@/components/ScrollToTop"));
 import TrackingScripts from "@/components/TrackingScripts";
 import CookieConsentBanner from "@/components/CookieConsentBanner";

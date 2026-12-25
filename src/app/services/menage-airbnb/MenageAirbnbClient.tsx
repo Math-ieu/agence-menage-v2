@@ -112,17 +112,67 @@ export default function MenageAirbnbClient() {
 
   const parsedCount = parseInt(count, 10);
   const isConciergerie = Number.isFinite(parsedCount) && parsedCount >= 3;
-  const isMarrakechOnly = cities.length === 1 && cities[0] === "Marrakech";
+  const hasMarrakech = cities.includes("Marrakech");
+  const hasCasaOrRabat = cities.includes("Casablanca") || cities.includes("Rabat");
+  const isMarrakechOnly = hasMarrakech && !hasCasaOrRabat;
+  const isMixedWithMarrakech = hasMarrakech && hasCasaOrRabat;
   const displayedRates = getAirbnbRatesForCity(tariffCity);
+  const tariffCityHostStart = tariffCity === "Marrakech" ? 230 : 180;
+  const tariffCityConciergeStart = tariffCity === "Marrakech" ? 180 : 130;
+
+  const selectedCitySummary =
+    cities.length === 0
+      ? "Casablanca et Rabat"
+      : cities.length === 1
+      ? cities[0]
+      : cities.join(" & ");
+
+  const heroHostPrice = isMarrakechOnly
+    ? "230 DH"
+    : isMixedWithMarrakech
+    ? "180 / 230 DH"
+    : "180 DH";
+  const heroHostMeta = isMarrakechOnly
+    ? "dès / rotation · Marrakech"
+    : isMixedWithMarrakech
+    ? "Casa & Rabat dès 180 DH · Marrakech dès 230 DH"
+    : `dès / rotation · ${selectedCitySummary}`;
+
+  const heroConciergePrice = isMarrakechOnly
+    ? "180 DH HT"
+    : isMixedWithMarrakech
+    ? "130 / 180 DH HT"
+    : "130 DH HT";
+  const heroConciergeMeta = isMarrakechOnly
+    ? "dès / rotation · Marrakech"
+    : isMixedWithMarrakech
+    ? "Casa & Rabat dès 130 DH HT · Marrakech dès 180 DH HT"
+    : `dès / rotation · ${selectedCitySummary}`;
 
   const offerHint = !count.trim()
-    ? "Tarif Hôte : 1–2 biens. Conciergerie : 3 biens ou plus."
+    ? isMarrakechOnly
+      ? "Marrakech : Hôte (1–2 biens) dès 230 DH · Conciergerie (3+ biens) dès 180 DH HT."
+      : isMixedWithMarrakech
+      ? "Casa & Rabat : dès 180 DH (Hôte) / 130 DH HT (Conciergerie) · Marrakech : dès 230 DH / 180 DH HT."
+      : "Casablanca & Rabat : Hôte (1–2 biens) dès 180 DH · Conciergerie (3+ biens) dès 130 DH HT."
     : isConciergerie
-    ? `Offre Conciergerie applicable (${parsedCount} logements · dès ${isMarrakechOnly ? 180 : 130} DH HT / rotation${isMarrakechOnly ? " à Marrakech" : ""}).`
-    : `Offre Hôte applicable (${parsedCount || 1} logement${parsedCount > 1 ? "s" : ""} · dès ${isMarrakechOnly ? 230 : 180} DH / rotation${isMarrakechOnly ? " à Marrakech" : ""}).`;
+    ? isMixedWithMarrakech
+      ? `Offre Conciergerie applicable (${parsedCount} logements · Casa/Rabat dès 130 DH HT, Marrakech dès 180 DH HT / rotation).`
+      : `Offre Conciergerie applicable (${parsedCount} logements · dès ${isMarrakechOnly ? 180 : 130} DH HT / rotation · ${selectedCitySummary}).`
+    : isMixedWithMarrakech
+    ? `Offre Hôte applicable (${parsedCount || 1} logement${parsedCount > 1 ? "s" : ""} · Casa/Rabat dès 180 DH, Marrakech dès 230 DH / rotation).`
+    : `Offre Hôte applicable (${parsedCount || 1} logement${parsedCount > 1 ? "s" : ""} · dès ${isMarrakechOnly ? 230 : 180} DH / rotation · ${selectedCitySummary}).`;
 
   const toggleCity = (c: AirbnbCity) => {
-    setCities((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
+    setCities((prev) => {
+      const next = prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c];
+      if (!prev.includes(c)) {
+        setTariffCity(c);
+      } else if (next.length > 0 && !next.includes(tariffCity)) {
+        setTariffCity(next[0]);
+      }
+      return next;
+    });
   };
 
   const handleNext = () => {
@@ -248,16 +298,16 @@ export default function MenageAirbnbClient() {
                 entretenus.
               </p>
 
-              <div className="air-prices">
+              <div className="air-prices" aria-live="polite">
                 <div>
                   <small>Hôte · 1 à 2 biens</small>
-                  <strong>180 DH</strong>
-                  <small>dès / rotation</small>
+                  <strong>{heroHostPrice}</strong>
+                  <small>{heroHostMeta}</small>
                 </div>
                 <div>
                   <small>Conciergerie · 3 biens et +</small>
-                  <strong>130 DH HT</strong>
-                  <small>dès / rotation</small>
+                  <strong>{heroConciergePrice}</strong>
+                  <small>{heroConciergeMeta}</small>
                 </div>
               </div>
 
@@ -620,6 +670,10 @@ export default function MenageAirbnbClient() {
             </div>
 
             <p aria-live="polite" className="city-banner">
+              <strong>
+                {tariffCity} : hôtes dès {tariffCityHostStart} DH · conciergeries dès{" "}
+                {tariffCityConciergeStart} DH HT / rotation.
+              </strong>{" "}
               {CITY_INFO[tariffCity].banner}
             </p>
 
@@ -694,7 +748,7 @@ export default function MenageAirbnbClient() {
               <article className="info-card">
                 <span className="label">Équipement</span>
                 <h3>Produits et matériel</h3>
-                <p>Produits d’entretien, torchons et serpillère fournis.</p>
+                <p>Produits d’entretien, torchons et serpillière fournis.</p>
                 <strong className="opt-rate">
                   29 DH <small>HT pour les pros</small>
                 </strong>

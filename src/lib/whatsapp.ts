@@ -72,7 +72,7 @@ export const formatBookingMessage = (serviceName: string, data: any, price: numb
     // Options
     const options = [];
     if (data.additionalServices?.produitsEtOutils) options.push("Produits et outils (+90 MAD)");
-    if (data.additionalServices?.torchonsEtSerpierres) options.push("Torchons et serpillères (+40 MAD)");
+    if (data.additionalServices?.torchonsEtSerpierres) options.push("Torchons et serpillières (+40 MAD)");
     if (data.additionalServices?.nettoyageTerrasse) options.push("Nettoyage Terrasse (+500 MAD)");
     if (data.additionalServices?.baiesVitrees) options.push("Baies Vitrées (Sur devis)");
     if (data.intensiveOption || data.cleanlinessType === "intensif") options.push("Option Intensif");
@@ -128,13 +128,17 @@ export const formatBookingMessage = (serviceName: string, data: any, price: numb
 
     // Services that don't have a time selection field
     const servicesWithoutTime = [
-        "placement & gestion de propreté",
+        "gestion rh",
+        "gestion 360°",
+        "gestion integrale 360°",
         "nettoyage fin de chantier",
-        "nettoyage fin de chantier (entreprise)"
+        "nettoyage fin de chantier (entreprise)",
+        "ménage fin de chantier",
+        "ménage fin de chantier (entreprise)",
     ];
 
     if (!servicesWithoutTime.includes(serviceName.toLowerCase())) {
-        let schedTime = data.schedulingType === 'fixed' || !data.schedulingType ? data.fixedTime : (data.schedulingTime === 'morning' ? 'Le matin' : data.schedulingTime === 'afternoon' ? "L'après midi" : data.schedulingTime);
+        let schedTime = data.schedulingType === 'fixed' || !data.schedulingType ? data.fixedTime : (data.schedulingTime === 'morning' ? 'Le matin' : data.schedulingTime === 'afternoon' ? "L'après-midi" : data.schedulingTime);
         if (data.schedulingHours && data.schedulingType !== 'fixed') {
             schedTime += ` (${data.schedulingHours})`;
         }
@@ -155,7 +159,7 @@ export const formatBookingMessage = (serviceName: string, data: any, price: numb
         details.push(notes);
     }
 
-    return `*RESERVATION*
+    return `*RÉSERVATION*
 *${sectionTitle}*
 
 ${details.join("\n")}
