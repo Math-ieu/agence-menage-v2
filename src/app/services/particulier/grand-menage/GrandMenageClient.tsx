@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Sparkles, UserRound, Users } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/grand-menage.css";
 import Header from "@/components/Header";
@@ -315,7 +316,10 @@ export default function GrandMenageClient() {
         <section className="hero">
           <div className="container hero-grid">
             <div className="hero-copy">
-              <div className="pill">✦ &nbsp; GRAND MÉNAGE · PRESTATION PONCTUELLE</div>
+              <div className="pill">
+                <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
+                <span>GRAND MÉNAGE · PRESTATION PONCTUELLE</span>
+              </div>
               <h1>
                 Un grand ménage en profondeur, <span className="green">réalisé en équipe.</span>
               </h1>
@@ -907,7 +911,10 @@ export default function GrandMenageClient() {
                       )}
 
                       <div className="form-section">
-                        <div className="form-title">♙ &nbsp; Vos coordonnées</div>
+                        <div className="form-title" style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                          <UserRound size={17} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                          <span>Vos coordonnées</span>
+                        </div>
                         <div className="fields">
                           <div className="am-contact-full">
                             <label className="am-contact-label" htmlFor="gm-name">
@@ -1229,7 +1236,9 @@ export default function GrandMenageClient() {
         {/* Confidence strip */}
         <div className="container confidence">
           <div className="conf-item">
-            <span className="conf-icon">♧</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Users size={16} strokeWidth={2} />
+            </span>
             <div>
               <strong>Intervention en binôme minimum</strong>
               <span>Deux intervenantes pour une meilleure organisation des tâches.</span>

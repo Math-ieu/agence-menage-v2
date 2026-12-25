@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Facebook, Instagram, Mail, Phone, MapPin } from "lucide-react";
+import { WhatsAppIcon } from "@/components/home/HomeIcons";
 import SafeEmailLink from "./SafeEmailLink";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { openCookieSettings } from "@/lib/consent";
@@ -232,57 +233,65 @@ const Footer = () => {
               ))}
             </ul>
 
-            <ul className="space-y-3 list-none p-0 m-0 text-sm">
+            <ul className="space-y-2.5 list-none p-0 m-0 text-sm">
+              <li className="flex items-center gap-2.5 font-semibold text-white">
+                <Phone className="w-4 h-4 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <a
+                  href={`tel:${phoneMobile1Intl}`}
+                  onClick={() => trackPhoneClick("footer_mobile")}
+                  className="hover:text-secondary transition-colors py-1"
+                >
+                  {phoneMobile1}
+                </a>
+              </li>
+
               <li className="flex items-start gap-2.5 font-semibold text-white">
-                <Phone className="w-4 h-4 mt-3.5 shrink-0 text-secondary" aria-hidden="true" />
+                <WhatsAppIcon className="w-4 h-4 mt-1 shrink-0 text-secondary" />
                 <div className="flex flex-col">
-                  <a
-                    href={`tel:${phoneMobile1Intl}`}
-                    onClick={() => trackPhoneClick("footer_mobile")}
-                    className="hover:text-secondary transition-colors min-h-[44px] inline-flex items-center py-2"
-                  >
-                    {phoneMobile1}
-                  </a>
                   <a
                     href={whatsappFooterHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => trackWhatsappClick("footer_whatsapp")}
-                    className="hover:text-secondary transition-colors text-[#d3e6dd]/90 min-h-[44px] inline-flex items-center py-2"
+                    className="hover:text-secondary transition-colors text-[#d3e6dd]/95 py-0.5"
                   >
                     {phoneMobile2} (WhatsApp)
                   </a>
-                  <span className="text-[11px] font-normal leading-snug text-[#d3e6dd]/75 mb-1">
+                  <span className="text-[11px] font-normal leading-snug text-[#d3e6dd]/75 mt-0.5">
                     Échange via WhatsApp (service tiers) : évitez les documents sensibles.{" "}
                     <Link
                       href="/confidentialite"
-                      className="underline text-[#d3e6dd] hover:text-white inline-flex items-center min-h-[32px]"
+                      className="underline text-[#d3e6dd] hover:text-white"
                     >
                       Confidentialité
                     </Link>
                   </span>
-                  <a
-                    href={`tel:${phoneFixeIntl}`}
-                    onClick={() => trackPhoneClick("footer_fixe")}
-                    className="hover:text-secondary transition-colors text-[#d3e6dd]/80 text-xs min-h-[44px] inline-flex items-center py-2"
-                  >
-                    {phoneFixe} (Fixe)
-                  </a>
                 </div>
               </li>
 
               <li className="flex items-center gap-2.5 font-semibold text-white">
-                <Mail className="w-4 h-4 shrink-0 text-secondary" />
+                <Phone className="w-4 h-4 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <a
+                  href={`tel:${phoneFixeIntl}`}
+                  onClick={() => trackPhoneClick("footer_fixe")}
+                  className="hover:text-secondary transition-colors text-[#d3e6dd]/85 text-xs py-1"
+                >
+                  {phoneFixe} (Fixe)
+                </a>
+              </li>
+
+              <li className="flex items-center gap-2.5 font-semibold text-white">
+                <Mail className="w-4 h-4 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
                 <SafeEmailLink
                   email={emailContact}
-                  className="hover:text-secondary transition-colors break-all"
+                  className="hover:text-secondary transition-colors break-all py-0.5"
                 >
                   {emailContact}
                 </SafeEmailLink>
               </li>
 
-              <li className="flex items-start gap-2.5 text-xs leading-snug pt-1">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
+              <li className="flex items-start gap-2.5 text-xs leading-snug pt-1.5">
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
                 <div>
                   <span className="font-bold text-white block">Siège social &amp; courrier</span>
                   <span className="text-[#d3e6dd]/80">{OFFICIAL_SIEGE_ADDRESS}</span>
@@ -290,7 +299,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-start gap-2.5 text-xs leading-snug">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
                 <div>
                   <span className="font-bold text-white block">Accueil commercial — {casaLabel}</span>
                   <span className="text-[#d3e6dd]/80">{casaAddress}</span>
@@ -298,7 +307,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-start gap-2.5 text-xs leading-snug">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
                 <div>
                   <span className="font-bold text-white block">{rabatLabel}</span>
                   <span className="text-[#d3e6dd]/80">{rabatAddress}</span>

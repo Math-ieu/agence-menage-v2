@@ -11,7 +11,7 @@ export default function CookieSettingsButton() {
       style={{
         padding: "10px 18px",
         borderRadius: 999,
-        border: "1.5px solid #04685e",
+        border: "1px solid #04685e",
         background: "#04685e",
         color: "#fff",
         fontWeight: 700,

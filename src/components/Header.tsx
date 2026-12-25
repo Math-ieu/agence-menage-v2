@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
 import { trackPhoneClick, trackWhatsappClick } from "@/lib/analytics";
@@ -199,7 +200,17 @@ export default function Header() {
               className="v5-toggle"
               onClick={() => setMobileOpen((prev) => !prev)}
             >
-              {mobileOpen ? "✕ Fermer" : "☰ Menu"}
+              {mobileOpen ? (
+                <>
+                  <X size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Fermer</span>
+                </>
+              ) : (
+                <>
+                  <Menu size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <span>Menu</span>
+                </>
+              )}
             </button>
           </div>
         </div>

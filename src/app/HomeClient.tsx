@@ -3,6 +3,22 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import {
+  BedDouble,
+  Building2,
+  ClipboardCheck,
+  HardHat,
+  HeartHandshake,
+  Home,
+  Layers,
+  MapPin,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  Users,
+  Wrench,
+} from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/home.css";
 import Header from "@/components/Header";
@@ -528,22 +544,30 @@ export default function HomeClient() {
             </div>
             <div className="whyBoxes">
               <article className="whyBox">
-                <div className="ic">♡</div>
+                <div className="ic" aria-hidden="true">
+                  <HeartHandshake size={22} strokeWidth={1.9} />
+                </div>
                 <h3>Votre intervenante habituelle</h3>
                 <p>En abonnement, nous privilégions la même intervenante, dans la mesure du possible.</p>
               </article>
               <article className="whyBox">
-                <div className="ic">♙</div>
+                <div className="ic" aria-hidden="true">
+                  <UserCheck size={22} strokeWidth={1.9} />
+                </div>
                 <h3>Une équipe qui suit</h3>
                 <p>Un suivi adapté à la prestation et à la formule choisie.</p>
               </article>
               <article className="whyBox">
-                <div className="ic">☑</div>
+                <div className="ic" aria-hidden="true">
+                  <ClipboardCheck size={22} strokeWidth={1.9} />
+                </div>
                 <h3>Des prix clairs</h3>
                 <p>Tarif affiché en ligne. Options et frais de zone indiqués avant validation.</p>
               </article>
               <article className="whyBox">
-                <div className="ic">⇄</div>
+                <div className="ic" aria-hidden="true">
+                  <RefreshCw size={22} strokeWidth={1.9} />
+                </div>
                 <h3>Remplacement prioritaire</h3>
                 <p>
                   Priorité au remplacement le jour même, selon les disponibilités, ou proposition
@@ -551,7 +575,9 @@ export default function HomeClient() {
                 </p>
               </article>
               <article className="whyBox">
-                <div className="ic">⛨</div>
+                <div className="ic" aria-hidden="true">
+                  <ShieldCheck size={22} strokeWidth={1.9} />
+                </div>
                 <h3>Assurance casse</h3>
                 <p>
                   Une assurance spécifique contre la casse, selon les garanties et exclusions du
@@ -595,7 +621,8 @@ export default function HomeClient() {
                 role="tab"
                 onClick={() => setAudience("part")}
               >
-                ⌂ Particuliers
+                <Home size={16} strokeWidth={2} aria-hidden="true" />
+                <span>Particuliers</span>
               </button>
               <button
                 type="button"
@@ -606,7 +633,8 @@ export default function HomeClient() {
                 role="tab"
                 onClick={() => setAudience("pro")}
               >
-                ▤ Entreprises
+                <Building2 size={16} strokeWidth={2} aria-hidden="true" />
+                <span>Entreprises</span>
               </button>
             </div>
 
@@ -614,7 +642,9 @@ export default function HomeClient() {
               <>
                 <div aria-labelledby="partTab" className="serviceGrid" id="partPanel" role="tabpanel">
                   <article className="svc">
-                    <div className="svIcon">🧹</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <Home size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Le plus demandé</span>
                     <h3>Ménage standard</h3>
                     <p>
@@ -633,7 +663,9 @@ export default function HomeClient() {
                   </article>
 
                   <article className="svc">
-                    <div className="svIcon">✨</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <Sparkles size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Nettoyage en profondeur</span>
                     <h3>Grand ménage</h3>
                     <p>Pour un nettoyage approfondi, réalisé en équipe.</p>
@@ -643,7 +675,9 @@ export default function HomeClient() {
                   </article>
 
                   <article className="svc">
-                    <div className="svIcon">🛏️</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <BedDouble size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Locations courte durée</span>
                     <h3>Ménage Airbnb</h3>
                     <p>Ménage et préparation entre deux séjours.</p>
@@ -654,7 +688,9 @@ export default function HomeClient() {
                   </article>
 
                   <article className="svc">
-                    <div className="svIcon">🏗️</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <HardHat size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Après travaux</span>
                     <h3>Fin de chantier</h3>
                     <p>Remise en propreté après travaux, selon l’état du chantier.</p>
@@ -686,7 +722,9 @@ export default function HomeClient() {
               <>
                 <div aria-labelledby="proTab" className="serviceGrid" id="proPanel" role="tabpanel">
                   <article className="svc">
-                    <div className="svIcon">🏢</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <Building2 size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Entretien régulier</span>
                     <h3>Bureaux et locaux</h3>
                     <p>
@@ -699,7 +737,9 @@ export default function HomeClient() {
                   </article>
 
                   <article className="svc">
-                    <div className="svIcon">👥</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <Users size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Personnel dédié</span>
                     <h3>Gestion RH</h3>
                     <p>
@@ -712,7 +752,9 @@ export default function HomeClient() {
                   </article>
 
                   <article className="svc">
-                    <div className="svIcon">⚙️</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <Layers size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Clé en main</span>
                     <h3>Gestion 360°</h3>
                     <p>Équipes, produits, matériel et contrôle qualité selon votre contrat.</p>
@@ -722,7 +764,9 @@ export default function HomeClient() {
                   </article>
 
                   <article className="svc">
-                    <div className="svIcon">🏗️</div>
+                    <div className="svIcon" aria-hidden="true">
+                      <Wrench size={20} strokeWidth={1.9} />
+                    </div>
                     <span className="svMeta">Sites professionnels</span>
                     <h3>Fin de chantier</h3>
                     <p>
@@ -942,7 +986,9 @@ export default function HomeClient() {
             <div className="pro-cards">
               <article className="pro-plan">
                 <div className="plan-top">
-                  <span className="plan-symbol">♧</span>
+                  <span className="plan-symbol" aria-hidden="true">
+                    <Users size={18} strokeWidth={1.9} />
+                  </span>
                   <span className="mini-tag">Personnel &amp; organisation</span>
                 </div>
                 <h3>Gestion RH</h3>
@@ -962,7 +1008,9 @@ export default function HomeClient() {
 
               <article className="pro-plan emphasis">
                 <div className="plan-top">
-                  <span className="plan-symbol">✦</span>
+                  <span className="plan-symbol" aria-hidden="true">
+                    <Layers size={18} strokeWidth={1.9} />
+                  </span>
                   <span className="mini-tag">Solution intégrale</span>
                 </div>
                 <h3>Gestion 360°</h3>
@@ -982,7 +1030,7 @@ export default function HomeClient() {
             </div>
 
             <div className="visit-note">
-              <span aria-hidden="true">⌖</span>
+              <MapPin size={16} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0, color: "#007e6d" }} />
               <p>
                 <strong>Une visite technique si nécessaire.</strong> Un devis adapté à votre projet.{" "}
                 <Link href="/contact?profil=business">Parler de votre projet →</Link>
@@ -1118,7 +1166,9 @@ export default function HomeClient() {
               <summary>Nos adresses à Casablanca et Rabat</summary>
               <div className="offices">
                 <div className="office">
-                  <span className="pin">📍</span>
+                  <span className="pin" aria-hidden="true">
+                    <MapPin size={18} strokeWidth={2} />
+                  </span>
                   <div>
                     <b>{config.bureau_casa_label || "Bureau Casablanca"}</b>
                     <span>
@@ -1127,7 +1177,9 @@ export default function HomeClient() {
                   </div>
                 </div>
                 <div className="office">
-                  <span className="pin">📍</span>
+                  <span className="pin" aria-hidden="true">
+                    <MapPin size={18} strokeWidth={2} />
+                  </span>
                   <div>
                     <b>{config.bureau_rabat_label || "Bureau Rabat"}</b>
                     <span>
@@ -1141,7 +1193,10 @@ export default function HomeClient() {
 
             {config.marrakech_status !== "hidden" && (
               <div className="marrakechNotice" id="marrakechNotice">
-                <strong>📍 Marrakech — services disponibles</strong>
+                <strong style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <MapPin size={15} strokeWidth={2} aria-hidden="true" style={{ flexShrink: 0 }} />
+                  <span>Marrakech — services disponibles</span>
+                </strong>
                 <span>
                   {(() => {
                     const ms = config.marrakech_services || {};

@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { ClipboardCheck, MapPin, PackagePlus, Sparkles, Tag } from "lucide-react";
 import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -1208,7 +1209,10 @@ export default function MenageStandardClient() {
                           {/* Option Grand Ménage sur le dernier passage du mois */}
                           <details className="rc3-accordion rc3-addon">
                             <summary>
-                              <span>✨ Un Grand Ménage sur le dernier passage du mois</span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <Sparkles size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                                <span>Un Grand Ménage sur le dernier passage du mois</span>
+                              </span>
                               <span className="rc3-addonBadge">Option</span>
                             </summary>
                             <div className="rc3-inside">
@@ -1510,7 +1514,10 @@ export default function MenageStandardClient() {
                       {/* Produits & options */}
                       <details className="rc3-accordion">
                         <summary style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                          <span>🧴 Produits et options (+90 DH / +40 DH)</span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <PackagePlus size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                            <span>Produits et options (+90 DH / +40 DH)</span>
+                          </span>
                           {(products || cloths) ? (
                             <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
                               {products && (
@@ -1628,7 +1635,12 @@ export default function MenageStandardClient() {
                       )}
 
                       <details className="rc3-accordion" open>
-                        <summary>📍 Précisions d&apos;adresse (facultatif)</summary>
+                        <summary>
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                            <span>Précisions d&apos;adresse (facultatif)</span>
+                          </span>
+                        </summary>
                         <div className="rc3-inside">
                           <input
                             aria-label="Indication d’adresse"
@@ -1730,7 +1742,12 @@ export default function MenageStandardClient() {
                       </div>
 
                       <details className="rc3-accordion">
-                        <summary>🏷️ J&apos;ai un code promotionnel</summary>
+                        <summary>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Tag size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                            <span>J&apos;ai un code promotionnel</span>
+                          </span>
+                        </summary>
                         <div className="rc3-inside">
                           <PromoCodeInput
                             segment="particulier"
@@ -1891,7 +1908,12 @@ export default function MenageStandardClient() {
                       })()}
 
                       <details className="rc3-accordion">
-                        <summary>☑ Voir les prestations incluses et exclues</summary>
+                        <summary>
+                          <span className="inline-flex items-center gap-1.5">
+                            <ClipboardCheck size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                            <span>Voir les prestations incluses et exclues</span>
+                          </span>
+                        </summary>
                         <div className="rc3-inside">
                           <p className="rc3-micro" style={{ marginBottom: 6 }}>
                             <strong>Ménage standard :</strong> sols, pièces de vie, cuisine courante,

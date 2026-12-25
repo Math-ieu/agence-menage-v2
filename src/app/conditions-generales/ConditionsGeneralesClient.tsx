@@ -255,7 +255,7 @@ export default function ConditionsGeneralesClient() {
             style={{
               padding: "9px 16px",
               borderRadius: 999,
-              border: "1.5px solid #04685e",
+              border: "1px solid #04685e",
               background: lang === "fr" ? "#04685e" : "#fff",
               color: lang === "fr" ? "#fff" : "#04685e",
               fontWeight: 700,
@@ -273,7 +273,7 @@ export default function ConditionsGeneralesClient() {
             style={{
               padding: "9px 16px",
               borderRadius: 999,
-              border: "1.5px solid #04685e",
+              border: "1px solid #04685e",
               background: lang === "ar" ? "#04685e" : "#fff",
               color: lang === "ar" ? "#fff" : "#04685e",
               fontWeight: 700,

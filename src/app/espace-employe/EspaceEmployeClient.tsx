@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { Menu } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/b2b.css";
 import "@/styles/pages.css";
@@ -736,7 +737,8 @@ export default function EspaceEmployeClient() {
             aria-controls="v5-mobile"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
           >
-            ☰ <span>{txt("Menu", "القائمة")}</span>
+            <Menu size={16} strokeWidth={2.2} aria-hidden="true" />
+            <span>{txt("Menu", "القائمة")}</span>
           </button>
         </div>
 

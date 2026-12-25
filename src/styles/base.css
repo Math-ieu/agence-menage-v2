@@ -1429,3 +1429,195 @@
 .rc3-page .sections p + .btn {
   margin-top: 22px;
 }
+
+/* STAB-04 : Harmonisation visuelle des pictogrammes vectoriels & indicateurs de progression formulaires */
+.rc3-home .whyBox .ic,
+.rc3-home .svIcon,
+.rc3-home .plan-symbol,
+.rc3-home .office .pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #007e6d;
+}
+
+.rc3-home .whyBox .ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #eaf7f2;
+  border: 1px solid #cce7dd;
+}
+
+.rc3-home .svIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #eaf7f2;
+  border: 1px solid #cce7dd;
+  margin-bottom: 12px;
+}
+
+.rc3-home .tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.rc3-page .rc3-progress,
+.rc3-page .progress {
+  transition: all 0.2s ease;
+}
+
+.rc3-page .rc3-progress > span,
+.rc3-page .progress > span {
+  height: 6px;
+  border-radius: 999px;
+  background: #dfece6;
+  transition: background-color 0.25s ease;
+}
+
+.rc3-page .rc3-progress > span.on,
+.rc3-page .progress > span.on {
+  background: #007e6d;
+}
+
+.rc3-page .progress .prog-step {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.rc3-page .progress .prog-step .ball {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.rc3-page .field:focus,
+.rc3-page .rc3-field:focus {
+  border-color: #007e6d;
+  box-shadow: 0 0 0 3px rgba(0, 126, 109, 0.14);
+  outline: none;
+}
+
+.rc3-page .booking,
+.rc3-page .booking-card,
+.rc3-page .rc3-booking {
+  border-color: #d6e6df;
+}
+
+/* STAB-04 : Neutraliser le conflit Tailwind `.outline` (`outline-style: solid` = contour 3px)
+   sur tous les boutons outline du site — bordure fine 1px propre partout (desktop & mobile) */
+.rc3-page .btn.outline,
+.rc3-home .btn.outline,
+.rc3-bnb .btn.outline,
+.rc3-gm .btn.outline,
+.rc3-fc .btn.outline,
+.rc3-b2b .btn.outline,
+.rc3-contact .btn.outline {
+  outline: none;
+  outline-style: none;
+  border-width: 1px;
+  border-style: solid;
+}
+
+.rc3-page .btn.outline:focus-visible,
+.rc3-home .btn.outline:focus-visible,
+.rc3-bnb .btn.outline:focus-visible,
+.rc3-gm .btn.outline:focus-visible,
+.rc3-fc .btn.outline:focus-visible,
+.rc3-b2b .btn.outline:focus-visible,
+.rc3-contact .btn.outline:focus-visible {
+  outline: 3px solid #74cfc0;
+  outline-offset: 2px;
+}
+
+/* STAB-04 : Respiration globale des groupes de boutons (desktop & mobile) */
+.rc3-page.rc3-home .audienceLink {
+  gap: 12px;
+}
+
+.rc3-page.rc3-home .finalBtns,
+.rc3-page.rc3-home .team-compact-actions {
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  /* Aligner proprement l'icône 40x40 des cartes Engagements sur mobile sans chevauchement */
+  .rc3-page.rc3-home #engagements .whyBoxes {
+    gap: 12px !important;
+  }
+
+  .rc3-page.rc3-home #engagements .whyBox {
+    grid-template-columns: 40px minmax(0, 1fr) !important;
+    gap: 4px 14px !important;
+    padding: 15px 16px !important;
+    align-items: start !important;
+  }
+
+  .rc3-page.rc3-home #engagements .whyBox .ic {
+    width: 40px !important;
+    height: 40px !important;
+    margin: 0 !important;
+  }
+
+  /* Éviter le bouton écrasé sur plusieurs lignes dans l'en-tête Références */
+  .rc3-page.rc3-home .refHead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .rc3-page.rc3-home .refHead .btn {
+    width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 560px) {
+  /* Empiler proprement les paires de boutons sur mobile avec 10px d'air */
+  .rc3-page.rc3-home .audienceLink {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px !important;
+    margin-top: 16px;
+  }
+
+  .rc3-page.rc3-home .audienceLink .btn {
+    width: 100% !important;
+    flex: 1 1 auto !important;
+    min-height: 44px;
+    padding: 11px 16px !important;
+    font-size: 13px !important;
+  }
+
+  .rc3-page.rc3-home .finalBtns,
+  .rc3-page.rc3-home .team-compact-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px !important;
+  }
+
+  .rc3-page.rc3-home .finalBtns .btn,
+  .rc3-page.rc3-home .team-compact-actions .btn {
+    width: 100%;
+    flex: 1 1 auto;
+  }
+
+  .rc3-page.rc3-b2b .entActions,
+  .rc3-page.rc3-b2b .about-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .rc3-page.rc3-b2b .entActions .btn,
+  .rc3-page.rc3-b2b .about-actions .btn {
+    width: 100%;
+    flex: 1 1 auto;
+    font-size: 13.5px;
+    padding: 12px 16px;
+  }
+}

@@ -74,30 +74,29 @@ export default function CookieConsentBanner() {
       role="dialog"
       aria-modal="false"
       aria-label="Gestion des cookies et consentement"
-      className="fixed bottom-[calc(68px+env(safe-area-inset-bottom))] md:bottom-4 left-3 right-3 md:left-4 md:right-4 z-50 mx-auto max-w-4xl max-h-[calc(100dvh-96px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white/95 p-4 md:p-5 shadow-2xl backdrop-blur-md"
+      className="fixed bottom-[calc(64px+env(safe-area-inset-bottom))] min-[1051px]:bottom-4 left-2.5 right-2.5 sm:left-4 sm:right-4 z-50 mx-auto max-w-4xl max-h-[calc(100dvh-88px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white/[0.97] p-3 sm:p-4 md:p-5 shadow-2xl backdrop-blur-md"
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-          <div className="flex items-start gap-3 pr-6 md:pr-0">
-            <div className="mt-0.5 rounded-full bg-primary/10 p-2 text-primary shrink-0">
-              <Cookie className="h-5 w-5" />
+      <div className="flex flex-col gap-2.5 sm:gap-3.5">
+        <div className="flex items-start justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-start gap-2.5 sm:gap-3 pr-6 sm:pr-0">
+            <div className="hidden sm:flex mt-0.5 rounded-full bg-primary/10 p-2 text-primary shrink-0">
+              <Cookie className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.9} />
             </div>
-            <div className="text-sm text-slate-700 leading-relaxed">
-              <p className="font-bold text-slate-900 mb-1">
-                Votre confidentialité
+            <div className="text-[12px] sm:text-sm text-slate-700 leading-snug sm:leading-relaxed">
+              <p className="font-bold text-slate-900 mb-0.5 sm:mb-1 flex items-center gap-1.5">
+                <Cookie className="h-3.5 w-3.5 text-primary sm:hidden shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span>Votre confidentialité</span>
               </p>
-              <p>
+              <p className="m-0">
                 Les cookies nécessaires assurent le fonctionnement du site. Avec votre accord, nous
-                pouvons mesurer la fréquentation et évaluer nos campagnes commerciales. Votre choix
-                (accord ou refus) est conservé au maximum 180 jours, sans prolongation automatique,
-                et reste modifiable à tout moment dans « Gérer mes cookies ».{" "}
+                mesurons la fréquentation et nos campagnes (choix conservé 180 j max, sans
+                prolongation auto, modifiable à tout moment).{" "}
                 <Link
                   href="/confidentialite#cookies"
-                  className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80"
+                  className="font-semibold text-primary underline underline-offset-2 hover:text-primary/80 whitespace-nowrap"
                 >
                   En savoir plus
                 </Link>
-                .
               </p>
             </div>
           </div>
@@ -106,29 +105,28 @@ export default function CookieConsentBanner() {
             type="button"
             onClick={handleRejectAll}
             aria-label="Fermer et refuser les cookies non essentiels"
-            className="absolute top-3 right-3 text-slate-400 hover:text-slate-600 md:static md:ml-1 shrink-0"
+            className="absolute top-2.5 right-2.5 p-1 text-slate-400 hover:text-slate-600 sm:static sm:ml-1 shrink-0"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {showCustomize && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 text-xs sm:text-sm">
-            <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs sm:text-sm">
+            <div className="rounded-lg border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-slate-900">Nécessaires</span>
-                <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
                   Toujours actifs
                 </span>
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <p className="text-xs text-slate-600 leading-snug m-0">
                 Faire fonctionner le site, le protéger et mémoriser vos choix. Identifiants de
-                session, préférences et informations techniques. Ces fonctions indispensables
-                restent actives.
+                session, préférences et informations techniques indispensables.
               </p>
             </div>
 
-            <label className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5 cursor-pointer flex flex-col justify-between">
+            <label className="rounded-lg border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1 cursor-pointer flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-slate-900">Mesure d&apos;audience · facultatif</span>
                 <input
@@ -138,13 +136,13 @@ export default function CookieConsentBanner() {
                   className="h-4 w-4 accent-primary rounded cursor-pointer"
                 />
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Comprendre les pages consultées et les difficultés de navigation à partir des
-                visites et interactions, sans établir de profil personnel (GA4).
+              <p className="text-xs text-slate-600 leading-snug m-0">
+                Comprendre les pages consultées et les difficultés de navigation sans établir de
+                profil personnel (GA4).
               </p>
             </label>
 
-            <label className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5 cursor-pointer flex flex-col justify-between">
+            <label className="rounded-lg border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1 cursor-pointer flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-bold text-slate-900">Publicité et conversions · facultatif</span>
                 <input
@@ -154,34 +152,31 @@ export default function CookieConsentBanner() {
                   className="h-4 w-4 accent-primary rounded cursor-pointer"
                 />
               </div>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Relier une publicité à une demande commerciale (hors SAV/RH) grâce à des
-                identifiants de clic, de navigateur et d&apos;événement (attribution limitée à 30
-                jours).
+              <p className="text-xs text-slate-600 leading-snug m-0">
+                Relier une publicité à une demande commerciale (hors SAV/RH) via identifiants
+                d&apos;attribution limités à 30 jours.
               </p>
             </label>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5 justify-end">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowCustomize((prev) => !prev)}
-            className="rounded-full font-semibold text-slate-700 hover:bg-slate-100 mr-auto"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" />
-            {showCustomize ? "Masquer les options" : "Personnaliser"}
-          </Button>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 sm:justify-end">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handleRejectAll}
-            className="rounded-full font-semibold border-slate-300 text-slate-700 hover:bg-slate-100"
+            className="h-9 sm:h-9 rounded-full font-semibold text-xs sm:text-sm border-slate-300 text-slate-800 hover:bg-slate-100 sm:order-2"
           >
             Tout refuser
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleAcceptAll}
+            className="h-9 sm:h-9 rounded-full font-bold text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 sm:order-4"
+          >
+            Tout accepter
           </Button>
           {showCustomize && (
             <Button
@@ -189,18 +184,20 @@ export default function CookieConsentBanner() {
               variant="secondary"
               size="sm"
               onClick={handleSaveCustom}
-              className="rounded-full font-semibold"
+              className="col-span-2 sm:col-span-1 h-9 rounded-full font-semibold text-xs sm:text-sm sm:order-3"
             >
               Enregistrer mes choix
             </Button>
           )}
           <Button
             type="button"
+            variant="ghost"
             size="sm"
-            onClick={handleAcceptAll}
-            className="rounded-full font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+            onClick={() => setShowCustomize((prev) => !prev)}
+            className="col-span-2 sm:col-span-1 h-8 sm:h-9 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:bg-slate-100 sm:mr-auto sm:order-1"
           >
-            Tout accepter
+            <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" strokeWidth={2} />
+            {showCustomize ? "Masquer les options" : "Personnaliser"}
           </Button>
         </div>
       </div>

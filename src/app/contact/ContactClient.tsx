@@ -3,10 +3,13 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Mail, MapPin, Phone } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/contact.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SafeEmailLink from "@/components/SafeEmailLink";
+import { WhatsAppIcon } from "@/components/home/HomeIcons";
 import FormPrivacyNotice from "@/components/FormPrivacyNotice";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
@@ -253,17 +256,10 @@ export default function ContactClient() {
                 <span>Entreprises</span>
                 <span>Service client</span>
               </div>
-              <div className="contactAside">
-                <h2>Parlons de votre besoin</h2>
-                <p>Choisissez le motif de votre demande pour accéder au parcours adapté.</p>
-                <a className="btn" href="#contact">
-                  Nous contacter →
-                </a>
-              </div>
               <div className="contactAside" id="direct">
                 <h2>Contact direct</h2>
                 <p>Notre accueil général vous oriente vers le bon interlocuteur.</p>
-                <div className="directLinks">
+                <div className="directLinks" style={{ marginTop: 14 }}>
                   <a
                     className="btn secondary"
                     href={primaryPhoneHref}
@@ -273,7 +269,8 @@ export default function ContactClient() {
                       }
                     }}
                   >
-                    Appeler
+                    <Phone size={15} strokeWidth={2} aria-hidden="true" />
+                    <span>Appeler</span>
                   </a>
                   <a
                     className="btn secondary"
@@ -289,24 +286,26 @@ export default function ContactClient() {
                       }
                     }}
                   >
-                    WhatsApp
+                    <WhatsAppIcon className="w-4 h-4 shrink-0" />
+                    <span>WhatsApp</span>
                   </a>
                 </div>
-                <p className="micro">
+                <p className="micro" style={{ marginTop: 12 }}>
                   Accueil général : {primaryPhone} · WhatsApp : {waDisplay}
                 </p>
                 <FormPrivacyNotice variant="whatsapp" className="mt-2 mb-2" />
-                <a href={`mailto:${config.email_contact || "contact@agencemenage.ma"}`}>
-                  {config.email_contact || "contact@agencemenage.ma"}
-                </a>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 13.5, fontWeight: 700, color: "#007e6d" }}>
+                  <Mail size={15} strokeWidth={2} aria-hidden="true" />
+                  <SafeEmailLink email={config.email_contact || "contact@agencemenage.ma"} />
+                </div>
               </div>
             </div>
 
             <div className="booking" id="contact" ref={formCardRef}>
               <div className="bookHead">
-                <span className="eyebrow">Votre demande</span>
-                <h2>Choisissez votre situation</h2>
-                <p className="micro">Le formulaire s’adapte à votre besoin.</p>
+                <span className="eyebrow">Formulaire dédié</span>
+                <h2>Votre demande</h2>
+                <p className="micro">Le formulaire s’adapte automatiquement à votre profil.</p>
               </div>
 
               <div className="bookBody">
@@ -593,10 +592,9 @@ export default function ContactClient() {
           <div className="container">
             <div className="heading">
               <span className="eyebrow">Nos interlocuteurs</span>
-              <h2>Le bon contact, selon votre besoin</h2>
+              <h2>Des équipes dédiées selon votre profil</h2>
               <p>
-                Un accueil général qui vous oriente selon votre besoin : particuliers, entreprises
-                ou service client.
+                Sélectionnez votre profil pour être orienté directement vers le bon pôle.
               </p>
             </div>
             <div className="contactGrid">
@@ -647,21 +645,30 @@ export default function ContactClient() {
             </div>
             <div className="contactGrid">
               <article className="info">
-                <h3>Casablanca</h3>
+                <h3 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <MapPin size={16} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                  <span>Casablanca</span>
+                </h3>
                 <p>
                   {config.bureau_casa_address ||
                     "36, boulevard d’Anfa, Résidence Anafee A, n°78, 7e étage, Casablanca"}
                 </p>
               </article>
               <article className="info">
-                <h3>Rabat</h3>
+                <h3 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <MapPin size={16} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                  <span>Rabat</span>
+                </h3>
                 <p>
                   {config.bureau_rabat_address ||
                     "Av. Hassan II, centre commercial Reda, porte G, appt. 49."}
                 </p>
               </article>
               <article className="info">
-                <h3>Marrakech</h3>
+                <h3 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <MapPin size={16} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                  <span>Marrakech</span>
+                </h3>
                 <p>Zone d’intervention opérationnelle (services selon les quartiers couverts).</p>
               </article>
             </div>
@@ -723,8 +730,8 @@ export default function ContactClient() {
         <section className="sections white" id="faq">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Questions fréquentes</span>
-              <h2>Nous contacter simplement</h2>
+              <span className="eyebrow">Aide &amp; repères</span>
+              <h2>Questions fréquentes</h2>
             </div>
             <div className="faqCols">
               <details><summary>Comment réserver une prestation de ménage ?</summary><p>Choisissez le service recherché dans le formulaire ou rendez-vous sur la page dédiée pour une réservation.</p></details>

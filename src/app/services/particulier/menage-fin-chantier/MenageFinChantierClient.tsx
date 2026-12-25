@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/fin-chantier.css";
 import Header from "@/components/Header";
@@ -291,7 +292,10 @@ export default function MenageFinChantierClient() {
         <section className="hero">
           <div className="container hero-grid">
             <div className="hero-copy">
-              <div className="pill">✦ FIN DE CHANTIER · PARTICULIERS</div>
+              <div className="pill">
+                <Sparkles size={13} strokeWidth={2} aria-hidden="true" />
+                <span>FIN DE CHANTIER · PARTICULIERS</span>
+              </div>
               <h1>
                 Nettoyage de fin de chantier, <span className="green">après vos travaux.</span>
               </h1>
