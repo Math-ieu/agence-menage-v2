@@ -181,40 +181,46 @@ export default function ConfidentialitePage() {
                     <tr>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Hébergement site web &amp; back-office</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Vercel Inc.</td>
-                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Paris, France (cdg1)</td>
+                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Exécution serveur : Paris, France (cdg1) · diffusion CDN mondiale (UE/US)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Nécessaire</td>
                     </tr>
                     <tr style={{ background: "#f8fafb" }}>
+                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Stockage privé des nouveaux CV de candidature</td>
+                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Vercel Blob (Vercel Inc.)</td>
+                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Paris, France (cdg1) · accès authentifié CRM uniquement, sans pièce jointe par e-mail</td>
+                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Nécessaire (≤ 180 j)</td>
+                    </tr>
+                    <tr>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>API applicative &amp; base PostgreSQL</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Railway Corp.</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Amsterdam, Pays-Bas (europe-west4) · sauvegardes 6 j / 27 j / 89 j</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Nécessaire</td>
                     </tr>
-                    <tr>
-                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Stockage fichiers chiffré (S3)</td>
+                    <tr style={{ background: "#f8fafb" }}>
+                      <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Autres fichiers techniques &amp; médias chiffrés (S3)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Tigris Data (via Railway)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>San Jose, États-Unis (sjc)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Nécessaire</td>
                     </tr>
-                    <tr style={{ background: "#f8fafb" }}>
+                    <tr>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>E-mails transactionnels &amp; messagerie pro</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Resend (Plus Five Five Inc.) &amp; CrocWeb</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Dublin, Irlande (eu-west-1) / API US · Canada (MX)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Nécessaire</td>
                     </tr>
-                    <tr>
+                    <tr style={{ background: "#f8fafb" }}>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Sécurité DNS / réseau &amp; WhatsApp Business</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Cloudflare Inc. &amp; 360dialog GmbH</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Réseau mondial (UE/US) · Allemagne (UE) / Meta</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Nécessaire / demande client</td>
                     </tr>
-                    <tr style={{ background: "#f8fafb" }}>
+                    <tr>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Mesure d&apos;audience facultative</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Google Analytics 4 (Google LLC)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>UE / États-Unis</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Uniquement après consentement « Mesure d&apos;audience »</td>
                     </tr>
-                    <tr>
+                    <tr style={{ background: "#f8fafb" }}>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Publicité et conversions commerciales (hors SAV et RH)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>Google Ads, Meta Platforms, OpenAI (signaux navigateur &amp; serveur hachés SHA-256)</td>
                       <td style={{ padding: "8px 10px", borderBottom: "1px solid #e2e8f0" }}>États-Unis / UE</td>
