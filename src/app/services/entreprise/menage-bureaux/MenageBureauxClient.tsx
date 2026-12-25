@@ -252,6 +252,29 @@ export default function MenageBureauxClient() {
   const activeMonth = months
     ? months.find((m) => m.count > 0) || months[0]
     : null;
+  const recurringSubMonth =
+    mode === "subscription" &&
+    months &&
+    activeMonth === months[0] &&
+    months[1].count > 0 &&
+    months[1].total !== null
+      ? months[1]
+      : null;
+
+  const isStartMonthProrata = (() => {
+    if (mode !== "subscription" || !activeMonth || activeMonth.count === 0) return false;
+    if (!startDate || !/^\d{4}-\d{2}-\d{2}$/.test(startDate) || days.length === 0) return false;
+    const firstDateIso = activeMonth.dates?.[0];
+    if (!firstDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(firstDateIso)) return false;
+    const [sy, sm, sd] = startDate.split("-").map(Number);
+    const [py, pm] = firstDateIso.split("-").map(Number);
+    if (sy !== py || sm !== pm || sd <= 1) return false;
+    for (let day = 1; day < sd; day++) {
+      if (days.includes(new Date(Date.UTC(py, pm - 1, day)).getUTCDay())) return true;
+    }
+    return false;
+  })();
+
   const totalHT = mode === "subscription" ? pricing.total ?? 0 : pricing.total ?? 0;
   const tva20 = Math.round(totalHT * 0.2 * 100) / 100;
   const totalTTC = Math.round((totalHT + tva20) * 100) / 100;
@@ -974,11 +997,45 @@ export default function MenageBureauxClient() {
                               const hitDays = new Set(
                                 m.dates.map((iso) => Number(iso.slice(8, 10)))
                               );
+                              const showProrataTag = activeMonth === m && isStartMonthProrata;
+                              const showRecurringTag = idx === 1 && activeMonth === months[0] && m.count > 0;
                               return (
                                 <div key={m.name} className="month">
-                                  <b>
-                                    {idx === 0 ? "Mois en cours" : "Mois suivant"} · {m.name}
-                                  </b>
+                                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                                    <b>
+                                      {idx === 0 ? "Mois en cours" : "Mois suivant"} · {m.name}
+                                    </b>
+                                    {showProrataTag && (
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          background: "#fef3c7",
+                                          color: "#92400e",
+                                          border: "1px solid #fcd34d",
+                                          borderRadius: 99,
+                                          padding: "1px 7px",
+                                        }}
+                                      >
+                                        Prorata démarrage
+                                      </span>
+                                    )}
+                                    {showRecurringTag && (
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          background: "#e7f6f0",
+                                          color: "#006658",
+                                          border: "1px solid #b5ded0",
+                                          borderRadius: 99,
+                                          padding: "1px 7px",
+                                        }}
+                                      >
+                                        Mensuel récurrent
+                                      </span>
+                                    )}
+                                  </div>
                                   <div className="calendar">
                                     {["L", "M", "M", "J", "V", "S", "D"].map((l, i) => (
                                       <small key={i}>{l}</small>
@@ -1241,14 +1298,22 @@ export default function MenageBureauxClient() {
                               <b>{freq} / semaine</b>
                             </div>
                             <div className="sumRow">
-                              <span>Mois en cours</span>
-                              <b>{months[0].count} passages</b>
+                              <span>
+                                {isStartMonthProrata && activeMonth === months[0]
+                                  ? `Mois de démarrage — prorata (${months[0].name})`
+                                  : `Mois en cours (${months[0].name})`}
+                              </span>
+                              <b>{months[0].count} passage{months[0].count > 1 ? "s" : ""}</b>
                             </div>
                             <div className="sumRow">
-                              <span>Mois suivant</span>
+                              <span>
+                                {recurringSubMonth
+                                  ? `Montant mensuel récurrent (${months[1].name} · ${months[1].count} passages)`
+                                  : `Mois suivant (${months[1].name})`}
+                              </span>
                               <b>
                                 {months[1].count > 0 && months[1].total !== null
-                                  ? `${formatMoney(months[1].total)} HT${
+                                  ? `${formatMoney(months[1].total)} HT/mois${
                                       locationReview ? " hors déplacement" : ""
                                     }`
                                   : "Aucun passage"}
@@ -1259,9 +1324,13 @@ export default function MenageBureauxClient() {
                         <div className="sumRow total">
                           <span>
                             {locationReview
-                              ? "Sous-total hors déplacement HT"
+                              ? isStartMonthProrata && activeMonth
+                                ? `Sous-total prorata ${activeMonth.name} HT (hors déplacement)`
+                                : "Sous-total hors déplacement HT"
                               : mode === "subscription" && activeMonth
-                                ? `Montant ${activeMonth.name} HT`
+                                ? isStartMonthProrata
+                                  ? `Montant prorata ${activeMonth.name} (${activeMonth.count} pass.) HT`
+                                  : `Montant ${activeMonth.name} HT`
                                 : "Total HT"}
                           </span>
                           <b>
@@ -1297,7 +1366,9 @@ export default function MenageBureauxClient() {
                       <div>
                         <span className="eyebrow">
                           {mode === "subscription" && activeMonth
-                            ? `${activeMonth.name} · HT`
+                            ? isStartMonthProrata
+                              ? `Prorata ${activeMonth.name} (${activeMonth.count} pass.) · HT`
+                              : `${activeMonth.name} · HT`
                             : "Estimation par passage · HT"}
                         </span>
                         <div className="micro">
@@ -1307,9 +1378,9 @@ export default function MenageBureauxClient() {
                             <>
                               {bureauxTravelDetailNearTotal}
                               {mode === "subscription" && months
-                                ? ` · Mois suivant : ${
+                                ? ` · ${isStartMonthProrata ? "Mensuel récurrent" : "Mois suivant"} : ${
                                     months[1].count > 0 && months[1].total !== null
-                                      ? `${formatMoney(months[1].total)} HT${
+                                      ? `${formatMoney(months[1].total)} HT/mois${
                                           locationReview ? " hors déplacement" : ""
                                         }`
                                       : "aucun passage prévu"

@@ -372,21 +372,62 @@ export default function MenageStandardClient() {
     mode === "subscription" &&
     (!pricing.months || !pricing.months.some((m) => m.hasPassages));
 
+  const primarySubMonth =
+    mode === "subscription" && pricing.months
+      ? pricing.months[pricing.primaryMonthOffset ?? 0] ?? null
+      : null;
+
+  const recurringSubMonth =
+    mode === "subscription" &&
+    pricing.months &&
+    (pricing.primaryMonthOffset ?? 0) === 0 &&
+    pricing.months[1]?.hasPassages &&
+    pricing.months[1]?.total !== null
+      ? pricing.months[1]
+      : null;
+
+  const isStartMonthProrata = (() => {
+    if (mode !== "subscription" || !primarySubMonth || !primarySubMonth.hasPassages) return false;
+    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || weekdays.length === 0) return false;
+    const firstDateIso = primarySubMonth.dates?.[0];
+    if (!firstDateIso || !/^\d{4}-\d{2}-\d{2}$/.test(firstDateIso)) return false;
+    const [sy, sm, sd] = date.split("-").map(Number);
+    const [py, pm] = firstDateIso.split("-").map(Number);
+    if (sy !== py || sm !== pm || sd <= 1) return false;
+    for (let day = 1; day < sd; day++) {
+      if (weekdays.includes(new Date(Date.UTC(py, pm - 1, day)).getUTCDay())) return true;
+    }
+    return false;
+  })();
+
   const totalLabel =
     mode === "subscription" && pricing.primaryMonthName
-      ? `Estimation ${pricing.primaryMonthName}`
+      ? isStartMonthProrata && primarySubMonth
+        ? `Prorata ${pricing.primaryMonthName} (${primarySubMonth.count} passage${primarySubMonth.count > 1 ? "s" : ""})`
+        : `Estimation ${pricing.primaryMonthName}`
       : "Estimation de la prestation";
 
   const totalNote = (() => {
     if (subscriptionHasNoPassages || (mode === "subscription" && displayedTotal === null)) {
       return "Aucun passage prévu";
     }
-    if (!zoneId) return "Frais de déplacement à déterminer selon votre quartier";
-    if (zoneRequiresReview) return "Frais de déplacement à confirmer hors total";
-    if (pricing.transportTotal && pricing.transportTotal > 0) {
-      return `Inclut ${formatMoney(pricing.transportTotal)} de déplacement`;
+    const baseNote = !zoneId
+      ? "Frais de déplacement à déterminer selon votre quartier"
+      : zoneRequiresReview
+      ? "Frais de déplacement à confirmer hors total"
+      : pricing.transportTotal && pricing.transportTotal > 0
+      ? `Inclut ${formatMoney(pricing.transportTotal)} de déplacement`
+      : "Déplacement inclus";
+
+    if (mode === "subscription" && recurringSubMonth && recurringSubMonth.total !== null) {
+      if (isStartMonthProrata) {
+        return `${baseNote} · Mensuel récurrent (${recurringSubMonth.name}) : ${formatMoney(recurringSubMonth.total)}/mois`;
+      }
+      if (displayedTotal !== null && recurringSubMonth.total !== displayedTotal) {
+        return `${baseNote} · Mois suivant : ${formatMoney(recurringSubMonth.total)}/mois`;
+      }
     }
-    return "Déplacement inclus";
+    return baseNote;
   })();
 
   const validateStep1 = (): boolean => {
@@ -1347,12 +1388,46 @@ export default function MenageStandardClient() {
                           <div className="rc3-miniMonths">
                             {pricing.months.map((m) => {
                               const isPrimary = pricing.primaryMonthOffset === m.offset && m.hasPassages;
+                              const showProrataTag = isPrimary && isStartMonthProrata;
+                              const showRecurringTag = !isPrimary && m.offset === 1 && m.hasPassages && (pricing.primaryMonthOffset ?? 0) === 0;
                               return (
                                 <div
                                   key={m.name}
                                   className={`rc3-month ${isPrimary ? "active-month" : ""}`}
                                 >
-                                  <b>{m.name}</b>
+                                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                                    <b>{m.name}</b>
+                                    {showProrataTag && (
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          background: "#fef3c7",
+                                          color: "#92400e",
+                                          border: "1px solid #fcd34d",
+                                          borderRadius: 99,
+                                          padding: "1px 7px",
+                                        }}
+                                      >
+                                        Prorata démarrage
+                                      </span>
+                                    )}
+                                    {showRecurringTag && (
+                                      <span
+                                        style={{
+                                          fontSize: 10,
+                                          fontWeight: 700,
+                                          background: "#e7f6f0",
+                                          color: "#006658",
+                                          border: "1px solid #b5ded0",
+                                          borderRadius: 99,
+                                          padding: "1px 7px",
+                                        }}
+                                      >
+                                        Mois complet récurrent
+                                      </span>
+                                    )}
+                                  </div>
                                   {!m.hasPassages ? (
                                     <small style={{ display: "block", marginTop: 6 }}>
                                       Aucun passage prévu sur ce mois.
@@ -1768,6 +1843,20 @@ export default function MenageStandardClient() {
                                     : "—"}
                                 </b>
                               </div>
+                              {mode === "subscription" &&
+                                recurringSubMonth &&
+                                recurringSubMonth.total !== null &&
+                                (isStartMonthProrata || (displayedTotal !== null && recurringSubMonth.total !== displayedTotal)) && (
+                                  <div className="rc3-sumRow" style={{ borderTop: "1px dashed #cbd5e1", paddingTop: 8, marginTop: 4 }}>
+                                    <span>
+                                      Montant mensuel récurrent ({recurringSubMonth.name} · {recurringSubMonth.count} passages)
+                                    </span>
+                                    <b>
+                                      {formatMoney(recurringSubMonth.total)}/mois
+                                      {pricing.priceExcludesTravel ? " hors déplacement" : ""}
+                                    </b>
+                                  </div>
+                                )}
                             </div>
                           </div>
                         );
