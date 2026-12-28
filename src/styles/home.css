@@ -83,7 +83,8 @@
 .rc3-home .photoTag{position:absolute;right:12px;top:12px;z-index:2;background:#113e38d9;color:#fff;font-size:10.5px;font-weight:700;padding:5px 9px;border-radius:99px}
 .rc3-home .audiencePhoto{height:230px}.rc3-home .audiencePhoto img{object-position:center 35%}
 .rc3-home .audienceChecks{list-style:none;padding:0;margin:4px 0 16px;display:grid;gap:6px;font-size:13px;color:#3f6158}
-.rc3-home .audienceChecks li::before{content:'✓';color:var(--green);font-weight:900;margin-right:8px}
+.rc3-home .audienceChecks li{display:flex;align-items:flex-start;gap:8px}
+.rc3-home .audienceChecks li::before{content:'';width:14px;height:14px;flex:0 0 14px;margin-top:3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23007e6d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center/contain}
 .rc3-home .statsBand{background:#fff;border-block:1px solid #e6efeb}
 .rc3-home .statsGrid{display:grid;grid-template-columns:repeat(5,1fr)}
 .rc3-home .stat{padding:24px 14px;text-align:center;border-right:1px solid #eef3f1}.rc3-home .stat:last-child{border-right:0}
@@ -184,7 +185,8 @@
 .rc3-home .pro-plan h3{margin:12px 0 8px;color:#123a34;font-size:24px}
 .rc3-home .pro-plan p{min-height:62px;color:#516f67;line-height:1.5;font-size:14px}
 .rc3-home .pro-plan ul{padding:0;list-style:none;margin:12px 0 23px;display:grid;gap:8px;color:#2d5d51;font-size:13px}
-.rc3-home .pro-plan li:before{content:'✓';color:#008c71;font-weight:900;margin-right:9px}
+.rc3-home .pro-plan li{display:flex;align-items:flex-start;gap:8px}
+.rc3-home .pro-plan li:before{content:'';width:14px;height:14px;flex:0 0 14px;margin-top:3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23007e6d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") no-repeat center/contain}
 .rc3-home .pro-plan .btn{width:100%;justify-content:center}
 .rc3-home .visit-note{margin-top:15px;background:#e3f3ed;border:1px solid #cee9de;padding:12px 18px;border-radius:13px;display:flex;align-items:center;gap:14px}
 .rc3-home .visit-note>span{font-size:24px;color:#087e69}.rc3-home .visit-note p{margin:0;font-size:13px;line-height:1.5;flex:1}.rc3-home .visit-note button{border:0;background:transparent;text-decoration:underline;color:#087e69;font-weight:800;cursor:pointer}
