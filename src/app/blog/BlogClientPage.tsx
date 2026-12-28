@@ -29,8 +29,8 @@ const SERVICE_SHORTCUTS = [
   { label: "Fin de chantier", href: "/services/particulier/menage-fin-chantier" },
   { label: "Airbnb et conciergeries", href: "/services/menage-airbnb" },
   { label: "Ménage de bureaux", href: "/services/entreprise/menage-bureaux" },
-  { label: "Gestion RH", href: "/services/entreprise/gestion-rh" },
-  { label: "Gestion intégrale 360°", href: "/services/entreprise/gestion-360" },
+  { label: "Personnel de ménage dédié", href: "/services/entreprise/gestion-rh" },
+  { label: "Nettoyage clé en main", href: "/services/entreprise/gestion-360" },
   { label: "Post-sinistre", href: "/services/particulier/menage-post-sinistre" },
 ];
 

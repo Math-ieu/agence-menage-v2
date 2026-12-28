@@ -3,14 +3,48 @@ export type ConsentStatus = "accepted" | "rejected" | "custom" | null;
 export interface ConsentChoiceInput {
   analytics: boolean;
   advertising: boolean;
+  /** Optionnel (TR03) : contrôle indépendant du signal ad_personalization (requis par Meta Pixel Base). */
+  adPersonalization?: boolean;
 }
 
 export interface ConsentPreferences extends ConsentChoiceInput {
   version: string;
   necessary: true;
+  adPersonalization: boolean;
   updatedAt: number;
   expiresAt: number;
   reference: string;
+}
+
+export interface BrowserTrackingChannelFlags {
+  gtmPublicEnabled: boolean;
+  ga4: boolean;
+  googleAds: boolean;
+  meta: boolean;
+  openai: boolean;
+}
+
+/**
+ * TR08 : commutateurs indépendants par destination côté navigateur.
+ * Tant que NEXT_PUBLIC_GTM_ENABLED === "false", les 4 canaux restent coupés par défaut
+ * (sauf activation explicite par variable dédiée lors d'une ouverture sélective post-GO n°2).
+ * Lorsque GTM public est activé, chaque destination (GA4, Google Ads, Meta, OpenAI) peut être
+ * coupée individuellement via sa propre variable `NEXT_PUBLIC_TRACKING_<REGIE>_ENABLED=false`.
+ */
+export function getBrowserTrackingChannelFlags(): BrowserTrackingChannelFlags {
+  const gtmPublicEnabled = process.env.NEXT_PUBLIC_GTM_ENABLED !== "false";
+  const resolveFlag = (raw: string | undefined): boolean => {
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+    return gtmPublicEnabled;
+  };
+  return {
+    gtmPublicEnabled,
+    ga4: resolveFlag(process.env.NEXT_PUBLIC_TRACKING_GA4_ENABLED),
+    googleAds: resolveFlag(process.env.NEXT_PUBLIC_TRACKING_GOOGLE_ADS_ENABLED),
+    meta: resolveFlag(process.env.NEXT_PUBLIC_TRACKING_META_ENABLED),
+    openai: resolveFlag(process.env.NEXT_PUBLIC_TRACKING_OPENAI_ENABLED),
+  };
 }
 
 export const CONSENT_STORAGE_KEY = "am_cookie_consent_v2";
@@ -149,11 +183,17 @@ export function getConsentPreferences(): ConsentPreferences | null {
       return null;
     }
 
+    const parsedAdPers =
+      typeof parsed.adPersonalization === "boolean"
+        ? parsed.adPersonalization
+        : parsed.advertising;
+
     return {
       version: typeof parsed.version === "string" ? parsed.version : CONSENT_POLICY_VERSION,
       necessary: true,
       analytics: parsed.analytics,
       advertising: parsed.advertising,
+      adPersonalization: Boolean(parsed.advertising && parsedAdPers),
       updatedAt: parsed.updatedAt,
       expiresAt: parsed.expiresAt,
       reference: typeof parsed.reference === "string" && parsed.reference ? parsed.reference : generateConsentReference(),
@@ -179,6 +219,11 @@ export function hasAdvertisingConsent(): boolean {
   return Boolean(getConsentPreferences()?.advertising);
 }
 
+export function hasAdPersonalizationConsent(): boolean {
+  const prefs = getConsentPreferences();
+  return Boolean(prefs?.advertising && prefs?.adPersonalization);
+}
+
 export function hasAnyOptionalConsent(): boolean {
   const prefs = getConsentPreferences();
   return Boolean(prefs && (prefs.analytics || prefs.advertising));
@@ -188,21 +233,60 @@ export function getConsentReference(): string | null {
   return getConsentPreferences()?.reference ?? null;
 }
 
-export function updateGoogleConsentMode(input: boolean | ConsentChoiceInput): void {
+export function computeEffectiveConsentSignals(
+  input: boolean | ConsentChoiceInput,
+  channels: BrowserTrackingChannelFlags = getBrowserTrackingChannelFlags(),
+  options?: { ignoreChannelLocks?: boolean }
+): {
+  analytics_storage: "granted" | "denied";
+  ad_storage: "granted" | "denied";
+  ad_user_data: "granted" | "denied";
+  ad_personalization: "granted" | "denied";
+} {
+  const prefs: ConsentChoiceInput =
+    typeof input === "boolean"
+      ? { analytics: input, advertising: input, adPersonalization: input }
+      : input;
+
+  const userAnalytics = Boolean(prefs.analytics);
+  const userAds = Boolean(prefs.advertising);
+  const userAdPersonalization =
+    userAds && (typeof prefs.adPersonalization === "boolean" ? prefs.adPersonalization : true);
+
+  if (options?.ignoreChannelLocks) {
+    return {
+      analytics_storage: userAnalytics ? "granted" : "denied",
+      ad_storage: userAds ? "granted" : "denied",
+      ad_user_data: userAds ? "granted" : "denied",
+      ad_personalization: userAdPersonalization ? "granted" : "denied",
+    };
+  }
+
+  const anyAdChannelEnabled = channels.googleAds || channels.meta || channels.openai;
+  return {
+    analytics_storage: userAnalytics && channels.ga4 ? "granted" : "denied",
+    ad_storage: userAds && anyAdChannelEnabled ? "granted" : "denied",
+    ad_user_data: userAds && anyAdChannelEnabled ? "granted" : "denied",
+    ad_personalization: userAdPersonalization && channels.meta ? "granted" : "denied",
+  };
+}
+
+export function updateGoogleConsentMode(
+  input: boolean | ConsentChoiceInput,
+  options?: { ignoreChannelLocks?: boolean }
+): void {
   if (typeof window === "undefined") return;
   ensureGoogleConsentDefault();
   const prefs: ConsentChoiceInput =
-    typeof input === "boolean" ? { analytics: input, advertising: input } : input;
+    typeof input === "boolean"
+      ? { analytics: input, advertising: input, adPersonalization: input }
+      : input;
 
-  const adState = prefs.advertising ? "granted" : "denied";
-  const analyticsState = prefs.analytics ? "granted" : "denied";
-
-  const payload = {
-    ad_storage: adState,
-    ad_user_data: adState,
-    ad_personalization: adState,
-    analytics_storage: analyticsState,
-  };
+  const channels = getBrowserTrackingChannelFlags();
+  const payload = computeEffectiveConsentSignals(prefs, channels, options);
+  const userAdPersonalization =
+    Boolean(prefs.advertising) &&
+    (typeof prefs.adPersonalization === "boolean" ? prefs.adPersonalization : true);
 
   window.dataLayer = window.dataLayer || [];
   if (typeof window.gtag !== "function") {
@@ -213,27 +297,41 @@ export function updateGoogleConsentMode(input: boolean | ConsentChoiceInput): vo
   }
   window.gtag("consent", "update", payload);
 
-  // GTM-04 / GTM-05 : signal explicite avec environment pour initialiser les balises de base (ONCE_PER_LOAD) lors d'une acceptation tardive sans rechargement
+  // GTM-04 / GTM-05 / TR03 / TR08 : signal explicite avec environment, 4 signaux et canaux actifs
   const host = typeof window !== "undefined" ? window.location.hostname : "";
   const env = host === "agencemenage.ma" || host === "www.agencemenage.ma" ? "production" : "preprod";
   window.dataLayer.push({
     event: "am_consent_updated",
     environment: env,
-    consent_analytics: Boolean(prefs.analytics),
-    consent_advertising: Boolean(prefs.advertising),
+    consent_analytics: payload.analytics_storage === "granted",
+    consent_advertising: payload.ad_storage === "granted",
+    consent_ad_personalization: payload.ad_personalization === "granted",
+    user_consent_analytics: Boolean(prefs.analytics),
+    user_consent_advertising: Boolean(prefs.advertising),
+    user_consent_ad_personalization: userAdPersonalization,
+    tracking_channels: {
+      ga4: channels.ga4,
+      google_ads: channels.googleAds,
+      meta: channels.meta,
+      openai: channels.openai,
+    },
   });
 
   // Révocation / mise à jour explicite des SDK tiers s'ils sont déjà chargés
   if (typeof window.oaiq === "function") {
     try {
-      window.oaiq("consent", Boolean(prefs.advertising));
+      window.oaiq("consent", payload.ad_storage === "granted" && (options?.ignoreChannelLocks || channels.openai));
     } catch {
       // ignore
     }
   }
   if (typeof window.fbq === "function") {
     try {
-      window.fbq("consent", prefs.advertising ? "grant" : "revoke");
+      const metaAllowed =
+        payload.ad_storage === "granted" &&
+        payload.ad_user_data === "granted" &&
+        payload.ad_personalization === "granted";
+      window.fbq("consent", metaAllowed ? "grant" : "revoke");
     } catch {
       // ignore
     }
@@ -243,11 +341,15 @@ export function updateGoogleConsentMode(input: boolean | ConsentChoiceInput): vo
 export function setConsentPreferences(input: ConsentChoiceInput): ConsentPreferences {
   const previous = typeof window !== "undefined" ? getConsentPreferences() : null;
   const now = Date.now();
+  const advertising = Boolean(input.advertising);
+  const adPersonalization =
+    advertising && (typeof input.adPersonalization === "boolean" ? input.adPersonalization : true);
   const prefs: ConsentPreferences = {
     version: CONSENT_POLICY_VERSION,
     necessary: true,
     analytics: Boolean(input.analytics),
-    advertising: Boolean(input.advertising),
+    advertising,
+    adPersonalization,
     updatedAt: now,
     expiresAt: now + CONSENT_MAX_AGE_MS,
     reference: generateConsentReference(),

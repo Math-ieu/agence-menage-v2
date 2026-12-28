@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/b2b.css";
 import Header from "@/components/Header";
@@ -263,6 +264,10 @@ export default function MenageFinChantierEntrepriseClient() {
               <div className="heroPhoto">
                 <picture>
                   <source
+                    media="(max-width: 770px)"
+                    srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
+                  <source
                     type="image/avif"
                     srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
                     sizes="(max-width: 760px) 100vw, 520px"
@@ -296,15 +301,24 @@ export default function MenageFinChantierEntrepriseClient() {
                       ? "Étape 1 sur 2 — Votre chantier"
                       : "Étape 2 sur 2 — Vos coordonnées"}
                 </p>
-                <div aria-hidden="true" className="progress">
-                  <span className="on" />
-                  <span className={step === 2 || submittedRef ? "on" : ""} />
+                <div aria-label="Progression de la demande" className="am-stepper">
+                  <div className={`am-step ${step === 1 && !submittedRef ? "current" : "done"}`}>
+                    <span className="am-step-num">1</span>
+                    <span>Votre chantier</span>
+                  </div>
+                  <div className={`am-step-line ${step === 2 || submittedRef ? "done" : ""}`} />
+                  <div className={`am-step ${step === 2 || submittedRef ? "current" : ""}`}>
+                    <span className="am-step-num">2</span>
+                    <span>Vos coordonnées</span>
+                  </div>
                 </div>
               </div>
 
               {submittedRef ? (
                 <div className="success" role="status">
-                  <div className="done">✓</div>
+                  <div className="done" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    <Check size={42} strokeWidth={2} />
+                  </div>
                   <h2>Votre demande est enregistrée.</h2>
                   <p>
                     Notre équipe technique étudie votre chantier afin de préparer un devis HT

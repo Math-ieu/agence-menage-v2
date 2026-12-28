@@ -150,8 +150,8 @@ export default function Header() {
               </summary>
               <div className="v5-panel">
                 <Link href="/entreprise">Toutes nos solutions entreprises</Link>
-                <Link href="/services/entreprise/gestion-rh">Gestion RH</Link>
-                <Link href="/services/entreprise/gestion-360">Gestion intégrale 360°</Link>
+                <Link href="/services/entreprise/gestion-rh">Personnel de ménage dédié</Link>
+                <Link href="/services/entreprise/gestion-360">Nettoyage clé en main</Link>
                 <Link href="/services/entreprise/menage-bureaux">Ménage de bureaux</Link>
                 <Link href="/services/entreprise/menage-fin-chantier">Fin de chantier</Link>
                 <Link href="/services/entreprise/menage-post-sinistre">Post-sinistre</Link>
@@ -202,12 +202,12 @@ export default function Header() {
             >
               {mobileOpen ? (
                 <>
-                  <X size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <X size={16} strokeWidth={2} aria-hidden="true" />
                   <span>Fermer</span>
                 </>
               ) : (
                 <>
-                  <Menu size={16} strokeWidth={2.2} aria-hidden="true" />
+                  <Menu size={16} strokeWidth={2} aria-hidden="true" />
                   <span>Menu</span>
                 </>
               )}
@@ -270,10 +270,10 @@ export default function Header() {
                 Toutes nos solutions entreprises
               </Link>
               <Link href="/services/entreprise/gestion-rh" onClick={() => setMobileOpen(false)}>
-                Gestion RH
+                Personnel de ménage dédié
               </Link>
               <Link href="/services/entreprise/gestion-360" onClick={() => setMobileOpen(false)}>
-                Gestion intégrale 360°
+                Nettoyage clé en main
               </Link>
               <Link href="/services/entreprise/menage-bureaux" onClick={() => setMobileOpen(false)}>
                 Ménage de bureaux

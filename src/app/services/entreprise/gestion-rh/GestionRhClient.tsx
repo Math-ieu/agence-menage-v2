@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/b2b.css";
 import Header from "@/components/Header";
@@ -175,7 +176,7 @@ export default function GestionRhClient() {
       }
 
       const res = await createDemande({
-        service: "Gestion RH",
+        service: "Personnel de ménage dédié",
         segment: "entreprise",
         audience: "entreprise",
         client_nom: contact.trim(),
@@ -243,7 +244,7 @@ export default function GestionRhClient() {
           <div className="container herogrid">
             <div className="heroCopy">
               <span className="tag">Entreprises • Déploiement national sur étude</span>
-              <h1>Gestion RH du personnel de nettoyage</h1>
+              <h1>Personnel de ménage dédié pour votre entreprise</h1>
               <p className="lead">
                 Gardez le contrôle de votre nettoyage. Confiez-nous le recrutement, la gestion
                 administrative et les remplacements de vos équipes dédiées.
@@ -261,6 +262,10 @@ export default function GestionRhClient() {
               </p>
               <div className="heroPhoto">
                 <picture>
+                  <source
+                    media="(max-width: 770px)"
+                    srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
                   <source
                     type="image/webp"
                     srcSet="/assets/embedded/d326b5638e720ceb8b6a-480w.webp 480w, /assets/embedded/d326b5638e720ceb8b6a-800w.webp 800w"
@@ -283,7 +288,7 @@ export default function GestionRhClient() {
             <div className="booking" id="devis">
               <div className="bookHead">
                 <span className="eyebrow">Étude personnalisée · sans tarif automatique</span>
-                <h2>Parlons de vos besoins RH</h2>
+                <h2>Parlons de votre besoin en personnel dédié</h2>
                 <p aria-live="polite" className="micro">
                   {submittedRef
                     ? "Demande enregistrée"
@@ -291,17 +296,26 @@ export default function GestionRhClient() {
                       ? "Étape 1 sur 2 — Votre entreprise"
                       : "Étape 2 sur 2 — Vos coordonnées"}
                 </p>
-                <div aria-hidden="true" className="progress">
-                  <span className="on" />
-                  <span className={step === 2 || submittedRef ? "on" : ""} />
+                <div aria-label="Progression de la demande" className="am-stepper">
+                  <div className={`am-step ${step === 1 && !submittedRef ? "current" : "done"}`}>
+                    <span className="am-step-num">1</span>
+                    <span>Votre entreprise</span>
+                  </div>
+                  <div className={`am-step-line ${step === 2 || submittedRef ? "done" : ""}`} />
+                  <div className={`am-step ${step === 2 || submittedRef ? "current" : ""}`}>
+                    <span className="am-step-num">2</span>
+                    <span>Vos coordonnées</span>
+                  </div>
                 </div>
               </div>
 
               {submittedRef ? (
                 <div className="success" role="status">
-                  <div className="done">✓</div>
+                  <div className="done" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    <Check size={42} strokeWidth={2} />
+                  </div>
                   <h2>Demande enregistrée</h2>
-                  <p>Notre équipe commerciale vous contactera pour étudier votre besoin RH.</p>
+                  <p>Notre équipe commerciale vous contactera pour étudier votre besoin en personnel de ménage dédié.</p>
                   <button className="btn secondary" type="button" onClick={resetForm}>
                     Nouvelle demande
                   </button>
@@ -615,7 +629,7 @@ export default function GestionRhClient() {
               {RH_SECTORS.map((s) => (
                 <article key={s.name} className="sectorCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {s.icon}
                     </svg>
                   </span>
@@ -643,7 +657,7 @@ export default function GestionRhClient() {
         <section className="sections white" id="prestations">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Gestion RH</span>
+              <span className="eyebrow">Personnel de ménage dédié</span>
               <h2>Tout le périmètre RH, un interlocuteur unique</h2>
               <p>
                 Nous prenons en charge la gestion du personnel, vous conservez le pilotage
@@ -654,7 +668,7 @@ export default function GestionRhClient() {
               {RH_SCOPE.map((c) => (
                 <article key={c.title} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {c.icon}
                     </svg>
                   </span>
@@ -678,7 +692,7 @@ export default function GestionRhClient() {
               {RH_PROFILES.map((p, idx) => (
                 <div key={p} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {RH_SECTORS[idx % RH_SECTORS.length].icon}
                     </svg>
                   </span>
@@ -693,7 +707,7 @@ export default function GestionRhClient() {
         <section className="sections white" id="responsabilites">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Gestion RH</span>
+              <span className="eyebrow">Personnel de ménage dédié</span>
               <h2>Qui fait quoi ?</h2>
               <p>La répartition opérationnelle est précisée dans chaque contrat.</p>
             </div>
@@ -743,7 +757,7 @@ export default function GestionRhClient() {
               ].map((stepItem, idx) => (
                 <article key={stepItem.title} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {RH_SECTORS[idx % RH_SECTORS.length].icon}
                     </svg>
                   </span>
@@ -768,8 +782,8 @@ export default function GestionRhClient() {
         <section className="sections white" id="comparatif">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Gestion RH</span>
-              <h2>Gestion RH ou Gestion intégrale 360° ?</h2>
+              <span className="eyebrow">Personnel de ménage dédié</span>
+              <h2>Personnel de ménage dédié ou Nettoyage clé en main ?</h2>
               <p>Choisissez le niveau d’externalisation adapté à votre organisation.</p>
             </div>
             <div className="rhTable">
@@ -777,8 +791,8 @@ export default function GestionRhClient() {
                 <thead>
                   <tr>
                     <th>Prestations</th>
-                    <th>Gestion RH</th>
-                    <th>Gestion 360°</th>
+                    <th>Personnel de ménage dédié</th>
+                    <th>Nettoyage clé en main</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -797,10 +811,10 @@ export default function GestionRhClient() {
             </p>
             <div className="rhActions">
               <a className="btn" href="#devis">
-                Devis Gestion RH
+                Devis Personnel de ménage dédié
               </a>
               <Link className="btn secondary" href="/services/entreprise/gestion-360">
-                Découvrir nos solutions 360°
+                Découvrir le Nettoyage clé en main
               </Link>
             </div>
           </div>
@@ -810,7 +824,7 @@ export default function GestionRhClient() {
         <section className="sections soft" id="engagements">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Gestion RH</span>
+              <span className="eyebrow">Personnel de ménage dédié</span>
               <h2>Des engagements adaptés à vos contrats</h2>
               <p>Une organisation RH transparente, conçue pour accompagner votre activité.</p>
             </div>
@@ -825,7 +839,7 @@ export default function GestionRhClient() {
               ].map((item, idx) => (
                 <article key={item.title} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {RH_SECTORS[idx % RH_SECTORS.length].icon}
                     </svg>
                   </span>
@@ -842,7 +856,7 @@ export default function GestionRhClient() {
           <div className="container">
             <div className="heading">
               <span className="eyebrow">Questions fréquentes</span>
-              <h2>Vos questions sur la Gestion RH</h2>
+              <h2>Vos questions sur le Personnel de ménage dédié</h2>
               <p>Les réponses essentielles avant de nous confier vos équipes.</p>
             </div>
             <div className="faqCols">
@@ -856,7 +870,7 @@ export default function GestionRhClient() {
               </details>
               <details>
                 <summary>Puis-je demander un seul agent ?</summary>
-                <p>Oui, notre offre Gestion RH est accessible dès un agent.</p>
+                <p>Oui, notre offre Personnel de ménage dédié est accessible dès un agent.</p>
               </details>
               <details>
                 <summary>Intervenez-vous partout au Maroc ?</summary>
@@ -882,7 +896,7 @@ export default function GestionRhClient() {
               <details>
                 <summary>Les produits, le matériel et les tenues sont-ils inclus ?</summary>
                 <p>
-                  Les produits et équipements sont fournis par le client en Gestion RH. Les tenues
+                  Les produits et équipements sont fournis par le client en formule Personnel de ménage dédié. Les tenues
                   peuvent être fournies en option selon le contrat.
                 </p>
               </details>
@@ -894,9 +908,9 @@ export default function GestionRhClient() {
                 </p>
               </details>
               <details>
-                <summary>Quelle différence avec la Gestion 360° ?</summary>
+                <summary>Quelle différence avec le Nettoyage clé en main ?</summary>
                 <p>
-                  La Gestion 360° prend également en charge le pilotage opérationnel, les produits,
+                  Le Nettoyage clé en main prend également en charge le pilotage opérationnel, les produits,
                   les équipements et le contrôle qualité selon le contrat.
                 </p>
               </details>
@@ -907,7 +921,7 @@ export default function GestionRhClient() {
         {/* CTA FINAL */}
         <section className="seoCta">
           <div className="container">
-            <h2>Construisons votre solution RH.</h2>
+            <h2>Construisons votre équipe de ménage dédiée.</h2>
             <a className="btn" href="#devis">
               Demander un devis →
             </a>

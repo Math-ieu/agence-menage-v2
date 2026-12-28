@@ -25,10 +25,10 @@ export const metadata: Metadata = {
         default: "Agence Ménage | Ménage à domicile Casablanca, Rabat et Marrakech — Solutions entreprises Maroc",
         template: "%s",
     },
-    description: "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel local ; Gestion RH, 360° et Fin de chantier entreprises à l’échelle nationale sur étude. Réservation et devis.",
+    description: "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel local ; Personnel de ménage dédié, Nettoyage clé en main et Fin de chantier entreprises à l’échelle nationale sur étude. Réservation et devis.",
     openGraph: {
         title: "Agence Ménage | Ménage à domicile et solutions entreprises au Maroc",
-        description: "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel local ; Gestion RH, 360° et Fin de chantier entreprises à l’échelle nationale sur étude.",
+        description: "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel local ; Personnel de ménage dédié, Nettoyage clé en main et Fin de chantier entreprises à l’échelle nationale sur étude.",
         type: "website",
         url: "https://www.agencemenage.ma",
         images: [

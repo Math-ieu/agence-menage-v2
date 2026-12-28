@@ -3,9 +3,9 @@ import Gestion360Client from "./Gestion360Client";
 
 export const metadata: Metadata = {
   title:
-    "Gestion intégrale 360° de la propreté et nettoyage professionnel au Maroc | Agence Ménage",
+    "Nettoyage clé en main pour entreprises au Maroc | Agence Ménage",
   description:
-    "Externalisez le nettoyage professionnel de vos sites au Maroc : équipes dédiées, produits, machines, supervision et reporting hebdomadaire. Demandez une étude 360° sur devis.",
+    "Externalisez le nettoyage professionnel de vos sites au Maroc : équipes dédiées, produits, machines, supervision et reporting hebdomadaire. Demandez une étude clé en main sur devis.",
   alternates: {
     canonical: "/services/entreprise/gestion-360",
     languages: {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:
-      "Gestion intégrale 360° de la propreté et nettoyage professionnel au Maroc | Agence Ménage",
+      "Nettoyage clé en main pour entreprises au Maroc | Agence Ménage",
     description:
       "Externalisez le nettoyage professionnel de vos sites au Maroc : équipes dédiées, produits, machines, supervision et reporting hebdomadaire.",
     url: "https://www.agencemenage.ma/services/entreprise/gestion-360",
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
         url: "/og-entreprise.png",
         width: 1200,
         height: 630,
-        alt: "Gestion intégrale 360° de votre propreté — Agence Ménage",
+        alt: "Nettoyage clé en main de vos locaux — Agence Ménage",
       },
     ],
   },
@@ -35,13 +35,13 @@ export default function Gestion360Page() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
-    serviceType: "Gestion intégrale 360° de la propreté professionnelle",
+    serviceType: "Nettoyage clé en main pour entreprises",
     provider: {
       "@id": "https://www.agencemenage.ma/#organization",
     },
     areaServed: ["Casablanca", "Rabat", "Marrakech", "Maroc"],
     description:
-      "Solution clé en main de gestion intégrale 360° de la propreté : personnel dédié, produits, machines, supervision, contrôle qualité et reporting hebdomadaire.",
+      "Solution complète de nettoyage clé en main : personnel dédié, produits, machines, supervision, contrôle qualité et reporting hebdomadaire.",
   };
 
   return (

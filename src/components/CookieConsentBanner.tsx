@@ -15,22 +15,26 @@ export default function CookieConsentBanner() {
   const [showCustomize, setShowCustomize] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const [advertisingEnabled, setAdvertisingEnabled] = useState(false);
+  const [adPersonalizationEnabled, setAdPersonalizationEnabled] = useState(false);
 
   useEffect(() => {
     const existing = getConsentPreferences();
     if (existing === null) {
       setAnalyticsEnabled(false);
       setAdvertisingEnabled(false);
+      setAdPersonalizationEnabled(false);
       setVisible(true);
     } else {
       setAnalyticsEnabled(existing.analytics);
       setAdvertisingEnabled(existing.advertising);
+      setAdPersonalizationEnabled(existing.adPersonalization);
     }
 
     const handleOpenSettings = () => {
       const current = getConsentPreferences();
       setAnalyticsEnabled(Boolean(current?.analytics));
       setAdvertisingEnabled(Boolean(current?.advertising));
+      setAdPersonalizationEnabled(Boolean(current?.advertising && current?.adPersonalization));
       setShowCustomize(true);
       setVisible(true);
     };
@@ -47,7 +51,8 @@ export default function CookieConsentBanner() {
   const handleAcceptAll = () => {
     setAnalyticsEnabled(true);
     setAdvertisingEnabled(true);
-    setConsentPreferences({ analytics: true, advertising: true });
+    setAdPersonalizationEnabled(true);
+    setConsentPreferences({ analytics: true, advertising: true, adPersonalization: true });
     setShowCustomize(false);
     setVisible(false);
   };
@@ -55,7 +60,8 @@ export default function CookieConsentBanner() {
   const handleRejectAll = () => {
     setAnalyticsEnabled(false);
     setAdvertisingEnabled(false);
-    setConsentPreferences({ analytics: false, advertising: false });
+    setAdPersonalizationEnabled(false);
+    setConsentPreferences({ analytics: false, advertising: false, adPersonalization: false });
     setShowCustomize(false);
     setVisible(false);
   };
@@ -64,6 +70,7 @@ export default function CookieConsentBanner() {
     setConsentPreferences({
       analytics: analyticsEnabled,
       advertising: advertisingEnabled,
+      adPersonalization: advertisingEnabled && adPersonalizationEnabled,
     });
     setShowCustomize(false);
     setVisible(false);
@@ -80,7 +87,7 @@ export default function CookieConsentBanner() {
         <div className="flex items-start justify-between gap-2.5 sm:gap-4">
           <div className="flex items-start gap-2.5 sm:gap-3 pr-6 sm:pr-0">
             <div className="hidden sm:flex mt-0.5 rounded-full bg-primary/10 p-2 text-primary shrink-0">
-              <Cookie className="h-4 w-4 md:h-5 md:w-5" strokeWidth={1.9} />
+              <Cookie className="h-4 w-4 md:h-5 md:w-5" strokeWidth={2} />
             </div>
             <div className="text-[12px] sm:text-sm text-slate-700 leading-snug sm:leading-relaxed">
               <p className="font-bold text-slate-900 mb-0.5 sm:mb-1 flex items-center gap-1.5">
@@ -105,9 +112,9 @@ export default function CookieConsentBanner() {
             type="button"
             onClick={handleRejectAll}
             aria-label="Fermer et refuser les cookies non essentiels"
-            className="absolute top-2.5 right-2.5 p-1 text-slate-400 hover:text-slate-600 sm:static sm:ml-1 shrink-0"
+            className="absolute top-1.5 right-1.5 inline-flex items-center justify-center h-11 w-11 rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-700 sm:static sm:ml-1 shrink-0"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
@@ -142,21 +149,36 @@ export default function CookieConsentBanner() {
               </p>
             </label>
 
-            <label className="rounded-lg border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1 cursor-pointer flex flex-col justify-between">
-              <div className="flex items-center justify-between gap-2">
+            <div className="rounded-lg border border-slate-200 bg-white p-2.5 sm:p-3 space-y-1.5 flex flex-col justify-between">
+              <label className="flex items-center justify-between gap-2 cursor-pointer">
                 <span className="font-bold text-slate-900">Publicité et conversions · facultatif</span>
                 <input
                   type="checkbox"
                   checked={advertisingEnabled}
-                  onChange={(e) => setAdvertisingEnabled(e.target.checked)}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setAdvertisingEnabled(checked);
+                    setAdPersonalizationEnabled(checked);
+                  }}
                   className="h-4 w-4 accent-primary rounded cursor-pointer"
                 />
-              </div>
+              </label>
               <p className="text-xs text-slate-600 leading-snug m-0">
                 Relier une publicité à une demande commerciale (hors SAV/RH) via identifiants
                 d&apos;attribution limités à 30 jours.
               </p>
-            </label>
+              {advertisingEnabled && (
+                <label className="mt-1 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 cursor-pointer text-[11px] text-slate-700">
+                  <span>Personnalisation publicitaire (Meta)</span>
+                  <input
+                    type="checkbox"
+                    checked={adPersonalizationEnabled}
+                    onChange={(e) => setAdPersonalizationEnabled(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-primary rounded cursor-pointer"
+                  />
+                </label>
+              )}
+            </div>
           </div>
         )}
 
@@ -166,7 +188,7 @@ export default function CookieConsentBanner() {
             variant="outline"
             size="sm"
             onClick={handleRejectAll}
-            className="h-9 sm:h-9 rounded-full font-semibold text-xs sm:text-sm border-slate-300 text-slate-800 hover:bg-slate-100 sm:order-2"
+            className="min-h-[44px] h-11 rounded-full font-semibold text-xs sm:text-sm border-slate-300 text-slate-800 hover:bg-slate-100 sm:order-2 px-4"
           >
             Tout refuser
           </Button>
@@ -174,7 +196,7 @@ export default function CookieConsentBanner() {
             type="button"
             size="sm"
             onClick={handleAcceptAll}
-            className="h-9 sm:h-9 rounded-full font-bold text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 sm:order-4"
+            className="min-h-[44px] h-11 rounded-full font-bold text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 sm:order-4 px-4"
           >
             Tout accepter
           </Button>
@@ -184,7 +206,7 @@ export default function CookieConsentBanner() {
               variant="secondary"
               size="sm"
               onClick={handleSaveCustom}
-              className="col-span-2 sm:col-span-1 h-9 rounded-full font-semibold text-xs sm:text-sm sm:order-3"
+              className="col-span-2 sm:col-span-1 min-h-[44px] h-11 rounded-full font-semibold text-xs sm:text-sm sm:order-3 px-4"
             >
               Enregistrer mes choix
             </Button>
@@ -194,9 +216,9 @@ export default function CookieConsentBanner() {
             variant="ghost"
             size="sm"
             onClick={() => setShowCustomize((prev) => !prev)}
-            className="col-span-2 sm:col-span-1 h-8 sm:h-9 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:bg-slate-100 sm:mr-auto sm:order-1"
+            className="col-span-2 sm:col-span-1 min-h-[44px] h-11 rounded-full font-semibold text-xs sm:text-sm text-slate-700 hover:bg-slate-100 sm:mr-auto sm:order-1 px-4"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5" strokeWidth={2} />
+            <SlidersHorizontal className="h-4 w-4 mr-1.5" strokeWidth={2} aria-hidden="true" />
             {showCustomize ? "Masquer les options" : "Personnaliser"}
           </Button>
         </div>

@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/airbnb.css";
 import Header from "@/components/Header";
@@ -350,7 +351,9 @@ export default function MenageAirbnbClient() {
 
                 {submittedId ? (
                   <div className="stage-end">
-                    <div className="ok">✓</div>
+                    <div className="ok" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <Check size={28} strokeWidth={2} />
+                    </div>
                     <h2>Demande transmise</h2>
                     <p>
                       Un chargé de compte vous contacte rapidement pour définir vos besoins par
@@ -601,6 +604,10 @@ export default function MenageAirbnbClient() {
             <div className="hero-visual">
               <picture>
                 <source
+                  media="(max-width: 900px)"
+                  srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                />
+                <source
                   type="image/avif"
                   srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
                   sizes="(max-width: 760px) 100vw, 540px"
@@ -630,28 +637,36 @@ export default function MenageAirbnbClient() {
         {/* Confidence 4 items */}
         <div className="container confidence air-confidence">
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Garantie 24 h</strong>
               <span>Correction en cas de non-conformité</span>
             </div>
           </div>
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Photos incluses</strong>
               <span>Contrôle après chaque rotation</span>
             </div>
           </div>
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Sans engagement</strong>
               <span>Arrêtez quand vous le souhaitez</span>
             </div>
           </div>
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Paiement flexible</strong>
               <span>Par passage ou à la semaine</span>
@@ -801,12 +816,12 @@ export default function MenageAirbnbClient() {
                       49 DH <small>HT pour les pros</small>
                     </strong>
                     <ul className="bullet-list">
-                      <li><span className="tick">✓</span>2 rouleaux de papier hygiénique</li>
-                      <li><span className="tick">✓</span>2 petites bouteilles d’eau</li>
-                      <li><span className="tick">✓</span>2 capsules de café + sucre</li>
-                      <li><span className="tick">✓</span>2 sachets de thé vert</li>
-                      <li><span className="tick">✓</span>1 sac-poubelle</li>
-                      <li><span className="tick">✓</span>Recharge de savon pour les mains</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>2 rouleaux de papier hygiénique</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>2 petites bouteilles d’eau</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>2 capsules de café + sucre</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>2 sachets de thé vert</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>1 sac-poubelle</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>Recharge de savon pour les mains</li>
                     </ul>
                   </article>
 
@@ -817,10 +832,10 @@ export default function MenageAirbnbClient() {
                       79 DH <small>HT pour les pros</small>
                     </strong>
                     <ul className="bullet-list">
-                      <li><span className="tick">✓</span>Tout le pack Essentiel</li>
-                      <li><span className="tick">✓</span>Recharge de shampoing</li>
-                      <li><span className="tick">✓</span>Recharge d’après-shampoing</li>
-                      <li><span className="tick">✓</span>Recharge de gel douche</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>Tout le pack Essentiel</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>Recharge de shampoing</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>Recharge d’après-shampoing</li>
+                      <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>Recharge de gel douche</li>
                     </ul>
                   </article>
                 </div>

@@ -19,7 +19,7 @@ const FR_ARTICLES: CgvArticle[] = [
     title: "1. Identité et champ d’application",
     paragraphs: [
       "AGENCE MENAGE SARL AU, au capital de 100 000 DH, dont le siège social est situé au 96, boulevard d’Anfa, Résidence Le Printemps d’Anfa, 7e étage, n° 71, Casablanca, Maroc. RC : 704771. IF : 71002832. ICE : 003854034000063. Représentant légal : Mehdi HARIT. Les coordonnées figurent à l’article 11 et dans les mentions légales.",
-      "Les présentes conditions régissent les prestations commandées par les consommateurs pour leurs besoins non professionnels : ménage standard, abonnement, grand ménage, fin de chantier, post-sinistre et, lorsqu’elle relève d’un usage non professionnel, prestation Airbnb. Les prestations à usage professionnel, notamment les conciergeries, bureaux, Gestion RH et Gestion 360°, relèvent des devis et contrats professionnels distincts.",
+      "Les présentes conditions régissent les prestations commandées par les consommateurs pour leurs besoins non professionnels : ménage standard, abonnement, grand ménage, fin de chantier, post-sinistre et, lorsqu’elle relève d’un usage non professionnel, prestation Airbnb. Les prestations à usage professionnel, notamment les conciergeries, bureaux, Personnel de ménage dédié et Nettoyage clé en main, relèvent des devis et contrats professionnels distincts.",
     ],
   },
   {
@@ -231,7 +231,7 @@ export default function ConditionsGeneralesClient() {
           accord. L&apos;abonnement se renouvelle au mois par paiement avant le 25. Pour modifier
           votre passage, prévenez-nous au moins 24 h avant, ou 48 h pour une fin de chantier ou un
           post-sinistre. Vos droits légaux de rétractation (Loi n° 31-08) restent applicables. Les
-          prestations B2B (bureaux, conciergeries, Gestion RH, Gestion 360°) relèvent de devis et
+          prestations B2B (bureaux, conciergeries, Personnel de ménage dédié, Nettoyage clé en main) relèvent de devis et
           contrats professionnels distincts.
         </p>
       </div>

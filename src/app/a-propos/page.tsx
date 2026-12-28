@@ -26,7 +26,7 @@ export const metadata: Metadata = {
       "Découvrez Agence Ménage, son expertise du recrutement et du nettoyage professionnel, son équipe et ses engagements à Casablanca, Rabat, Marrakech et au Maroc.",
     url: "https://www.agencemenage.ma/a-propos",
     type: "website",
-    images: [{ url: "/og-main.png", width: 1200, height: 630 }],
+    images: [{ url: "/og-a-propos.png", width: 1200, height: 630 }],
   },
 };
 
@@ -39,7 +39,7 @@ export default function AProposPage() {
     url: "https://www.agencemenage.ma",
     logo: "https://www.agencemenage.ma/assets/logo-agence-menage.png",
     description:
-      "Services de ménage professionnel pour particuliers et entreprises au Maroc : ménage régulier, Airbnb, fin de chantier, post-sinistre et gestion RH dédiée.",
+      "Services de ménage professionnel pour particuliers et entreprises au Maroc : ménage régulier, Airbnb, fin de chantier, post-sinistre, personnel de ménage dédié et nettoyage clé en main.",
     areaServed: ["Casablanca", "Rabat", "Marrakech", "Maroc"],
   };
 

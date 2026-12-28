@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import "@/styles/base.css";
 import "@/styles/b2b.css";
@@ -27,8 +28,16 @@ import {
   calculateV6ClientPricing,
   formatDateFr,
   getMaxSubscriptionDateISO,
-  getTodayCasablancaISO,
 } from "@/lib/v6-pricing";
+import {
+  classifyBureauxPeriod,
+  evaluatePublicSlot,
+  getCasablancaClockNow,
+  getMinTimeForDate,
+  isFlexibleSlotAvailable,
+  useCasablancaClock,
+  type SlotSuggestion,
+} from "@/lib/schedule-rules";
 import { createDemande } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { isValidPhone, normalizePhone } from "@/lib/phone-validation";
@@ -145,7 +154,8 @@ export default function MenageBureauxClient() {
   const { config } = useSiteConfig();
   const phoneHref = `tel:${config.phone_mobile_1_intl || "+212664226790"}`;
 
-  const todayISO = useMemo(() => getTodayCasablancaISO(), []);
+  const clock = useCasablancaClock();
+  const todayISO = clock.todayISO;
   const maxSubISO = useMemo(() => getMaxSubscriptionDateISO(todayISO), [todayISO]);
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -344,9 +354,59 @@ export default function MenageBureauxClient() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const bureauxScheduleEval = useMemo(() => {
+    const kind = classifyBureauxPeriod(period);
+    return evaluatePublicSlot({
+      startDateISO: startDate,
+      isSubscription: mode === "subscription",
+      weekdays: days,
+      isFixedTime: kind === "fixed",
+      fixedTime: exactTime,
+      flexKind: kind === "evening" ? "evening" : "morning",
+      clock,
+      isBureaux: true,
+    });
+  }, [startDate, mode, days, period, exactTime, clock]);
+
+  const effectiveBureauxDateISO = bureauxScheduleEval.effectiveDateISO;
+  const bureauxMorningCheck = isFlexibleSlotAvailable("morning", effectiveBureauxDateISO, clock);
+  const bureauxEveningCheck = isFlexibleSlotAvailable("evening", effectiveBureauxDateISO, clock);
+  const bureauxMinTime = getMinTimeForDate(effectiveBureauxDateISO, clock);
+
+  const applyBureauxSuggestion = (suggestion: SlotSuggestion) => {
+    setStartDate(suggestion.dateISO);
+    if (suggestion.slotMode === "fixed" && suggestion.fixedTime) {
+      setPeriod("Heure précise");
+      setExactTime(suggestion.fixedTime);
+    } else if (suggestion.slotMode === "flex") {
+      setPeriod(suggestion.flexKind === "evening" ? "Après fermeture" : "Flexible");
+      setExactTime("");
+    }
+    setFieldErrors((p) => {
+      const next = clearFieldErrorKey(p, "startDate");
+      return clearFieldErrorKey(next, "exactTime");
+    });
+    setError("");
+  };
+
   const handleNextOrSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError("");
+
+    const liveClock = getCasablancaClockNow();
+    const liveTodayISO = liveClock.todayISO;
+    const liveMaxSubISO = getMaxSubscriptionDateISO(liveTodayISO);
+    const periodKind = classifyBureauxPeriod(period);
+    const liveSchedule = evaluatePublicSlot({
+      startDateISO: startDate,
+      isSubscription: mode === "subscription",
+      weekdays: days,
+      isFixedTime: periodKind === "fixed",
+      fixedTime: exactTime,
+      flexKind: periodKind === "evening" ? "evening" : "morning",
+      clock: liveClock,
+      isBureaux: true,
+    });
 
     if (step === 1) {
       const errors: FieldErrors = {};
@@ -355,9 +415,9 @@ export default function MenageBureauxClient() {
       } else if (zoneChoice === "other" && !zoneCustom.trim()) {
         errors.zone = "Précisez le nom de votre quartier.";
       }
-      if (!startDate || startDate < todayISO) {
+      if (!startDate || startDate < liveTodayISO) {
         errors.startDate = "Choisissez une date valide (aujourd’hui ou ultérieure).";
-      } else if (mode === "subscription" && startDate > maxSubISO) {
+      } else if (mode === "subscription" && startDate > liveMaxSubISO) {
         errors.startDate =
           "La date de démarrage doit être comprise dans ce mois-ci ou le mois prochain.";
       }
@@ -370,14 +430,30 @@ export default function MenageBureauxClient() {
       }
       if (period === "Heure précise" && !exactTime) {
         errors.exactTime = "Indiquez une heure précise.";
+      } else if (!errors.startDate && !liveSchedule.valid && liveSchedule.message) {
+        if (liveSchedule.field === "date") {
+          errors.startDate = liveSchedule.message;
+        } else {
+          errors.exactTime = liveSchedule.message;
+        }
       }
       setFieldErrors(errors);
       if (Object.keys(errors).length > 0) {
-        setError(buildErrorSummary(errors));
+        setError(
+          !liveSchedule.valid && liveSchedule.message && Object.keys(errors).length === 1
+            ? liveSchedule.message
+            : buildErrorSummary(errors)
+        );
         focusFirstInvalidField(errors, ["locationChoice", "zone", "startDate", "exactTime"]);
         return;
       }
       goToStep(2);
+      return;
+    }
+
+    // Re-vérification horaire serveur Africa/Casablanca au dernier clic (RES-01 / RES-02)
+    if (!liveSchedule.valid && liveSchedule.message) {
+      setError(liveSchedule.message);
       return;
     }
 
@@ -543,9 +619,18 @@ export default function MenageBureauxClient() {
                 </button>
               </div>
               <div className="selling">
-                <span>✓ Équipe encadrée</span>
-                <span>✓ Planning personnalisé</span>
-                <span>✓ Facturation professionnelle</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Équipe encadrée</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Planning personnalisé</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Facturation professionnelle</span>
+                </span>
               </div>
               <div className="keyfacts">
                 <div>
@@ -564,7 +649,7 @@ export default function MenageBureauxClient() {
               <div className="info desktopRH" style={{ marginTop: 20 }}>
                 <h3>Un besoin de personnel dédié ?</h3>
                 <p className="micro">
-                  Découvrez nos offres Gestion RH et Gestion intégrale 360° pour un contrat adapté
+                  Découvrez nos offres Personnel de ménage dédié et Nettoyage clé en main pour un contrat adapté
                   à vos locaux.
                 </p>
                 <Link className="btn secondary" href="/entreprise">
@@ -580,15 +665,24 @@ export default function MenageBureauxClient() {
                 <p className="micro">
                   Deux étapes · disponibilité et prix final confirmés par notre équipe.
                 </p>
-                <div className="progress">
-                  <span className="on" />
-                  <span className={step === 2 || submittedRef ? "on" : ""} />
+                <div className="am-stepper" aria-label="Progression de la réservation">
+                  <div className={`am-step ${step === 1 && !submittedRef ? "current" : "done"}`}>
+                    <span className="am-step-num">1</span>
+                    <span>Votre besoin</span>
+                  </div>
+                  <div className={`am-step-line ${step === 2 || submittedRef ? "done" : ""}`} />
+                  <div className={`am-step ${step === 2 || submittedRef ? "current" : ""}`}>
+                    <span className="am-step-num">2</span>
+                    <span>Vos coordonnées</span>
+                  </div>
                 </div>
               </div>
 
               {submittedRef ? (
                 <div className="success" role="status">
-                  <div className="done">✓</div>
+                  <div className="done" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    <Check size={42} strokeWidth={2} />
+                  </div>
                   <h2>Demande enregistrée</h2>
                   <p>
                     Notre équipe entreprises vous recontacte rapidement pour confirmer vos
@@ -610,7 +704,7 @@ export default function MenageBureauxClient() {
                       <div className="row2 fieldset">
                         <div>
                           <label className="fieldlabel" htmlFor="city">
-                            Ville
+                            Ville *
                           </label>
                           <select
                             className="field"
@@ -934,23 +1028,78 @@ export default function MenageBureauxClient() {
                           className="field"
                           id="period"
                           value={period}
-                          onChange={(e) => setPeriod(e.target.value)}
+                          onChange={(e) => {
+                            setPeriod(e.target.value);
+                            setFieldErrors((p) => clearFieldErrorKey(p, "exactTime"));
+                          }}
                         >
-                          <option>Flexible</option>
-                          <option>Avant ouverture</option>
-                          <option>Pendant les heures de travail</option>
-                          <option>Après fermeture</option>
-                          <option>Heure précise</option>
+                          <option value="Flexible" disabled={!bureauxMorningCheck.available}>
+                            Flexible{!bureauxMorningCheck.available && bureauxMorningCheck.badge ? ` (${bureauxMorningCheck.badge})` : ""}
+                          </option>
+                          <option value="Avant ouverture" disabled={!bureauxMorningCheck.available}>
+                            Avant ouverture{!bureauxMorningCheck.available && bureauxMorningCheck.badge ? ` (${bureauxMorningCheck.badge})` : ""}
+                          </option>
+                          <option value="Pendant les heures de travail" disabled={!bureauxMorningCheck.available}>
+                            Pendant les heures de travail{!bureauxMorningCheck.available && bureauxMorningCheck.badge ? ` (${bureauxMorningCheck.badge})` : ""}
+                          </option>
+                          <option value="Après fermeture" disabled={!bureauxEveningCheck.available}>
+                            Après fermeture{!bureauxEveningCheck.available && bureauxEveningCheck.badge ? ` (${bureauxEveningCheck.badge})` : ""}
+                          </option>
+                          <option value="Heure précise">Heure précise</option>
                         </select>
                         {period === "Heure précise" && (
                           <input
+                            id="exactTime"
                             aria-label="Heure précise"
                             className="field"
                             type="time"
+                            min={bureauxMinTime}
                             style={{ marginTop: 8 }}
                             value={exactTime}
-                            onChange={(e) => setExactTime(e.target.value)}
+                            aria-invalid={fieldErrors.exactTime ? "true" : undefined}
+                            aria-describedby={fieldErrors.exactTime ? "err-exactTime" : undefined}
+                            onChange={(e) => {
+                              setExactTime(e.target.value);
+                              setFieldErrors((p) => clearFieldErrorKey(p, "exactTime"));
+                            }}
                           />
+                        )}
+                        <FieldErrorText id="err-exactTime" message={fieldErrors.exactTime} />
+                        {!bureauxScheduleEval.valid && bureauxScheduleEval.message && (
+                          <div
+                            role="alert"
+                            style={{
+                              marginTop: 8,
+                              padding: "10px 12px",
+                              borderRadius: 10,
+                              background: "#fff6e6",
+                              border: "1px solid #e7c98f",
+                              color: "#7a4b12",
+                              fontSize: 12.5,
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            <div>{bureauxScheduleEval.message}</div>
+                            {bureauxScheduleEval.suggestion && (
+                              <button
+                                type="button"
+                                onClick={() => applyBureauxSuggestion(bureauxScheduleEval.suggestion!)}
+                                style={{
+                                  marginTop: 7,
+                                  padding: "6px 11px",
+                                  borderRadius: 8,
+                                  border: "1px solid #006658",
+                                  background: "#ffffff",
+                                  color: "#006658",
+                                  fontWeight: 700,
+                                  fontSize: 12,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {bureauxScheduleEval.suggestion.label}
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
 
@@ -977,7 +1126,7 @@ export default function MenageBureauxClient() {
                         <div className="note fieldset">
                           Votre besoin régulier peut être éligible à une offre de personnel dédié.{" "}
                           <Link href="/entreprise" style={{ textDecoration: "underline" }}>
-                            <b>Découvrir RH / 360° →</b>
+                            <b>Découvrir Personnel dédié / Clé en main →</b>
                           </Link>{" "}
                           Vous pouvez continuer votre réservation.
                         </div>
@@ -1056,7 +1205,7 @@ export default function MenageBureauxClient() {
                                     })}
                                   </div>
                                   <div className="rows">
-                                    {m.count} passages · {m.count * hours * staff} h
+                                    {m.count} passage{m.count > 1 ? "s" : ""} · {m.count * hours * staff} h
                                   </div>
                                   <strong>
                                     {!daysValid
@@ -1308,7 +1457,7 @@ export default function MenageBureauxClient() {
                             <div className="sumRow">
                               <span>
                                 {recurringSubMonth
-                                  ? `Montant mensuel récurrent (${months[1].name} · ${months[1].count} passages)`
+                                  ? `Montant mensuel récurrent (${months[1].name} · ${months[1].count} passage${months[1].count > 1 ? "s" : ""})`
                                   : `Mois suivant (${months[1].name})`}
                               </span>
                               <b>
@@ -1329,7 +1478,7 @@ export default function MenageBureauxClient() {
                                 : "Sous-total hors déplacement HT"
                               : mode === "subscription" && activeMonth
                                 ? isStartMonthProrata
-                                  ? `Montant prorata ${activeMonth.name} (${activeMonth.count} pass.) HT`
+                                  ? `Montant prorata ${activeMonth.name} (${activeMonth.count} passage${activeMonth.count > 1 ? "s" : ""}) HT`
                                   : `Montant ${activeMonth.name} HT`
                                 : "Total HT"}
                           </span>
@@ -1362,44 +1511,69 @@ export default function MenageBureauxClient() {
                   )}
 
                   <div className="bookFooter">
-                    <div className="minitotal">
-                      <div>
-                        <span className="eyebrow">
-                          {mode === "subscription" && activeMonth
-                            ? isStartMonthProrata
-                              ? `Prorata ${activeMonth.name} (${activeMonth.count} pass.) · HT`
-                              : `${activeMonth.name} · HT`
-                            : "Estimation par passage · HT"}
-                        </span>
-                        <div className="micro">
-                          {mode === "subscription" && activeMonth && activeMonth.count === 0 ? (
-                            "Aucun passage prévu sur ce mois."
-                          ) : (
-                            <>
+                    {mode === "subscription" && activeMonth && months && daysValid && activeMonth.count > 0 ? (
+                      <div className="am-prorata-cards">
+                        <div className="am-prorata-box">
+                          <div className="am-prorata-meta">
+                            <span className="am-prorata-title">
+                              {isStartMonthProrata
+                                ? `1er mois — Prorata ${activeMonth.name} (${activeMonth.count} passage${activeMonth.count > 1 ? "s" : ""})`
+                                : `${activeMonth.name} (${activeMonth.count} passage${activeMonth.count > 1 ? "s" : ""})`}
+                            </span>
+                            <span className="am-prorata-sub">
                               {bureauxTravelDetailNearTotal}
-                              {mode === "subscription" && months
-                                ? ` · ${isStartMonthProrata ? "Mensuel récurrent" : "Mois suivant"} : ${
-                                    months[1].count > 0 && months[1].total !== null
-                                      ? `${formatMoney(months[1].total)} HT/mois${
-                                          locationReview ? " hors déplacement" : ""
-                                        }`
-                                      : "aucun passage prévu"
-                                  }`
-                                : ""}
-                            </>
-                          )}
+                            </span>
+                          </div>
+                          <b className="am-prorata-amount">
+                            {formatMoney(totalHT)} HT
+                            {locationReview ? " (hors dépl.)" : ""}
+                          </b>
+                        </div>
+                        <div className="am-prorata-box recurring">
+                          <div className="am-prorata-meta">
+                            <span className="am-prorata-title">
+                              {isStartMonthProrata
+                                ? `Mensuel récurrent (${months[1].name} · ${months[1].count} passage${months[1].count > 1 ? "s" : ""})`
+                                : `Mois suivant (${months[1].name} · ${months[1].count} passage${months[1].count > 1 ? "s" : ""})`}
+                            </span>
+                            <span className="am-prorata-sub">
+                              Variable selon le nombre réel de jours ouvrés du mois
+                            </span>
+                          </div>
+                          <b className="am-prorata-amount">
+                            {months[1].count > 0 && months[1].total !== null
+                              ? `${formatMoney(months[1].total)} HT/mois`
+                              : "Aucun passage"}
+                          </b>
                         </div>
                       </div>
-                      <b>
-                        {!daysValid
-                          ? "À compléter"
-                          : mode === "subscription" && activeMonth && activeMonth.count === 0
-                            ? "Aucun passage prévu"
-                            : `${formatMoney(totalHT)} HT${
-                                locationReview ? " hors déplacement" : ""
-                              }`}
-                      </b>
-                    </div>
+                    ) : (
+                      <div className="minitotal">
+                        <div>
+                          <span className="eyebrow">
+                            {mode === "subscription" && activeMonth
+                              ? isStartMonthProrata
+                                ? `Prorata ${activeMonth.name} (${activeMonth.count} passage${activeMonth.count > 1 ? "s" : ""}) · HT`
+                                : `${activeMonth.name} · HT`
+                              : "Estimation par passage · HT"}
+                          </span>
+                          <div className="micro">
+                            {mode === "subscription" && activeMonth && activeMonth.count === 0
+                              ? "Aucun passage prévu sur ce mois."
+                              : bureauxTravelDetailNearTotal}
+                          </div>
+                        </div>
+                        <b>
+                          {!daysValid
+                            ? "À compléter"
+                            : mode === "subscription" && activeMonth && activeMonth.count === 0
+                              ? "Aucun passage prévu"
+                              : `${formatMoney(totalHT)} HT${
+                                  locationReview ? " (hors dépl.)" : ""
+                                }`}
+                        </b>
+                      </div>
+                    )}
                     {error && (
                       <div className="error" role="alert">
                         <p style={{ margin: 0 }}>{error}</p>
@@ -1455,7 +1629,7 @@ export default function MenageBureauxClient() {
           <div className="container">
             <div className="info">
               <h3>Besoin de personnel dédié ?</h3>
-              <p>Découvrez nos solutions de Gestion RH et de Gestion intégrale 360°.</p>
+              <p>Découvrez nos solutions de Personnel de ménage dédié et de Nettoyage clé en main.</p>
               <Link className="btn secondary" href="/entreprise">
                 Solutions entreprises →
               </Link>
@@ -1487,7 +1661,7 @@ export default function MenageBureauxClient() {
                       stroke="currentColor"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth="1.5"
+                      strokeWidth="2"
                       viewBox="0 0 24 24"
                       width="27"
                     >
@@ -1505,7 +1679,7 @@ export default function MenageBureauxClient() {
                 <p>
                   Pour le bionettoyage, les zones techniques, les grandes surfaces de hangars ou le
                   nettoyage industriel, une étude préalable est nécessaire. Découvrez nos solutions
-                  RH et 360° pour un périmètre adapté à votre site.
+                  Personnel de ménage dédié et Nettoyage clé en main pour un périmètre adapté à votre site.
                 </p>
               </div>
               <Link className="btn secondary" href="/entreprise">
@@ -1647,7 +1821,7 @@ export default function MenageBureauxClient() {
               <details>
                 <summary>Et pour un agent dédié à plein temps ?</summary>
                 <p>
-                  Découvrez la Gestion RH ou la Gestion intégrale 360°, sur devis adapté au site.
+                  Découvrez nos offres Personnel de ménage dédié ou Nettoyage clé en main, sur devis adapté au site.
                 </p>
               </details>
             </div>

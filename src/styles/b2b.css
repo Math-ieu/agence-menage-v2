@@ -119,13 +119,13 @@
 
 .rc3-b2b .btn {
   border: 0;
-  min-height: 45px;
+  min-height: 50px;
   border-radius: 12px;
   background: var(--green);
   color: #fff;
   font-weight: 800;
-  font-size: 14px;
-  padding: 12px 18px;
+  font-size: 15px;
+  padding: 13px 19px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -444,13 +444,13 @@
   display: block;
   width: 100%;
   max-width: 100%;
-  min-height: 42px;
+  min-height: 48px;
   border: 1px solid #cbded4;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
-  padding: 10px 11px;
+  padding: 11px 14px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .rc3-b2b .am-location-search-label {
@@ -609,7 +609,7 @@
 .rc3-b2b .minitotal {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   border-top: 1px solid var(--line);
   padding: 13px 0 0;
   margin-top: 4px;
@@ -617,11 +617,29 @@
   gap: 12px;
 }
 
+.rc3-b2b .minitotal > div {
+  min-width: 0;
+  flex: 1;
+}
+
 .rc3-b2b .minitotal b {
   font-size: 20px;
   font-weight: 800;
   color: var(--dark);
   text-align: right;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 440px) {
+  .rc3-b2b .minitotal {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .rc3-b2b .minitotal b {
+    font-size: 18px;
+    margin-left: auto;
+  }
 }
 
 .rc3-b2b .bookFooter {

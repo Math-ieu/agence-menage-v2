@@ -41,8 +41,8 @@ const particulierLinks = [
 
 const entrepriseLinks = [
   { href: "/entreprise", label: "Toutes nos solutions entreprises" },
-  { href: "/services/entreprise/gestion-rh", label: "Gestion RH" },
-  { href: "/services/entreprise/gestion-360", label: "Gestion intégrale 360°" },
+  { href: "/services/entreprise/gestion-rh", label: "Personnel de ménage dédié" },
+  { href: "/services/entreprise/gestion-360", label: "Nettoyage clé en main" },
   { href: "/services/entreprise/menage-bureaux", label: "Ménage de bureaux" },
   { href: "/services/entreprise/menage-fin-chantier", label: "Fin de chantier" },
   { href: "/services/entreprise/menage-post-sinistre", label: "Post-sinistre" },
@@ -164,8 +164,8 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* 4 Columns RC3 structure with old footer ColumnTitle & icon design */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-9 pt-10">
+        {/* 4 Columns RC3 structure — proportions équilibrées pour le bloc Contact */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_0.9fr_1.35fr] gap-8 lg:gap-10 pt-10">
           {/* 1. Particuliers */}
           <div>
             <ColumnTitle>Particuliers</ColumnTitle>
@@ -235,7 +235,7 @@ const Footer = () => {
 
             <ul className="space-y-2.5 list-none p-0 m-0 text-sm">
               <li className="flex items-center gap-2.5 font-semibold text-white">
-                <Phone className="w-4 h-4 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <Phone className="w-4 h-4 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />
                 <a
                   href={`tel:${phoneMobile1Intl}`}
                   onClick={() => trackPhoneClick("footer_mobile")}
@@ -270,7 +270,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-center gap-2.5 font-semibold text-white">
-                <Phone className="w-4 h-4 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <Phone className="w-4 h-4 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />
                 <a
                   href={`tel:${phoneFixeIntl}`}
                   onClick={() => trackPhoneClick("footer_fixe")}
@@ -281,7 +281,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-center gap-2.5 font-semibold text-white">
-                <Mail className="w-4 h-4 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <Mail className="w-4 h-4 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />
                 <SafeEmailLink
                   email={emailContact}
                   className="hover:text-secondary transition-colors break-all py-0.5"
@@ -291,7 +291,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-start gap-2.5 text-xs leading-snug pt-1.5">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />
                 <div>
                   <span className="font-bold text-white block">Siège social &amp; courrier</span>
                   <span className="text-[#d3e6dd]/80">{OFFICIAL_SIEGE_ADDRESS}</span>
@@ -299,7 +299,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-start gap-2.5 text-xs leading-snug">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />
                 <div>
                   <span className="font-bold text-white block">Accueil commercial — {casaLabel}</span>
                   <span className="text-[#d3e6dd]/80">{casaAddress}</span>
@@ -307,7 +307,7 @@ const Footer = () => {
               </li>
 
               <li className="flex items-start gap-2.5 text-xs leading-snug">
-                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={1.9} aria-hidden="true" />
+                <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" strokeWidth={2} aria-hidden="true" />
                 <div>
                   <span className="font-bold text-white block">{rabatLabel}</span>
                   <span className="text-[#d3e6dd]/80">{rabatAddress}</span>
@@ -326,7 +326,7 @@ const Footer = () => {
               <strong className="text-white">Zones desservies :</strong> Casablanca · Rabat · Marrakech, selon le service.
             </p>
             <p className="m-0">
-              Déploiement national sur étude : Gestion RH, Gestion 360° et fin de chantier entreprises.
+              Déploiement national sur étude : Personnel de ménage dédié, Nettoyage clé en main et fin de chantier entreprises.
             </p>
           </div>
 

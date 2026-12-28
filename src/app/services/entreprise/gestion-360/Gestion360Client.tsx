@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/b2b.css";
 import Header from "@/components/Header";
@@ -166,7 +167,7 @@ export default function Gestion360Client() {
       }
 
       const res = await createDemande({
-        service: "Gestion intégrale 360°",
+        service: "Nettoyage clé en main",
         segment: "entreprise",
         audience: "entreprise",
         client_nom: contact.trim(),
@@ -237,7 +238,7 @@ export default function Gestion360Client() {
           <div className="container herogrid">
             <div className="heroCopy">
               <span className="tag">Entreprises • Déploiement national sur étude</span>
-              <h1>Gestion intégrale 360° de votre propreté</h1>
+              <h1>Nettoyage clé en main de vos locaux professionnels</h1>
               <p className="lead">
                 Concentrez-vous sur votre activité. Nous prenons en charge votre propreté :
                 personnel, produits, machines, organisation et contrôle qualité.
@@ -255,6 +256,10 @@ export default function Gestion360Client() {
               </p>
               <div className="heroPhoto">
                 <picture>
+                  <source
+                    media="(max-width: 770px)"
+                    srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
                   <source
                     type="image/webp"
                     srcSet="/assets/embedded/90cf6d2a79a327ea4ec5-480w.webp 480w, /assets/embedded/90cf6d2a79a327ea4ec5-800w.webp 800w"
@@ -277,7 +282,7 @@ export default function Gestion360Client() {
             <div className="booking" id="devis">
               <div className="bookHead">
                 <span className="eyebrow">Étude personnalisée · sans tarif automatique</span>
-                <h2>Étudions votre projet 360°</h2>
+                <h2>Étudions votre projet clé en main</h2>
                 <p aria-live="polite" className="micro">
                   {submittedRef
                     ? "Demande enregistrée"
@@ -285,17 +290,26 @@ export default function Gestion360Client() {
                       ? "Étape 1 sur 2 — Votre entreprise"
                       : "Étape 2 sur 2 — Vos coordonnées"}
                 </p>
-                <div aria-hidden="true" className="progress">
-                  <span className="on" />
-                  <span className={step === 2 || submittedRef ? "on" : ""} />
+                <div aria-label="Progression de la demande" className="am-stepper">
+                  <div className={`am-step ${step === 1 && !submittedRef ? "current" : "done"}`}>
+                    <span className="am-step-num">1</span>
+                    <span>Votre entreprise</span>
+                  </div>
+                  <div className={`am-step-line ${step === 2 || submittedRef ? "done" : ""}`} />
+                  <div className={`am-step ${step === 2 || submittedRef ? "current" : ""}`}>
+                    <span className="am-step-num">2</span>
+                    <span>Vos coordonnées</span>
+                  </div>
                 </div>
               </div>
 
               {submittedRef ? (
                 <div className="success" role="status">
-                  <div className="done">✓</div>
+                  <div className="done" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                    <Check size={42} strokeWidth={2} />
+                  </div>
                   <h2>Demande enregistrée</h2>
-                  <p>Notre équipe commerciale vous contactera pour étudier votre projet 360°.</p>
+                  <p>Notre équipe commerciale vous contactera pour étudier votre projet de nettoyage clé en main.</p>
                   <button className="btn secondary" type="button" onClick={resetForm}>
                     Nouvelle demande
                   </button>
@@ -635,7 +649,7 @@ export default function Gestion360Client() {
               {SECTORS_360.map((s) => (
                 <article key={s.name} className="sectorCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {s.icon}
                     </svg>
                   </span>
@@ -663,7 +677,7 @@ export default function Gestion360Client() {
         <section className="sections white" id="prestations">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Gestion intégrale 360°</span>
+              <span className="eyebrow">Nettoyage clé en main</span>
               <h2>Huit piliers, un seul partenaire</h2>
               <p>Une organisation complète de la propreté, dimensionnée à votre établissement.</p>
             </div>
@@ -671,7 +685,7 @@ export default function Gestion360Client() {
               {PILLARS_360.map((p, idx) => (
                 <article key={p.title} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {SECTORS_360[idx % SECTORS_360.length].icon}
                     </svg>
                   </span>
@@ -695,7 +709,7 @@ export default function Gestion360Client() {
               {PROFILES_360.map((p, idx) => (
                 <div key={p} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {SECTORS_360[idx % SECTORS_360.length].icon}
                     </svg>
                   </span>
@@ -760,7 +774,7 @@ export default function Gestion360Client() {
               ].map((stepItem, idx) => (
                 <article key={stepItem.title} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {SECTORS_360[idx % SECTORS_360.length].icon}
                     </svg>
                   </span>
@@ -786,7 +800,7 @@ export default function Gestion360Client() {
           <div className="container">
             <div className="heading">
               <span className="eyebrow">Nos solutions entreprises</span>
-              <h2>Gestion RH ou Gestion intégrale 360° ?</h2>
+              <h2>Personnel de ménage dédié ou Nettoyage clé en main ?</h2>
               <p>Choisissez le niveau d’externalisation adapté à votre organisation.</p>
             </div>
             <div className="rhTable">
@@ -794,8 +808,8 @@ export default function Gestion360Client() {
                 <thead>
                   <tr>
                     <th>Prestations</th>
-                    <th>Gestion RH</th>
-                    <th>Gestion 360°</th>
+                    <th>Personnel de ménage dédié</th>
+                    <th>Nettoyage clé en main</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -814,10 +828,10 @@ export default function Gestion360Client() {
             </p>
             <div className="rhActions">
               <Link className="btn secondary" href="/services/entreprise/gestion-rh">
-                Découvrir la Gestion RH
+                Découvrir le Personnel de ménage dédié
               </Link>
               <a className="btn" href="#devis">
-                Devis Gestion 360°
+                Devis Nettoyage clé en main
               </a>
             </div>
           </div>
@@ -827,7 +841,7 @@ export default function Gestion360Client() {
         <section className="sections soft" id="engagements">
           <div className="container">
             <div className="heading">
-              <span className="eyebrow">Gestion intégrale 360°</span>
+              <span className="eyebrow">Nettoyage clé en main</span>
               <h2>Des engagements adaptés à vos sites</h2>
               <p>Un interlocuteur unique et un pilotage régulier de la qualité.</p>
             </div>
@@ -836,13 +850,13 @@ export default function Gestion360Client() {
                 { title: "Supervision adaptée", desc: "Superviseur fixe ou tournant selon le contrat." },
                 { title: "Reporting hebdomadaire", desc: "Compte rendu des prestations, contrôles et actions correctives." },
                 { title: "Couverture nationale", desc: "Mobilisation sur étude, selon les besoins et la faisabilité." },
-                { title: "Tenues professionnelles incluses", desc: "Dotation prévue dans l’offre 360°." },
+                { title: "Tenues professionnelles incluses", desc: "Dotation prévue dans l’offre Nettoyage clé en main." },
                 { title: "Chargé de compte dédié", desc: "Coordination, suivi et traitement des demandes." },
                 { title: "Maîtrise budgétaire", desc: "Proposition technique et financière sur devis HT." },
               ].map((item, idx) => (
                 <article key={item.title} className="rhCard">
                   <span aria-hidden="true" className="sectorIcon">
-                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" viewBox="0 0 24 24" width="27">
+                    <svg fill="none" height="27" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="27">
                       {SECTORS_360[idx % SECTORS_360.length].icon}
                     </svg>
                   </span>
@@ -859,12 +873,12 @@ export default function Gestion360Client() {
           <div className="container">
             <div className="heading">
               <span className="eyebrow">Questions fréquentes</span>
-              <h2>Vos questions sur la Gestion intégrale 360°</h2>
+              <h2>Vos questions sur le Nettoyage clé en main</h2>
               <p>Les réponses essentielles avant de nous confier votre propreté.</p>
             </div>
             <div className="faqCols">
               <details>
-                <summary>Combien coûte un contrat de nettoyage 360° ?</summary>
+                <summary>Combien coûte un contrat de nettoyage clé en main ?</summary>
                 <p>
                   Le prix est établi sur devis HT selon les surfaces, les horaires, les effectifs,
                   les équipements et les exigences de qualité.
@@ -908,9 +922,9 @@ export default function Gestion360Client() {
                 <p>La durée est négociée selon le projet, sans minimum public.</p>
               </details>
               <details>
-                <summary>Quelle différence avec la Gestion RH ?</summary>
+                <summary>Quelle différence avec le Personnel de ménage dédié ?</summary>
                 <p>
-                  La Gestion RH couvre la gestion du personnel. Le 360° couvre également
+                  Le Personnel de ménage dédié couvre la gestion du personnel. Le Nettoyage clé en main couvre également
                   l’organisation, les produits, les machines, la supervision et le contrôle qualité.
                 </p>
               </details>
@@ -928,7 +942,7 @@ export default function Gestion360Client() {
         {/* CTA FINAL */}
         <section className="seoCta">
           <div className="container">
-            <h2>Construisons votre solution de propreté 360°.</h2>
+            <h2>Construisons votre solution de nettoyage clé en main.</h2>
             <a className="btn" href="#devis">
               Demander un devis →
             </a>

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/fin-chantier.css";
 import Header from "@/components/Header";
@@ -314,9 +314,18 @@ export default function MenageFinChantierClient() {
                 </div>
               </div>
               <div className="chips">
-                <span className="chip">✓ Produits et matériel inclus au forfait standard</span>
-                <span className="chip">✓ Contrôle qualité</span>
-                <span className="chip">✓ Devis avant intervention</span>
+                <span className="chip inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Produits et matériel inclus au forfait standard</span>
+                </span>
+                <span className="chip inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Contrôle qualité</span>
+                </span>
+                <span className="chip inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Devis avant intervention</span>
+                </span>
               </div>
               <div className="hero-actions">
                 <a className="btn" href="#reservation">
@@ -353,7 +362,9 @@ export default function MenageFinChantierClient() {
 
                   {submittedId ? (
                     <div className="stage-end">
-                      <div className="ok">✓</div>
+                      <div className="ok" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                        <Check size={28} strokeWidth={2} />
+                      </div>
                       <h2>Demande de devis enregistrée</h2>
                       <p>
                         Notre équipe étudie votre chantier et vous recontacte
@@ -691,7 +702,10 @@ export default function MenageFinChantierClient() {
                               <div className="file-list" aria-live="polite">
                                 {uploadedFiles.map((f, i) => (
                                   <div key={f.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-                                    <span>✓ {f.original_name}</span>
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <Check size={13} strokeWidth={2} aria-hidden="true" className="text-[#007e6d] shrink-0" />
+                                      <span>{f.original_name}</span>
+                                    </span>
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -798,21 +812,27 @@ export default function MenageFinChantierClient() {
         {/* Confidence strip */}
         <div className="container confidence">
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Produits et machines</strong>
               <span>Adaptés au nettoyage convenu.</span>
             </div>
           </div>
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Équipe encadrée</strong>
               <span>Organisation et contrôle qualité.</span>
             </div>
           </div>
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Devis détaillé</strong>
               <span>Un périmètre établi avant intervention.</span>
@@ -833,16 +853,19 @@ export default function MenageFinChantierClient() {
             </div>
             <div className="two-grid">
               <article className="info-card included">
-                <h3>✓ Inclus dans le forfait standard</h3>
+                <h3 className="inline-flex items-center gap-2">
+                  <Check size={18} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Inclus dans le forfait standard</span>
+                </h3>
                 <ul className="bullet-list">
-                  <li><span className="tick">✓</span><span>Aspiration des poussières de chantier et lavage des sols.</span></li>
-                  <li><span className="tick">✓</span><span>Dépoussiérage léger des murs et plafonds accessibles et compatibles.</span></li>
-                  <li><span className="tick">✓</span><span>Portes, encadrements, plinthes, prises et interrupteurs en surface.</span></li>
-                  <li><span className="tick">✓</span><span>Intérieur des placards vides et nettoyage de la cuisine.</span></li>
-                  <li><span className="tick">✓</span><span>Nettoyage et désinfection des sanitaires.</span></li>
-                  <li><span className="tick">✓</span><span>Terrasses et balcons compris dans le périmètre convenu.</span></li>
-                  <li><span className="tick">✓</span><span>Grattage léger des résidus sur surfaces compatibles.</span></li>
-                  <li><span className="tick">✓</span><span>Nettoyage courant des vitres accessibles.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Aspiration des poussières de chantier et lavage des sols.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Dépoussiérage léger des murs et plafonds accessibles et compatibles.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Portes, encadrements, plinthes, prises et interrupteurs en surface.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Intérieur des placards vides et nettoyage de la cuisine.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Nettoyage et désinfection des sanitaires.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Terrasses et balcons compris dans le périmètre convenu.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Grattage léger des résidus sur surfaces compatibles.</span></li>
+                  <li><span className="tick" aria-hidden="true"><Check size={14} strokeWidth={2} /></span><span>Nettoyage courant des vitres accessibles.</span></li>
                 </ul>
               </article>
               <article className="info-card excluded">

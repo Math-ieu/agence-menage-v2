@@ -4,7 +4,7 @@ import EntrepriseClient from "./EntrepriseClient";
 export const metadata: Metadata = {
   title: "Entreprise de nettoyage professionnel au Maroc | Agence Ménage",
   description:
-    "Solutions de nettoyage professionnel : Gestion RH, Gestion 360°, bureaux et fin de chantier. Déploiement national sur étude. Demandez une proposition.",
+    "Solutions de nettoyage professionnel : Personnel de ménage dédié, Nettoyage clé en main, bureaux et fin de chantier. Déploiement national sur étude. Demandez une proposition.",
   alternates: {
     canonical: "/entreprise",
     languages: {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Entreprise de nettoyage professionnel au Maroc | Agence Ménage",
     description:
-      "Solutions de nettoyage professionnel : Gestion RH, Gestion 360°, bureaux et fin de chantier. Déploiement national sur étude.",
+      "Solutions de nettoyage professionnel : Personnel de ménage dédié, Nettoyage clé en main, bureaux et fin de chantier. Déploiement national sur étude.",
     url: "https://www.agencemenage.ma/entreprise",
     type: "website",
     images: [
@@ -39,7 +39,7 @@ export default function EntreprisePage() {
     },
     areaServed: ["Casablanca", "Rabat", "Marrakech", "Maroc"],
     description:
-      "Solutions de nettoyage professionnel pour entreprises : Gestion RH, Gestion intégrale 360°, ménage de bureaux, fin de chantier et post-sinistre.",
+      "Solutions de nettoyage professionnel pour entreprises : Personnel de ménage dédié, Nettoyage clé en main, ménage de bureaux, fin de chantier et post-sinistre.",
   };
 
   return (

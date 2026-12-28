@@ -14,8 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
     const description =
         status === "hidden"
-            ? "Ménage à domicile à Casablanca et Rabat. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation en ligne et devis."
-            : "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel, Gestion RH et 360° dans tout le Maroc. Réservation en ligne et devis.";
+            ? "Ménage à domicile à Casablanca et Rabat. Nettoyage professionnel, Personnel de ménage dédié et Nettoyage clé en main dans tout le Maroc. Réservation en ligne et devis."
+            : "Ménage à domicile à Casablanca, Rabat et Marrakech. Nettoyage professionnel, Personnel de ménage dédié et Nettoyage clé en main dans tout le Maroc. Réservation en ligne et devis.";
 
     return {
         title,

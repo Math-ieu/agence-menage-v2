@@ -22,6 +22,7 @@ const ALLOWED_LANDING_QUERY_PARAMS = new Set([
 export type AttributionSourceLabel =
   | "Google Ads"
   | "Meta Ads"
+  | "ChatGPT Ads"
   | "Google naturel"
   | "Direct"
   | "Autre"
@@ -190,6 +191,17 @@ export function classifyAttributionSource(touch: Partial<TouchSnapshot>): Attrib
     return "Meta Ads";
   }
 
+  // 2b. ChatGPT / OpenAI Ads explicite (oppref ou utm_source chatgpt/openai)
+  if (
+    oppref ||
+    (["chatgpt", "openai"].some((k) => src === k || src.includes(k)) &&
+      ["cpc", "ppc", "paid", "ads", "cpm", "sponsored", "ai_ads", ""].includes(med)) ||
+    src === "chatgpt_ads" ||
+    src === "openai_ads"
+  ) {
+    return "ChatGPT Ads";
+  }
+
   // 3. Google naturel (organic)
   if (
     (src === "google" && (med === "organic" || !med)) ||
@@ -198,8 +210,8 @@ export function classifyAttributionSource(touch: Partial<TouchSnapshot>): Attrib
     return "Google naturel";
   }
 
-  // 4. Autres campagnes / ChatGPT Ads (oppref) / réseaux / référents externes identifiés
-  if (oppref || src || med || (ref && !isOwnHost(ref))) {
+  // 4. Autres campagnes / réseaux / référents externes identifiés
+  if (src || med || (ref && !isOwnHost(ref))) {
     return "Autre";
   }
 
@@ -215,6 +227,7 @@ function isPaidOrExternalIdentifiable(touch: TouchSnapshot): boolean {
   return (
     touch.source_label === "Google Ads" ||
     touch.source_label === "Meta Ads" ||
+    touch.source_label === "ChatGPT Ads" ||
     touch.source_label === "Google naturel" ||
     touch.source_label === "Autre"
   );
@@ -225,6 +238,7 @@ function isPaidSource(touch: TouchSnapshot | null): boolean {
   return (
     touch.source_label === "Google Ads" ||
     touch.source_label === "Meta Ads" ||
+    touch.source_label === "ChatGPT Ads" ||
     Boolean(touch.oppref)
   );
 }

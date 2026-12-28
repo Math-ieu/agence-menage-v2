@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Check, Mail, MapPin, Phone } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/contact.css";
 import Header from "@/components/Header";
@@ -38,8 +38,8 @@ const PRIVATE_SERVICES = [
 
 const BUSINESS_SERVICES = [
   { label: "Ménage de bureaux", national: false },
-  { label: "Gestion RH", national: true },
-  { label: "Gestion intégrale 360°", national: true },
+  { label: "Personnel de ménage dédié", national: true },
+  { label: "Nettoyage clé en main", national: true },
   { label: "Fin de chantier entreprises", national: true },
   { label: "Post-sinistre entreprises", national: false },
   { label: "Airbnb et conciergeries", national: false },
@@ -142,7 +142,7 @@ export default function ContactClient() {
       errors["ct-city"] = "Veuillez choisir votre ville d'intervention.";
     } else if (city === "Autre" && (!otherCity.trim() || !isNationalService)) {
       errors["ct-other-city"] =
-        "Hors Casablanca, Rabat et Marrakech, précisez votre ville et choisissez Gestion RH, Gestion 360° ou Fin de chantier entreprises.";
+        "Hors Casablanca, Rabat et Marrakech, précisez votre ville et choisissez Personnel de ménage dédié, Nettoyage clé en main ou Fin de chantier entreprises.";
     }
     if (profile === "business" && !company.trim()) {
       errors["ct-company"] = "Veuillez indiquer le nom de votre entreprise.";
@@ -303,8 +303,26 @@ export default function ContactClient() {
 
             <div className="booking" id="contact" ref={formCardRef}>
               <div className="bookHead">
-                <span className="eyebrow">Formulaire dédié</span>
-                <h2>Votre demande</h2>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+                  <span className="eyebrow">Formulaire dédié</span>
+                  <button
+                    type="button"
+                    className="am-help-context"
+                    style={{ margin: 0 }}
+                    onClick={() => window.dispatchEvent(new Event("am-open-help-dialog"))}
+                  >
+                    Besoin d’aide ?
+                  </button>
+                </div>
+                <h2>
+                  {profile === "business"
+                    ? "Votre projet entreprise"
+                    : profile === "existing"
+                    ? "Suivi de votre prestation"
+                    : profile === "job"
+                    ? "Espace recrutement"
+                    : "Parlons de votre besoin"}
+                </h2>
                 <p className="micro">Le formulaire s’adapte automatiquement à votre profil.</p>
               </div>
 
@@ -350,7 +368,9 @@ export default function ContactClient() {
                   </div>
                 ) : submittedResult ? (
                   <div className="success" role="status">
-                    <span className="done">✓</span>
+                    <span className="done" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <Check size={36} strokeWidth={2} />
+                    </span>
                     <h3>Demande transmise</h3>
                     <p>
                       {submittedResult.profile === "existing"
@@ -363,20 +383,6 @@ export default function ContactClient() {
                   </div>
                 ) : (
                   <form onSubmit={handleSubmit} noValidate>
-                    <button
-                      type="button"
-                      className="am-help-context"
-                      onClick={() => window.dispatchEvent(new Event("am-open-help-dialog"))}
-                    >
-                      Besoin d’aide ?
-                    </button>
-                    <h3>
-                      {profile === "business"
-                        ? "Votre projet entreprise"
-                        : profile === "existing"
-                        ? "Suivi de votre prestation"
-                        : "Parlons de votre besoin"}
-                    </h3>
 
                     <div className="fieldset">
                       <label className="fieldlabel" htmlFor="ct-city">
@@ -398,7 +404,7 @@ export default function ContactClient() {
                         <option value="Rabat">Rabat</option>
                         <option value="Marrakech">Marrakech</option>
                         {profile === "business" && (
-                          <option value="Autre">Autre ville au Maroc (RH / 360° / Chantier)</option>
+                          <option value="Autre">Autre ville au Maroc (Personnel dédié / Clé en main / Chantier)</option>
                         )}
                       </select>
                       <FieldErrorText id="err-ct-city" message={fieldErrors["ct-city"]} />
@@ -611,7 +617,7 @@ export default function ContactClient() {
               </article>
               <article className="info">
                 <h3>Entreprises</h3>
-                <p>Contrats, entretien des locaux et solutions RH / 360°.</p>
+                <p>Contrats, entretien des locaux, personnel dédié et nettoyage clé en main.</p>
                 <button
                   type="button"
                   className="btn secondary"
@@ -675,15 +681,15 @@ export default function ContactClient() {
             <div className="info" style={{ marginTop: 16 }}>
               <h3>Entreprises : projets nationaux sur étude</h3>
               <p>
-                Gestion RH, Gestion 360° et Fin de chantier entreprises, sur étude de votre projet.
+                Personnel de ménage dédié, Nettoyage clé en main et Fin de chantier entreprises, sur étude de votre projet.
                 Les autres services suivent leur couverture locale.
               </p>
               <Link href="/services/entreprise/gestion-rh" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
-                Gestion RH
+                Personnel de ménage dédié
               </Link>{" "}
               ·{" "}
               <Link href="/services/entreprise/gestion-360" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
-                Gestion 360°
+                Nettoyage clé en main
               </Link>{" "}
               ·{" "}
               <Link href="/services/entreprise/menage-fin-chantier" style={{ color: "var(--green)", fontWeight: 700, textDecoration: "underline" }}>
@@ -737,7 +743,7 @@ export default function ContactClient() {
               <details><summary>Comment réserver une prestation de ménage ?</summary><p>Choisissez le service recherché dans le formulaire ou rendez-vous sur la page dédiée pour une réservation.</p></details>
               <details><summary>Comment demander un devis entreprise ?</summary><p>Sélectionnez le parcours professionnel et indiquez votre société, votre ville et le service souhaité.</p></details>
               <details><summary>Comment modifier une réservation ?</summary><p>Choisissez « Je suis déjà client » et le motif correspondant.</p></details>
-              <details><summary>Intervenez-vous à Marrakech ?</summary><p>Oui, selon les services et les quartiers couverts. Nos solutions Gestion RH, Gestion 360° et Fin de chantier entreprises sont étudiées à l’échelle nationale.</p></details>
+              <details><summary>Intervenez-vous à Marrakech ?</summary><p>Oui, selon les services et les quartiers couverts. Nos solutions Personnel de ménage dédié, Nettoyage clé en main et Fin de chantier entreprises sont étudiées à l’échelle nationale.</p></details>
               <details><summary>Puis-je postuler via le formulaire commercial ?</summary><p>Non. Les candidatures passent par un espace de recrutement distinct.</p></details>
               <details><summary>Une demande de devis vaut-elle réservation ?</summary><p>Non, une demande doit être étudiée et confirmée par notre équipe.</p></details>
             </div>

@@ -115,13 +115,13 @@
 
 .rc3-page .rc3-btn {
   border: 0;
-  min-height: 45px;
+  min-height: 50px;
   border-radius: 12px;
   background: var(--green);
   color: #fff;
-  font-weight: 850;
-  font-size: 16px;
-  padding: 12px 18px;
+  font-weight: 800;
+  font-size: 15px;
+  padding: 13px 19px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -505,8 +505,9 @@
 
 .rc3-page .rc3-progress {
   display: flex;
-  gap: 8px;
-  margin-top: 15px;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
 }
 
 .rc3-page .rc3-progress > span {
@@ -518,6 +519,131 @@
 
 .rc3-page .rc3-progress > span.on {
   background: var(--green);
+}
+
+.rc3-page .am-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.rc3-page .am-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rc3-page .am-step .am-step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  background: #e2ede7;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.rc3-page .am-step.current,
+.rc3-page .am-step.done {
+  color: var(--dark);
+}
+
+.rc3-page .am-step.current .am-step-num,
+.rc3-page .am-step.done .am-step-num {
+  background: var(--green);
+  color: #fff;
+}
+
+.rc3-page .am-step-line {
+  flex: 1;
+  height: 2px;
+  border-radius: 99px;
+  background: #dbe8e2;
+  min-width: 18px;
+}
+
+.rc3-page .am-step-line.done {
+  background: var(--green);
+}
+
+.rc3-page .am-prorata-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rc3-page .am-prorata-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid #cfe6dc;
+  background: #f2faf6;
+}
+
+.rc3-page .am-prorata-box.recurring {
+  border-color: #dbe8e2;
+  background: #ffffff;
+}
+
+.rc3-page .am-prorata-box .am-prorata-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.rc3-page .am-prorata-box .am-prorata-title {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--dark);
+  line-height: 1.35;
+}
+
+.rc3-page .am-prorata-box .am-prorata-sub {
+  display: block;
+  font-size: 12.5px;
+  color: #3f6359;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.rc3-page .am-prorata-box .am-prorata-amount {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--dark);
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.rc3-page .am-prorata-box.recurring .am-prorata-amount {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+@media (max-width: 420px) {
+  .rc3-page .am-step {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .rc3-page .am-prorata-box {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+  .rc3-page .am-prorata-box .am-prorata-amount {
+    font-size: 16px;
+  }
 }
 
 .rc3-page .rc3-bookBody {
@@ -630,13 +756,13 @@
 .rc3-page .rc3-field {
   display: block;
   width: 100%;
-  min-height: 42px;
+  min-height: 48px;
   border: 1px solid #cbded4;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fff;
-  padding: 9px 11px;
+  padding: 11px 14px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 16px;
 }
 
 .rc3-page .am-location-search-label {

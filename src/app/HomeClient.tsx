@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import {
   BedDouble,
   Building2,
+  Check,
   ClipboardCheck,
   HardHat,
   HeartHandshake,
@@ -255,7 +256,9 @@ export default function HomeClient() {
                     trackBookingStart("menage-standard", "part");
                   }}
                 >
-                  <span className="gateway-icon">⌂</span>
+                  <span className="gateway-icon" aria-hidden="true">
+                    <Home size={22} strokeWidth={2} />
+                  </span>
                   <strong>Pour ma maison</strong>
                   <span>Réserver un ménage</span>
                   <b>Dès 240 DH</b>
@@ -269,9 +272,11 @@ export default function HomeClient() {
                   href="/entreprise"
                   onClick={() => setAudience("pro")}
                 >
-                  <span className="gateway-icon">▤</span>
+                  <span className="gateway-icon" aria-hidden="true">
+                    <Building2 size={22} strokeWidth={2} />
+                  </span>
                   <strong>Pour mon entreprise</strong>
-                  <span>RH · Entretien · 360°</span>
+                  <span>Personnel dédié · Entretien · Clé en main</span>
                   <b>Sur devis</b>
                   <em>
                     Nos solutions <span aria-hidden="true">→</span>
@@ -296,6 +301,10 @@ export default function HomeClient() {
               <article className="audience">
                 <div className="audiencePhoto">
                   <picture>
+                    <source
+                      media="(max-width: 750px)"
+                      srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                    />
                     <source
                       type="image/avif"
                       srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
@@ -323,7 +332,10 @@ export default function HomeClient() {
                 </div>
                 <div className="audienceBody">
                   <div className="audienceLabel">
-                    <span className="circleIcon">⌂</span> POUR LES PARTICULIERS
+                    <span className="circleIcon" aria-hidden="true">
+                      <Home size={15} strokeWidth={2} />
+                    </span>{" "}
+                    POUR LES PARTICULIERS
                   </div>
                   <h2>Votre maison propre, sans compliquer votre quotidien.</h2>
                   <ul className="audienceChecks">
@@ -356,6 +368,10 @@ export default function HomeClient() {
                 <div className="audiencePhoto">
                   <picture>
                     <source
+                      media="(max-width: 750px)"
+                      srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                    />
+                    <source
                       type="image/avif"
                       srcSet="/assets/embedded/47003573bfa53fa5d416-480w.avif 480w, /assets/embedded/47003573bfa53fa5d416-800w.avif 800w"
                       sizes="(max-width: 768px) 92vw, 520px"
@@ -379,11 +395,14 @@ export default function HomeClient() {
                 </div>
                 <div className="audienceBody">
                   <div className="audienceLabel">
-                    <span className="circleIcon">▤</span> POUR LES ENTREPRISES
+                    <span className="circleIcon" aria-hidden="true">
+                      <Building2 size={15} strokeWidth={2} />
+                    </span>{" "}
+                    POUR LES ENTREPRISES
                   </div>
                   <h2>Vos locaux entretenus. Votre activité avance.</h2>
                   <ul className="audienceChecks">
-                    <li>Entretien de bureaux, Gestion RH ou Gestion 360°</li>
+                    <li>Entretien de bureaux, Personnel de ménage dédié ou Nettoyage clé en main</li>
                     <li>Un interlocuteur et un suivi adaptés à votre formule</li>
                     <li>Swissport, Glovo, Auto Nejma nous font confiance</li>
                   </ul>
@@ -545,28 +564,28 @@ export default function HomeClient() {
             <div className="whyBoxes">
               <article className="whyBox">
                 <div className="ic" aria-hidden="true">
-                  <HeartHandshake size={22} strokeWidth={1.9} />
+                  <HeartHandshake size={22} strokeWidth={2} />
                 </div>
                 <h3>Votre intervenante habituelle</h3>
                 <p>En abonnement, nous privilégions la même intervenante, dans la mesure du possible.</p>
               </article>
               <article className="whyBox">
                 <div className="ic" aria-hidden="true">
-                  <UserCheck size={22} strokeWidth={1.9} />
+                  <UserCheck size={22} strokeWidth={2} />
                 </div>
                 <h3>Une équipe qui suit</h3>
                 <p>Un suivi adapté à la prestation et à la formule choisie.</p>
               </article>
               <article className="whyBox">
                 <div className="ic" aria-hidden="true">
-                  <ClipboardCheck size={22} strokeWidth={1.9} />
+                  <ClipboardCheck size={22} strokeWidth={2} />
                 </div>
                 <h3>Des prix clairs</h3>
                 <p>Tarif affiché en ligne. Options et frais de zone indiqués avant validation.</p>
               </article>
               <article className="whyBox">
                 <div className="ic" aria-hidden="true">
-                  <RefreshCw size={22} strokeWidth={1.9} />
+                  <RefreshCw size={22} strokeWidth={2} />
                 </div>
                 <h3>Remplacement prioritaire</h3>
                 <p>
@@ -576,7 +595,7 @@ export default function HomeClient() {
               </article>
               <article className="whyBox">
                 <div className="ic" aria-hidden="true">
-                  <ShieldCheck size={22} strokeWidth={1.9} />
+                  <ShieldCheck size={22} strokeWidth={2} />
                 </div>
                 <h3>Assurance casse</h3>
                 <p>
@@ -643,7 +662,7 @@ export default function HomeClient() {
                 <div aria-labelledby="partTab" className="serviceGrid" id="partPanel" role="tabpanel">
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <Home size={20} strokeWidth={1.9} />
+                      <Home size={20} strokeWidth={2} />
                     </div>
                     <span className="svMeta">Le plus demandé</span>
                     <h3>Ménage standard</h3>
@@ -664,7 +683,7 @@ export default function HomeClient() {
 
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <Sparkles size={20} strokeWidth={1.9} />
+                      <Sparkles size={20} strokeWidth={2} />
                     </div>
                     <span className="svMeta">Nettoyage en profondeur</span>
                     <h3>Grand ménage</h3>
@@ -676,7 +695,7 @@ export default function HomeClient() {
 
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <BedDouble size={20} strokeWidth={1.9} />
+                      <BedDouble size={20} strokeWidth={2} />
                     </div>
                     <span className="svMeta">Locations courte durée</span>
                     <h3>Ménage Airbnb</h3>
@@ -689,7 +708,7 @@ export default function HomeClient() {
 
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <HardHat size={20} strokeWidth={1.9} />
+                      <HardHat size={20} strokeWidth={2} />
                     </div>
                     <span className="svMeta">Après travaux</span>
                     <h3>Fin de chantier</h3>
@@ -723,7 +742,7 @@ export default function HomeClient() {
                 <div aria-labelledby="proTab" className="serviceGrid" id="proPanel" role="tabpanel">
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <Building2 size={20} strokeWidth={1.9} />
+                      <Building2 size={20} strokeWidth={2} />
                     </div>
                     <span className="svMeta">Entretien régulier</span>
                     <h3>Bureaux et locaux</h3>
@@ -738,10 +757,10 @@ export default function HomeClient() {
 
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <Users size={20} strokeWidth={1.9} />
+                      <Users size={20} strokeWidth={2} />
                     </div>
-                    <span className="svMeta">Personnel dédié</span>
-                    <h3>Gestion RH</h3>
+                    <span className="svMeta">Personnel &amp; organisation</span>
+                    <h3>Personnel de ménage dédié</h3>
                     <p>
                       Nous recrutons, gérons et suivons votre personnel de propreté. Vous gardez le
                       contrôle du site.
@@ -753,10 +772,10 @@ export default function HomeClient() {
 
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <Layers size={20} strokeWidth={1.9} />
+                      <Layers size={20} strokeWidth={2} />
                     </div>
-                    <span className="svMeta">Clé en main</span>
-                    <h3>Gestion 360°</h3>
+                    <span className="svMeta">Solution intégrale</span>
+                    <h3>Nettoyage clé en main</h3>
                     <p>Équipes, produits, matériel et contrôle qualité selon votre contrat.</p>
                     <Link className="link" href="/services/entreprise/gestion-360#devis">
                       Étudier la formule <span className="arrow">→</span>
@@ -765,7 +784,7 @@ export default function HomeClient() {
 
                   <article className="svc">
                     <div className="svIcon" aria-hidden="true">
-                      <Wrench size={20} strokeWidth={1.9} />
+                      <Wrench size={20} strokeWidth={2} />
                     </div>
                     <span className="svMeta">Sites professionnels</span>
                     <h3>Fin de chantier</h3>
@@ -987,11 +1006,11 @@ export default function HomeClient() {
               <article className="pro-plan">
                 <div className="plan-top">
                   <span className="plan-symbol" aria-hidden="true">
-                    <Users size={18} strokeWidth={1.9} />
+                    <Users size={18} strokeWidth={2} />
                   </span>
                   <span className="mini-tag">Personnel &amp; organisation</span>
                 </div>
-                <h3>Gestion RH</h3>
+                <h3>Personnel de ménage dédié</h3>
                 <p>
                   Nous prenons en charge le recrutement, l&apos;administration et le suivi du
                   personnel affecté à vos locaux.
@@ -1002,18 +1021,18 @@ export default function HomeClient() {
                   <li>Suivi de la continuité de service</li>
                 </ul>
                 <Link className="btn outline" href="/services/entreprise/gestion-rh#devis">
-                  Étudier mon besoin RH →
+                  Étudier mon besoin →
                 </Link>
               </article>
 
               <article className="pro-plan emphasis">
                 <div className="plan-top">
                   <span className="plan-symbol" aria-hidden="true">
-                    <Layers size={18} strokeWidth={1.9} />
+                    <Layers size={18} strokeWidth={2} />
                   </span>
                   <span className="mini-tag">Solution intégrale</span>
                 </div>
-                <h3>Gestion 360°</h3>
+                <h3>Nettoyage clé en main</h3>
                 <p>
                   Nous organisons la propreté de bout en bout, avec les moyens humains et matériels
                   définis pour votre site.
@@ -1024,7 +1043,7 @@ export default function HomeClient() {
                   <li>Supervision et contrôle qualité</li>
                 </ul>
                 <Link className="btn primary" href="/services/entreprise/gestion-360#devis">
-                  Demander une solution 360° →
+                  Demander un devis clé en main →
                 </Link>
               </article>
             </div>
@@ -1072,14 +1091,19 @@ export default function HomeClient() {
               </Link>
             </div>
 
-            <div aria-label="Références professionnelles Agence Ménage" className="v51-refs">
+            <div aria-label="Références professionnelles Agence Ménage" className="v51-refs-strip">
               {CLIENT_REFS.map((ref) => (
-                <article key={ref.name} className="v51-ref">
+                <div key={ref.name} className="v51-ref-logo" title={`${ref.name} — ${ref.sector}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img alt="" height={64} loading="lazy" src={ref.logo} width={160} />
-                  <strong>{ref.name}</strong>
-                  <small>{ref.sector}</small>
-                </article>
+                  <img
+                    alt={`${ref.name} — ${ref.sector}`}
+                    height={52}
+                    loading="lazy"
+                    decoding="async"
+                    src={ref.logo}
+                    width={140}
+                  />
+                </div>
               ))}
             </div>
             <p className="v51-ref-note v51-ref-note-dark">
@@ -1102,6 +1126,10 @@ export default function HomeClient() {
               </div>
               <div className="team-v3-terrain">
                 <picture>
+                  <source
+                    media="(max-width: 360px)"
+                    srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
                   <source
                     type="image/avif"
                     srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
@@ -1128,9 +1156,18 @@ export default function HomeClient() {
 
             <div className="team-v3-footer">
               <div className="team-v3-benefits">
-                <span>✓ Intervenantes recrutées par nous</span>
-                <span>✓ Suivi qualité selon la prestation</span>
-                <span>✓ Remplacement prioritaire</span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Intervenantes recrutées par nous</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Suivi qualité selon la prestation</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" />
+                  <span>Remplacement prioritaire</span>
+                </span>
               </div>
               <Link className="btn outline" href="/a-propos#equipe">
                 Découvrir notre équipe →
@@ -1156,7 +1193,9 @@ export default function HomeClient() {
             <div className="zonesGrid">
               <article className="zone">
                 <div className="zoneHead">
-                  <span className="zico">⌂</span>
+                  <span className="zico" aria-hidden="true">
+                    <Home size={20} strokeWidth={2} />
+                  </span>
                   <h3>Particuliers — Casablanca · Rabat · Marrakech</h3>
                 </div>
                 <p>
@@ -1168,11 +1207,13 @@ export default function HomeClient() {
 
               <article className="zone">
                 <div className="zoneHead">
-                  <span className="zico">▤</span>
+                  <span className="zico" aria-hidden="true">
+                    <Building2 size={20} strokeWidth={2} />
+                  </span>
                   <h3>Entreprises — projets nationaux sur étude</h3>
                 </div>
                 <p>
-                  Gestion RH, Gestion 360° et Fin de chantier entreprises partout au Maroc, sur
+                  Personnel de ménage dédié, Nettoyage clé en main et Fin de chantier entreprises partout au Maroc, sur
                   étude. Les autres offres suivent leur couverture locale.
                 </p>
               </article>

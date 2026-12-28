@@ -153,10 +153,19 @@
 
 .rc3-home .seasonBar[hidden]{display:none!important}
 .rc3-home .mobile-gateway, .rc3-home .mobile-micro-help{display:none}
-.rc3-home .hero{padding:42px 0 48px}
-.rc3-home .heroIntro{margin-bottom:23px}
-.rc3-home .heroIntro h1{max-width:960px;font-size:clamp(30px,3.5vw,48px);line-height:1.09;letter-spacing:-.035em;margin:12px 0 14px}
-.rc3-home .heroIntro p{max-width:810px;line-height:1.48}
+.rc3-home .hero{padding:34px 0 42px}
+.rc3-home .heroIntro{margin-bottom:22px;max-width:none}
+.rc3-home .heroIntro h1{max-width:100%;font-size:clamp(30px,3.5vw,48px);line-height:1.09;letter-spacing:-.035em;margin:10px 0 12px}
+.rc3-home .heroIntro p{max-width:780px;line-height:1.5}
+.rc3-home .whyGrid{align-items:start;gap:42px}
+.rc3-home .whyBoxes .whyBox:last-child:nth-child(odd){grid-column:1 / -1}
+.rc3-home .zoneHead .zico{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;flex-shrink:0}
+.rc3-home .v51-refs-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:22px 0 14px;padding:16px;background:#ffffff;border-radius:16px;border:1px solid rgba(255,255,255,0.18)}
+.rc3-home .v51-ref-logo{display:flex;align-items:center;justify-content:center;padding:8px 10px;min-height:64px;border-radius:10px;transition:background .15s ease}
+.rc3-home .v51-ref-logo:hover{background:#f4faf7}
+.rc3-home .v51-ref-logo img{max-width:100%;max-height:48px;width:auto;height:auto;object-fit:contain;display:block}
+@media(max-width:960px){.rc3-home .v51-refs-strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}}
+@media(max-width:600px){.rc3-home .v51-refs-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.rc3-home .v51-ref-logo{min-height:54px;padding:6px 8px}.rc3-home .v51-ref-logo img{max-height:40px}}
 .rc3-home .heroGrid .audience{min-height:0}
 .rc3-home .audiencePhoto{height:180px}
 .rc3-home .audienceBody{padding:21px 24px 23px}

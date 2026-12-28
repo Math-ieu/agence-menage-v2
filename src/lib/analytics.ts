@@ -1,6 +1,19 @@
 import { hasAnyOptionalConsent } from "@/lib/consent";
 
 const SENT_LEADS_KEY = "am_sent_lead_events_v1";
+// TR06 : garde mémoire + sessionStorage stricte sur event_id pour empêcher tout double push navigateur
+const sentLeadEventIdsInMemory = new Set<string>();
+
+export function __resetLeadDedupForTests(): void {
+  sentLeadEventIdsInMemory.clear();
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.removeItem(SENT_LEADS_KEY);
+    } catch {
+      // ignore
+    }
+  }
+}
 
 export type AmDataLayerEventName =
   | "page_view"
@@ -188,10 +201,20 @@ export function normalizeServiceCode(
   if (norm === "menage_bureaux" || norm.includes("bureaux")) {
     return "menage_bureaux";
   }
-  if (norm === "gestion_rh" || norm.includes("gestion rh")) {
+  if (
+    norm === "gestion_rh" ||
+    norm.includes("gestion rh") ||
+    norm.includes("personnel de menage dedie") ||
+    norm.includes("personnel dedie")
+  ) {
     return "gestion_rh";
   }
-  if (norm === "gestion_360" || norm.includes("360")) {
+  if (
+    norm === "gestion_360" ||
+    norm.includes("360") ||
+    norm.includes("nettoyage cle en main") ||
+    norm.includes("cle en main")
+  ) {
     return "gestion_360";
   }
   if (
@@ -308,10 +331,22 @@ export function publishAmDataLayerEvent(
     ? sanitizeTrackingSlug(partial.cta_location)
     : location;
 
+  const resolvedEventId = sanitizeOpaqueId(partial.event_id) || generateOpaqueEventId("evt");
+
+  // TR06 : déduplication stricte au niveau du point d'émission DataLayer pour generate_lead
+  // Empêche qu'un même event_id soit poussé deux fois (double clic, rejeu, re-render),
+  // même si le filtre G09 seul ne déduplique pas deux passages successifs.
+  if (event === "generate_lead") {
+    if (hasAlreadyTrackedLead(`evt:${resolvedEventId}`)) {
+      return null;
+    }
+    markLeadTracked(`evt:${resolvedEventId}`);
+  }
+
   const payload: AmDataLayerEventPayload = {
     event,
     schema_version: "1.0",
-    event_id: sanitizeOpaqueId(partial.event_id) || generateOpaqueEventId("evt"),
+    event_id: resolvedEventId,
     request_id: sanitizeOpaqueId(partial.request_id),
     service: partial.service ?? null,
     segment: partial.segment ?? null,
@@ -333,24 +368,28 @@ export function publishAmDataLayerEvent(
 }
 
 function hasAlreadyTrackedLead(dedupKey: string): boolean {
+  if (sentLeadEventIdsInMemory.has(dedupKey)) return true;
   if (typeof window === "undefined") return false;
   try {
     const raw = window.sessionStorage.getItem(SENT_LEADS_KEY);
     const list: string[] = raw ? JSON.parse(raw) : [];
-    return list.includes(dedupKey);
+    const found = list.includes(dedupKey);
+    if (found) sentLeadEventIdsInMemory.add(dedupKey);
+    return found;
   } catch {
     return false;
   }
 }
 
 function markLeadTracked(dedupKey: string): void {
+  sentLeadEventIdsInMemory.add(dedupKey);
   if (typeof window === "undefined") return;
   try {
     const raw = window.sessionStorage.getItem(SENT_LEADS_KEY);
     const list: string[] = raw ? JSON.parse(raw) : [];
     if (!list.includes(dedupKey)) {
       list.push(dedupKey);
-      window.sessionStorage.setItem(SENT_LEADS_KEY, JSON.stringify(list.slice(-50)));
+      window.sessionStorage.setItem(SENT_LEADS_KEY, JSON.stringify(list.slice(-100)));
     }
   } catch {
     // ignore
@@ -407,7 +446,8 @@ export function trackCommercialLead(params: TrackCommercialLeadParams): boolean 
   if (!requestId || !eventId) return false;
 
   const dedupKey = `${requestId}:${eventId}`;
-  if (hasAlreadyTrackedLead(dedupKey)) {
+  const eventDedupKey = `evt:${eventId}`;
+  if (hasAlreadyTrackedLead(dedupKey) || hasAlreadyTrackedLead(eventDedupKey)) {
     return false;
   }
 

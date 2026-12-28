@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ClipboardCheck, MapPin, PackagePlus, Sparkles, Tag } from "lucide-react";
+import { Check, ClipboardCheck, MapPin, PackagePlus, RefreshCw, Sparkles, Tag } from "lucide-react";
 import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -31,9 +31,16 @@ import {
   calculateV6ClientPricing,
   formatDateFr,
   getMaxSubscriptionDateISO,
-  getTodayCasablancaISO,
   type V6GrandMonths,
 } from "@/lib/v6-pricing";
+import {
+  evaluatePublicSlot,
+  getCasablancaClockNow,
+  isFixedHourAvailable,
+  isFlexibleSlotAvailable,
+  useCasablancaClock,
+  type SlotSuggestion,
+} from "@/lib/schedule-rules";
 import { createDemande } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -186,7 +193,8 @@ function MenageStandardSearchParamsSync({
 
 export default function MenageStandardClient() {
   const { config } = useSiteConfig();
-  const todayISO = useMemo(() => getTodayCasablancaISO(), []);
+  const clock = useCasablancaClock();
+  const todayISO = clock.todayISO;
   const maxSubISO = useMemo(() => getMaxSubscriptionDateISO(todayISO), [todayISO]);
 
   // Step & mode
@@ -431,16 +439,63 @@ export default function MenageStandardClient() {
     return baseNote;
   })();
 
+  const scheduleEval = useMemo(
+    () =>
+      evaluatePublicSlot({
+        startDateISO: date,
+        isSubscription: mode === "subscription",
+        weekdays,
+        isFixedTime: timeType === "fixed",
+        fixedTime,
+        flexKind: slot === "matin" ? "morning" : "afternoon",
+        clock,
+      }),
+    [date, mode, weekdays, timeType, fixedTime, slot, clock]
+  );
+
+  const effectiveSlotDateISO = scheduleEval.effectiveDateISO;
+  const morningFlexCheck = isFlexibleSlotAvailable("morning", effectiveSlotDateISO, clock);
+  const afternoonFlexCheck = isFlexibleSlotAvailable("afternoon", effectiveSlotDateISO, clock);
+
+  const applyScheduleSuggestion = (suggestion: SlotSuggestion) => {
+    setDate(suggestion.dateISO);
+    if (suggestion.slotMode === "fixed" && suggestion.fixedTime) {
+      setTimeType("fixed");
+      setFixedTime(suggestion.fixedTime);
+    } else if (suggestion.slotMode === "flex") {
+      setTimeType("flex");
+      setSlot(suggestion.flexKind === "morning" ? "matin" : "apres");
+    }
+    setFieldErrors((p) => {
+      const next = clearFieldErrorKey(p, "date");
+      return clearFieldErrorKey(next, "fixedTime");
+    });
+    setErrorStep1("");
+    setErrorStep2("");
+  };
+
   const validateStep1 = (): boolean => {
+    const liveClock = getCasablancaClockNow();
+    const liveTodayISO = liveClock.todayISO;
+    const liveMaxSubISO = getMaxSubscriptionDateISO(liveTodayISO);
+    const liveSchedule = evaluatePublicSlot({
+      startDateISO: date,
+      isSubscription: mode === "subscription",
+      weekdays,
+      isFixedTime: timeType === "fixed",
+      fixedTime,
+      flexKind: slot === "matin" ? "morning" : "afternoon",
+      clock: liveClock,
+    });
     const errors: FieldErrors = {};
     if (!zoneId) {
       errors.locationChoice = "Veuillez sélectionner votre quartier ou commune avant de continuer.";
     } else if (zoneId === "other" && !customNeighborhood.trim()) {
       errors.neighborhood = "Veuillez préciser le nom de votre quartier.";
     }
-    if (!date || date < todayISO) {
+    if (!date || date < liveTodayISO) {
       errors.date = "Veuillez choisir une date à partir d'aujourd'hui.";
-    } else if (mode === "subscription" && date > maxSubISO) {
+    } else if (mode === "subscription" && date > liveMaxSubISO) {
       errors.date =
         "La date de démarrage d'un abonnement ne peut pas dépasser la fin du mois suivant.";
     }
@@ -456,10 +511,20 @@ export default function MenageStandardClient() {
     }
     if (timeType === "fixed" && !fixedTime) {
       errors.fixedTime = "Veuillez sélectionner une heure de début précise.";
+    } else if (!errors.date && !liveSchedule.valid && liveSchedule.message) {
+      if (liveSchedule.field === "date") {
+        errors.date = liveSchedule.message;
+      } else {
+        errors.fixedTime = liveSchedule.message;
+      }
     }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setErrorStep1(buildErrorSummary(errors));
+      setErrorStep1(
+        !liveSchedule.valid && liveSchedule.message && Object.keys(errors).length === 1
+          ? liveSchedule.message
+          : buildErrorSummary(errors)
+      );
       focusFirstInvalidField(errors, ["locationChoice", "neighborhood", "date", "fixedTime"]);
       return false;
     }
@@ -475,6 +540,22 @@ export default function MenageStandardClient() {
       setErrorStep2("");
       setFieldErrors({});
       bookingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    // Re-vérification horaire serveur Africa/Casablanca au dernier clic (RES-01 / RES-02)
+    const liveClockAtSubmit = getCasablancaClockNow();
+    const liveScheduleAtSubmit = evaluatePublicSlot({
+      startDateISO: date,
+      isSubscription: mode === "subscription",
+      weekdays,
+      isFixedTime: timeType === "fixed",
+      fixedTime,
+      flexKind: slot === "matin" ? "morning" : "afternoon",
+      clock: liveClockAtSubmit,
+    });
+    if (!liveScheduleAtSubmit.valid && liveScheduleAtSubmit.message) {
+      setErrorStep2(liveScheduleAtSubmit.message);
       return;
     }
 
@@ -672,25 +753,42 @@ export default function MenageStandardClient() {
                     }, 40);
                   }}
                 >
-                  <strong>↻ Voir les abonnements et leurs remises</strong>
+                  <strong className="inline-flex items-center gap-1.5">
+                    <RefreshCw size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d] shrink-0" />
+                    <span>Voir les abonnements et leurs remises</span>
+                  </strong>
                   <span>7 formules hebdomadaires · jusqu’à −25 % →</span>
                 </button>
               </div>
 
               <p className="rc3-quickTrust">
-                ✓ Intervention ponctuelle ou abonnement · ✓ Équipe encadrée
+                <span className="inline-flex items-center gap-1">
+                  <Check size={12} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Intervention ponctuelle ou abonnement</span>
+                </span>{" "}
+                ·{" "}
+                <span className="inline-flex items-center gap-1">
+                  <Check size={12} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Équipe encadrée</span>
+                </span>
               </p>
 
               <div className="rc3-heroPhoto">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  alt="Salon propre et lumineux — illustration du service Ménage Standard"
-                  src="/assets/embedded/dda150ca619d7319c5bf.jpg"
-                  width={349}
-                  height={215}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <picture>
+                  <source
+                    media="(max-width: 770px)"
+                    srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt="Salon propre et lumineux — illustration du service Ménage Standard"
+                    src="/assets/embedded/dda150ca619d7319c5bf.jpg"
+                    width={349}
+                    height={215}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
                 <small>Visuel illustratif</small>
               </div>
 
@@ -724,15 +822,24 @@ export default function MenageStandardClient() {
                 <p className="rc3-micro" style={{ margin: 0 }}>
                   Deux étapes, sans engagement immédiat sur la disponibilité.
                 </p>
-                <div className="rc3-progress">
-                  <span className="on" />
-                  <span className={step === 2 || submittedResult ? "on" : ""} />
+                <div className="am-stepper" aria-label="Progression de la réservation">
+                  <div className={`am-step ${step === 1 && !submittedResult ? "current" : "done"}`}>
+                    <span className="am-step-num">1</span>
+                    <span>Votre ménage</span>
+                  </div>
+                  <div className={`am-step-line ${step === 2 || submittedResult ? "done" : ""}`} />
+                  <div className={`am-step ${step === 2 || submittedResult ? "current" : ""}`}>
+                    <span className="am-step-num">2</span>
+                    <span>Vos coordonnées</span>
+                  </div>
                 </div>
               </div>
 
               {submittedResult ? (
                 <div style={{ padding: 26, textAlign: "center" }}>
-                  <div style={{ fontSize: 54, color: "var(--green)", lineHeight: 1 }}>✓</div>
+                  <div style={{ color: "var(--green)", lineHeight: 1, display: "inline-flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+                    <Check size={44} strokeWidth={2} />
+                  </div>
                   <h3 style={{ fontSize: 21, fontWeight: 850, margin: "10px 0 8px" }}>
                     Merci ! Votre demande est enregistrée.
                   </h3>
@@ -970,7 +1077,10 @@ export default function MenageStandardClient() {
                               setErrorStep1("");
                             }}
                           >
-                            <strong>{mode === "once" ? "✓ " : ""}Une fois</strong>
+                            <strong className="inline-flex items-center gap-1">
+                              {mode === "once" && <Check size={13} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />}
+                              <span>Une fois</span>
+                            </strong>
                             <small>Intervention ponctuelle</small>
                           </button>
                           <button
@@ -984,7 +1094,10 @@ export default function MenageStandardClient() {
                               setErrorStep1("");
                             }}
                           >
-                            <strong>{mode === "subscription" ? "✓ " : ""}Abonnement</strong>
+                            <strong className="inline-flex items-center gap-1">
+                              {mode === "subscription" && <Check size={13} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />}
+                              <span>Abonnement</span>
+                            </strong>
                             <small>Jusqu&apos;à −25 % sur tous les passages, Grand Ménage compris</small>
                           </button>
                         </div>
@@ -1001,7 +1114,7 @@ export default function MenageStandardClient() {
                               className={`rc3-choice ${house === h ? "active" : ""}`}
                               onClick={() => setHouse(h)}
                             >
-                              {house === h ? "✓ " : ""}
+                              {house === h && <Check size={12} strokeWidth={2} aria-hidden="true" className="inline-block mr-1 align-[-1px]" />}
                               {h}
                             </button>
                           ))}
@@ -1108,7 +1221,7 @@ export default function MenageStandardClient() {
                                   if (!grandCustomHours) setGrandHours(h);
                                 }}
                               >
-                                {hours === h ? "✓ " : ""}
+                                {hours === h && <Check size={12} strokeWidth={2} aria-hidden="true" className="inline-block mr-1 align-[-1px]" />}
                                 {h}h
                               </button>
                             ))}
@@ -1143,7 +1256,8 @@ export default function MenageStandardClient() {
                       {mode === "subscription" && (
                         <div id="subscriptionBlock" ref={subBlockRef}>
                           <div className="rc3-subscriptionIntro">
-                            ↻ Configurez votre abonnement : fréquence, jours et calendrier
+                            <RefreshCw size={14} strokeWidth={2} aria-hidden="true" className="shrink-0" />
+                            <span>Configurez votre abonnement : fréquence, jours et calendrier</span>
                           </div>
                           <p className="rc3-micro" style={{ margin: "0 0 12px" }}>
                             Premier mois : règlement en début de période. Renouvellement : règlement
@@ -1366,36 +1480,95 @@ export default function MenageStandardClient() {
                             aria-label="Type de créneau"
                             className="rc3-field"
                             value={timeType}
-                            onChange={(e) => setTimeType(e.target.value as "flex" | "fixed")}
+                            onChange={(e) => {
+                              setTimeType(e.target.value as "flex" | "fixed");
+                              setFieldErrors((p) => clearFieldErrorKey(p, "fixedTime"));
+                            }}
                           >
                             <option value="flex">Créneau flexible</option>
                             <option value="fixed">Heure de début précise</option>
                           </select>
                           {timeType === "flex" ? (
                             <select
+                              id="fixedTime"
                               aria-label="Créneau souhaité"
                               className="rc3-field"
                               value={slot}
-                              onChange={(e) => setSlot(e.target.value as "matin" | "apres")}
+                              aria-invalid={fieldErrors.fixedTime ? "true" : undefined}
+                              aria-describedby={fieldErrors.fixedTime ? "err-fixedTime" : undefined}
+                              onChange={(e) => {
+                                setSlot(e.target.value as "matin" | "apres");
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fixedTime"));
+                              }}
                             >
-                              <option value="matin">Le matin</option>
-                              <option value="apres">L&apos;après-midi</option>
+                              <option value="matin" disabled={!morningFlexCheck.available}>
+                                Le matin{!morningFlexCheck.available && morningFlexCheck.badge ? ` (${morningFlexCheck.badge})` : ""}
+                              </option>
+                              <option value="apres" disabled={!afternoonFlexCheck.available}>
+                                L&apos;après-midi{!afternoonFlexCheck.available && afternoonFlexCheck.badge ? ` (${afternoonFlexCheck.badge})` : ""}
+                              </option>
                             </select>
                           ) : (
                             <select
+                              id="fixedTime"
                               aria-label="Heure de début"
                               className="rc3-field"
                               value={fixedTime}
-                              onChange={(e) => setFixedTime(e.target.value)}
+                              aria-invalid={fieldErrors.fixedTime ? "true" : undefined}
+                              aria-describedby={fieldErrors.fixedTime ? "err-fixedTime" : undefined}
+                              onChange={(e) => {
+                                setFixedTime(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "fixedTime"));
+                              }}
                             >
-                              {FIXED_HOURS.map((t) => (
-                                <option key={t} value={t}>
-                                  {t}
-                                </option>
-                              ))}
+                              {FIXED_HOURS.map((t) => {
+                                const check = isFixedHourAvailable(t, effectiveSlotDateISO, clock);
+                                return (
+                                  <option key={t} value={t} disabled={!check.available}>
+                                    {t}{!check.available && check.badge ? ` (${check.badge})` : ""}
+                                  </option>
+                                );
+                              })}
                             </select>
                           )}
                         </div>
+                        <FieldErrorText id="err-fixedTime" message={fieldErrors.fixedTime} />
+                        {!scheduleEval.valid && scheduleEval.message && (
+                          <div
+                            role="alert"
+                            style={{
+                              marginTop: 8,
+                              padding: "10px 12px",
+                              borderRadius: 10,
+                              background: "#fff6e6",
+                              border: "1px solid #e7c98f",
+                              color: "#7a4b12",
+                              fontSize: 12.5,
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            <div>{scheduleEval.message}</div>
+                            {scheduleEval.suggestion && (
+                              <button
+                                type="button"
+                                onClick={() => applyScheduleSuggestion(scheduleEval.suggestion!)}
+                                style={{
+                                  marginTop: 7,
+                                  padding: "6px 11px",
+                                  borderRadius: 8,
+                                  border: "1px solid #006658",
+                                  background: "#ffffff",
+                                  color: "#006658",
+                                  fontWeight: 700,
+                                  fontSize: 12,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {scheduleEval.suggestion.label}
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {/* Calendrier 2 mois (Abonnement) */}
@@ -1898,7 +2071,7 @@ export default function MenageStandardClient() {
                                 (isStartMonthProrata || (displayedTotal !== null && recurringSubMonth.total !== displayedTotal)) && (
                                   <div className="rc3-sumRow" style={{ borderTop: "1px dashed #cbd5e1", paddingTop: 8, marginTop: 4 }}>
                                     <span>
-                                      Montant mensuel récurrent ({recurringSubMonth.name} · {recurringSubMonth.count} passages)
+                                      Montant mensuel récurrent ({recurringSubMonth.name} · {recurringSubMonth.count} passage{recurringSubMonth.count > 1 ? "s" : ""})
                                     </span>
                                     <b>
                                       {formatMoney(recurringSubMonth.total)}/mois
@@ -2002,21 +2175,68 @@ export default function MenageStandardClient() {
 
                   {/* Footer collant interne de la carte */}
                   <div className="rc3-bookFooter">
-                    <div className="rc3-minitotal">
-                      <div>
-                        <span className="rc3-eyebrow" style={{ letterSpacing: 0 }}>
-                          {totalLabel}
-                        </span>
-                        <div className="rc3-micro">{totalNote}</div>
+                    {mode === "subscription" &&
+                    !subscriptionHasNoPassages &&
+                    displayedTotal !== null &&
+                    recurringSubMonth &&
+                    recurringSubMonth.total !== null &&
+                    (isStartMonthProrata || recurringSubMonth.total !== displayedTotal) ? (
+                      <div className="am-prorata-cards">
+                        <div className="am-prorata-box">
+                          <div className="am-prorata-meta">
+                            <span className="am-prorata-title">
+                              {isStartMonthProrata && primarySubMonth
+                                ? `1er mois — Prorata ${pricing.primaryMonthName} (${primarySubMonth.count} passage${primarySubMonth.count > 1 ? "s" : ""})`
+                                : totalLabel}
+                            </span>
+                            <span className="am-prorata-sub">
+                              {!zoneId
+                                ? "Frais de déplacement à déterminer selon votre quartier"
+                                : zoneRequiresReview
+                                ? "Frais de déplacement à confirmer hors total"
+                                : pricing.transportTotal && pricing.transportTotal > 0
+                                ? `Inclut ${formatMoney(pricing.transportTotal)} de déplacement`
+                                : "Déplacement inclus"}
+                            </span>
+                          </div>
+                          <b className="am-prorata-amount">
+                            {formatMoney(displayedTotal)}
+                            {pricing.priceExcludesTravel ? " (hors dépl.)" : ""}
+                          </b>
+                        </div>
+                        <div className="am-prorata-box recurring">
+                          <div className="am-prorata-meta">
+                            <span className="am-prorata-title">
+                              {isStartMonthProrata
+                                ? `Mensuel récurrent (${recurringSubMonth.name} · ${recurringSubMonth.count} passage${recurringSubMonth.count > 1 ? "s" : ""})`
+                                : `Mois suivant (${recurringSubMonth.name} · ${recurringSubMonth.count} passage${recurringSubMonth.count > 1 ? "s" : ""})`}
+                            </span>
+                            <span className="am-prorata-sub">
+                              Calculé selon le calendrier réel du mois
+                            </span>
+                          </div>
+                          <b className="am-prorata-amount">
+                            {formatMoney(recurringSubMonth.total)}/mois
+                          </b>
+                        </div>
                       </div>
-                      <b>
-                        {subscriptionHasNoPassages
-                          ? "Aucun passage prévu"
-                          : displayedTotal !== null
-                          ? formatMoney(displayedTotal)
-                          : "—"}
-                      </b>
-                    </div>
+                    ) : (
+                      <div className="rc3-minitotal">
+                        <div>
+                          <span className="rc3-eyebrow" style={{ letterSpacing: 0 }}>
+                            {totalLabel}
+                          </span>
+                          <div className="rc3-micro">{totalNote}</div>
+                        </div>
+                        <b>
+                          {subscriptionHasNoPassages
+                            ? "Aucun passage prévu"
+                            : displayedTotal !== null
+                            ? formatMoney(displayedTotal)
+                            : "—"}
+                        </b>
+                      </div>
+                    )}
                     <button
                       type="button"
                       disabled={isSubmitting}
@@ -2047,7 +2267,10 @@ export default function MenageStandardClient() {
             </div>
             <div className="rc3-infoCols">
               <div className="rc3-info plus">
-                <h3>✓ Ce qui est inclus</h3>
+                <h3 className="inline-flex items-center gap-2">
+                  <Check size={18} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Ce qui est inclus</span>
+                </h3>
                 <ul>
                   <li>Entretien courant des sols, pièces de vie et sanitaires</li>
                   <li>Dépoussiérage des surfaces accessibles</li>

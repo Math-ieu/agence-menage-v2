@@ -220,6 +220,7 @@ export const SURCHARGE_CITIES = [
   "Bouskoura",
   "Dar Bouazza",
   "Mansouria",
+  "Almaz",
   "Sidi Rahal",
   "Benslimane",
   "Mohammédia",

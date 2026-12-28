@@ -278,7 +278,7 @@ export default function EntrepriseClient() {
             <div className="entGrid">
               <article className="entCard">
                 <span className="eyebrow">Externalisation</span>
-                <h3>Gestion RH</h3>
+                <h3>Personnel de ménage dédié</h3>
                 <p>Vous pilotez les tâches. Nous gérons le personnel.</p>
                 <ul>
                   <li>Recrutement et sélection</li>
@@ -292,7 +292,7 @@ export default function EntrepriseClient() {
                   <button
                     className="btn"
                     type="button"
-                    onClick={() => handleSelectOffer("Gestion RH")}
+                    onClick={() => handleSelectOffer("Personnel de ménage dédié")}
                   >
                     Demander un devis
                   </button>
@@ -301,7 +301,7 @@ export default function EntrepriseClient() {
 
               <article className="entCard">
                 <span className="eyebrow">Externalisation</span>
-                <h3>Gestion 360°</h3>
+                <h3>Nettoyage clé en main</h3>
                 <p>Vous nous confiez l’ensemble de la propreté.</p>
                 <ul>
                   <li>Personnel et organisation</li>
@@ -315,7 +315,7 @@ export default function EntrepriseClient() {
                   <button
                     className="btn"
                     type="button"
-                    onClick={() => handleSelectOffer("Gestion 360°")}
+                    onClick={() => handleSelectOffer("Nettoyage clé en main")}
                   >
                     Demander un devis
                   </button>
@@ -419,7 +419,7 @@ export default function EntrepriseClient() {
                       stroke="currentColor"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      strokeWidth="1.5"
+                      strokeWidth="2"
                       viewBox="0 0 24 24"
                       width="27"
                     >
@@ -457,15 +457,15 @@ export default function EntrepriseClient() {
         <section className="sections white" id="comparatif">
           <div className="container">
             <div className="heading">
-              <h2>Gestion RH ou Gestion 360° ?</h2>
+              <h2>Personnel de ménage dédié ou Nettoyage clé en main ?</h2>
             </div>
             <div className="rhTable">
               <table>
                 <thead>
                   <tr>
                     <th>Prestations</th>
-                    <th>Gestion RH</th>
-                    <th>Gestion 360°</th>
+                    <th>Personnel de ménage dédié</th>
+                    <th>Nettoyage clé en main</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -523,7 +523,7 @@ export default function EntrepriseClient() {
               </article>
               <article className="entCard">
                 <h3>Supervision adaptée</h3>
-                <p>Contrôles, check-lists et reporting selon la formule 360°.</p>
+                <p>Contrôles, check-lists et reporting selon la formule Nettoyage clé en main.</p>
               </article>
               <article className="entCard">
                 <h3>Continuité organisée</h3>
@@ -646,8 +646,8 @@ export default function EntrepriseClient() {
                         required
                       >
                         <option value="">Choisir une solution</option>
-                        <option>Gestion RH</option>
-                        <option>Gestion 360°</option>
+                        <option>Personnel de ménage dédié</option>
+                        <option>Nettoyage clé en main</option>
                         <option>Ménage de bureaux</option>
                         <option>Fin de chantier</option>
                         <option>Post-sinistre</option>
@@ -835,22 +835,22 @@ export default function EntrepriseClient() {
             <details>
               <summary>Intervenez-vous partout au Maroc ?</summary>
               <p>
-                Pour les contrats RH et 360° ainsi que le nettoyage de fin de chantier
+                Pour les contrats Personnel de ménage dédié et Nettoyage clé en main ainsi que le nettoyage de fin de chantier
                 professionnel, nous étudions les projets à l’échelle nationale. Les autres services
                 dépendent de la ville et des capacités disponibles.
               </p>
             </details>
             <details>
-              <summary>Quelle différence entre RH et 360° ?</summary>
+              <summary>Quelle différence entre Personnel de ménage dédié et Nettoyage clé en main ?</summary>
               <p>
-                En RH, vous pilotez le travail quotidien ; en 360°, nous prenons également en charge
+                En Personnel de ménage dédié, vous pilotez le travail quotidien ; en Nettoyage clé en main, nous prenons également en charge
                 l’organisation et la qualité selon contrat.
               </p>
             </details>
             <details>
               <summary>Combien coûte une prestation ?</summary>
               <p>
-                Les contrats RH, 360°, fin de chantier et post-sinistre sont établis sur devis. Le
+                Les contrats Personnel de ménage dédié, Nettoyage clé en main, fin de chantier et post-sinistre sont établis sur devis. Le
                 ménage de bureaux dispose de ses propres tarifs HT.
               </p>
             </details>

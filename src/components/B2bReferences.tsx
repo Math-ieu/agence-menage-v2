@@ -6,32 +6,32 @@ const B2B_REFERENCES = [
   {
     name: "Auto Nejma",
     sector: "Distribution automobile",
-    logo: "/assets/embedded/ac1f5e822fc1ac08d63f.png",
+    logo: "/assets/logos-clients/auto-nejma.png",
   },
   {
     name: "Swissport Maroc",
     sector: "Services aéroportuaires",
-    logo: "/assets/embedded/969b491369d2fbfa1da9.png",
+    logo: "/assets/logos-clients/swissport.png",
   },
   {
     name: "Glovo Maroc",
     sector: "Livraison et services numériques",
-    logo: "/assets/embedded/1930d2c7c67e69fe8eb6.png",
+    logo: "/assets/logos-clients/glovo.png",
   },
   {
     name: "Domaine Rosaroum",
     sector: "Hôtellerie et tourisme",
-    logo: "/assets/embedded/92429cd0044a60c79239.png",
+    logo: "/assets/logos-clients/domaine-rosaroum.png",
   },
   {
     name: "SUPEQUIP",
     sector: "Équipement hôtelier et restauration",
-    logo: "/assets/embedded/4f6c6083cec720805bd6.png",
+    logo: "/assets/logos-clients/supequip.png",
   },
   {
     name: "ASFOEX Logistics",
     sector: "Transport et logistique",
-    logo: "/assets/embedded/4bf3be78f6c2f8574867.png",
+    logo: "/assets/logos-clients/asfoex.png",
   },
 ] as const;
 
@@ -48,7 +48,7 @@ export default function B2bReferences() {
             <article key={ref.name} className="v51-ref">
               <img
                 src={ref.logo}
-                alt={ref.name}
+                alt=""
                 width={160}
                 height={64}
                 loading="lazy"

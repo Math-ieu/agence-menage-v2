@@ -129,8 +129,12 @@ export const formatBookingMessage = (serviceName: string, data: any, price: numb
     // Services that don't have a time selection field
     const servicesWithoutTime = [
         "gestion rh",
+        "personnel de menage dedie",
+        "personnel de ménage dédié",
         "gestion 360°",
         "gestion integrale 360°",
+        "nettoyage cle en main",
+        "nettoyage clé en main",
         "nettoyage fin de chantier",
         "nettoyage fin de chantier (entreprise)",
         "ménage fin de chantier",

@@ -20,7 +20,6 @@ const ALLOWED_PUBLIC_BOTS = [
 const PUBLIC_DISALLOW_PATHS = [
   "/api/",
   "/admin/",
-  "/services/particulier/garde-malade",
 ];
 
 export default function robots(): MetadataRoute.Robots {

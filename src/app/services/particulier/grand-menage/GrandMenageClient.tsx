@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Sparkles, UserRound, Users } from "lucide-react";
+import { Check, Home, Sparkles, UserRound, Users } from "lucide-react";
 import "@/styles/base.css";
 import "@/styles/grand-menage.css";
 import Header from "@/components/Header";
@@ -26,7 +26,15 @@ import {
   searchZones,
   type OperationalCity,
 } from "@/constants/locations";
-import { calculateV6ClientPricing, formatDateFr, getTodayCasablancaISO } from "@/lib/v6-pricing";
+import { calculateV6ClientPricing, formatDateFr } from "@/lib/v6-pricing";
+import {
+  evaluatePublicSlot,
+  getCasablancaClockNow,
+  getMinTimeForDate,
+  isFlexibleSlotAvailable,
+  useCasablancaClock,
+  type SlotSuggestion,
+} from "@/lib/schedule-rules";
 import { createDemande } from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
@@ -56,7 +64,8 @@ function newUuid(): string {
 
 export default function GrandMenageClient() {
   const { config } = useSiteConfig();
-  const todayISO = useMemo(() => getTodayCasablancaISO(), []);
+  const clock = useCasablancaClock();
+  const todayISO = clock.todayISO;
   const bookingRef = useRef<HTMLDivElement>(null);
 
   const [step, setStep] = useState<1 | 2>(1);
@@ -158,22 +167,74 @@ export default function GrandMenageClient() {
     setCustomDistrict("");
   };
 
+  const scheduleEval = useMemo(
+    () =>
+      evaluatePublicSlot({
+        startDateISO: bookingDate,
+        isSubscription: false,
+        isFixedTime: slot === "Heure fixe",
+        fixedTime,
+        flexKind: slot === "Matin flexible" ? "morning" : "afternoon",
+        clock,
+      }),
+    [bookingDate, slot, fixedTime, clock]
+  );
+
+  const gmMorningCheck = isFlexibleSlotAvailable("morning", bookingDate, clock);
+  const gmAfternoonCheck = isFlexibleSlotAvailable("afternoon", bookingDate, clock);
+  const gmMinTime = getMinTimeForDate(bookingDate, clock);
+
+  const applyGmSuggestion = (suggestion: SlotSuggestion) => {
+    setBookingDate(suggestion.dateISO);
+    if (suggestion.slotMode === "fixed" && suggestion.fixedTime) {
+      setSlot("Heure fixe");
+      setFixedTime(suggestion.fixedTime);
+    } else if (suggestion.slotMode === "flex") {
+      setSlot(suggestion.flexKind === "morning" ? "Matin flexible" : "Après-midi flexible");
+    }
+    setFieldErrors((p) => {
+      const next = clearFieldErrorKey(p, "gm-date");
+      return clearFieldErrorKey(next, "gm-fixed");
+    });
+    setErrorStep1("");
+    setErrorStep2("");
+  };
+
   const handleContinue = () => {
+    const liveClock = getCasablancaClockNow();
+    const liveSchedule = evaluatePublicSlot({
+      startDateISO: bookingDate,
+      isSubscription: false,
+      isFixedTime: slot === "Heure fixe",
+      fixedTime,
+      flexKind: slot === "Matin flexible" ? "morning" : "afternoon",
+      clock: liveClock,
+    });
     const errors: FieldErrors = {};
     if (!zoneId) {
       errors["gm-location"] = "Veuillez sélectionner votre quartier ou commune avant de continuer.";
     } else if (zoneId === "other" && !customDistrict.trim()) {
       errors["gm-district"] = "Veuillez préciser le nom de votre quartier.";
     }
-    if (!bookingDate || bookingDate < todayISO) {
+    if (!bookingDate || bookingDate < liveClock.todayISO) {
       errors["gm-date"] = "Merci de choisir une date à partir d'aujourd'hui pour continuer.";
     }
     if (slot === "Heure fixe" && !fixedTime) {
       errors["gm-fixed"] = "Veuillez indiquer l'heure de début souhaitée.";
+    } else if (!errors["gm-date"] && !liveSchedule.valid && liveSchedule.message) {
+      if (liveSchedule.field === "date") {
+        errors["gm-date"] = liveSchedule.message;
+      } else {
+        errors["gm-fixed"] = liveSchedule.message;
+      }
     }
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
-      setErrorStep1(buildErrorSummary(errors));
+      setErrorStep1(
+        !liveSchedule.valid && liveSchedule.message && Object.keys(errors).length === 1
+          ? liveSchedule.message
+          : buildErrorSummary(errors)
+      );
       focusFirstInvalidField(errors, ["gm-location", "gm-district", "gm-date", "gm-fixed"]);
       return;
     }
@@ -184,6 +245,19 @@ export default function GrandMenageClient() {
   };
 
   const handleSubmit = async () => {
+    const liveClockAtSubmit = getCasablancaClockNow();
+    const liveScheduleAtSubmit = evaluatePublicSlot({
+      startDateISO: bookingDate,
+      isSubscription: false,
+      isFixedTime: slot === "Heure fixe",
+      fixedTime,
+      flexKind: slot === "Matin flexible" ? "morning" : "afternoon",
+      clock: liveClockAtSubmit,
+    });
+    if (!liveScheduleAtSubmit.valid && liveScheduleAtSubmit.message) {
+      setErrorStep2(liveScheduleAtSubmit.message);
+      return;
+    }
     const errors: FieldErrors = {};
     if (!fullName.trim()) {
       errors["gm-name"] = "Veuillez indiquer votre nom et prénom.";
@@ -328,9 +402,18 @@ export default function GrandMenageClient() {
                 équipe, adapté à votre logement.
               </p>
               <div className="chips">
-                <span className="chip">✓ 2 intervenantes minimum</span>
-                <span className="chip">✓ 4 heures minimum</span>
-                <span className="chip">✓ Casablanca · Rabat · Marrakech</span>
+                <span className="chip inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>2 intervenantes minimum</span>
+                </span>
+                <span className="chip inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>4 heures minimum</span>
+                </span>
+                <span className="chip inline-flex items-center gap-1.5">
+                  <Check size={14} strokeWidth={2} aria-hidden="true" className="text-[#007e6d]" />
+                  <span>Casablanca · Rabat · Marrakech</span>
+                </span>
               </div>
               <div className="hero-pricing">
                 <div className="hero-price">Dès 560 DH</div>
@@ -387,7 +470,9 @@ export default function GrandMenageClient() {
 
                   {submittedResult ? (
                     <div className="success" style={{ display: "block" }}>
-                      <div className="ok">✓</div>
+                      <div className="ok" aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                        <Check size={28} strokeWidth={2} />
+                      </div>
                       <h2>Demande enregistrée</h2>
                       <p>
                         Votre demande de Grand Ménage est bien transmise.
@@ -614,7 +699,10 @@ export default function GrandMenageClient() {
                       </div>
 
                       <div className="form-section">
-                        <div className="form-title">⌂ &nbsp; Type de logement</div>
+                        <div className="form-title inline-flex items-center gap-2">
+                          <Home size={16} strokeWidth={2} aria-hidden="true" className="text-[#007e6d] shrink-0" />
+                          <span>Type de logement</span>
+                        </div>
                         <div aria-label="Type de logement" className="tiles" role="group">
                           {HOUSES.map((h) => (
                             <button
@@ -748,17 +836,22 @@ export default function GrandMenageClient() {
                               id="gm-slot"
                               className="field"
                               value={slot}
-                              onChange={(e) =>
+                              onChange={(e) => {
                                 setSlot(
                                   e.target.value as
                                     | "Matin flexible"
                                     | "Après-midi flexible"
                                     | "Heure fixe"
-                                )
-                              }
+                                );
+                                setFieldErrors((p) => clearFieldErrorKey(p, "gm-fixed"));
+                              }}
                             >
-                              <option value="Matin flexible">Le matin — flexible</option>
-                              <option value="Après-midi flexible">L&apos;après-midi — flexible</option>
+                              <option value="Matin flexible" disabled={!gmMorningCheck.available}>
+                                Le matin — flexible{!gmMorningCheck.available && gmMorningCheck.badge ? ` (${gmMorningCheck.badge})` : ""}
+                              </option>
+                              <option value="Après-midi flexible" disabled={!gmAfternoonCheck.available}>
+                                L&apos;après-midi — flexible{!gmAfternoonCheck.available && gmAfternoonCheck.badge ? ` (${gmAfternoonCheck.badge})` : ""}
+                              </option>
                               <option value="Heure fixe">Je souhaite une heure fixe</option>
                             </select>
                           </div>
@@ -772,9 +865,52 @@ export default function GrandMenageClient() {
                               id="gm-fixed"
                               className="field"
                               type="time"
+                              min={gmMinTime}
                               value={fixedTime}
-                              onChange={(e) => setFixedTime(e.target.value)}
+                              aria-invalid={fieldErrors["gm-fixed"] ? "true" : undefined}
+                              aria-describedby={fieldErrors["gm-fixed"] ? "err-gm-fixed" : undefined}
+                              onChange={(e) => {
+                                setFixedTime(e.target.value);
+                                setFieldErrors((p) => clearFieldErrorKey(p, "gm-fixed"));
+                              }}
                             />
+                            <FieldErrorText id="err-gm-fixed" message={fieldErrors["gm-fixed"]} />
+                          </div>
+                        )}
+                        {!scheduleEval.valid && scheduleEval.message && (
+                          <div
+                            role="alert"
+                            style={{
+                              marginTop: 10,
+                              padding: "10px 12px",
+                              borderRadius: 10,
+                              background: "#fff6e6",
+                              border: "1px solid #e7c98f",
+                              color: "#7a4b12",
+                              fontSize: 12.5,
+                              lineHeight: 1.45,
+                            }}
+                          >
+                            <div>{scheduleEval.message}</div>
+                            {scheduleEval.suggestion && (
+                              <button
+                                type="button"
+                                onClick={() => applyGmSuggestion(scheduleEval.suggestion!)}
+                                style={{
+                                  marginTop: 7,
+                                  padding: "6px 11px",
+                                  borderRadius: 8,
+                                  border: "1px solid #006658",
+                                  background: "#ffffff",
+                                  color: "#006658",
+                                  fontWeight: 700,
+                                  fontSize: 12,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                {scheduleEval.suggestion.label}
+                              </button>
+                            )}
                           </div>
                         )}
                         <p className="hint">
@@ -868,7 +1004,8 @@ export default function GrandMenageClient() {
                       </div>
 
                       <div className="form-card-muted">
-                        ✓ Grand Ménage ponctuel uniquement · Pas de fréquence ni d&apos;abonnement à
+                        <Check size={14} strokeWidth={2} aria-hidden="true" className="inline-block mr-1.5 align-[-2px] text-[#007e6d]" />
+                        Grand Ménage ponctuel uniquement · Pas de fréquence ni d&apos;abonnement à
                         sélectionner.
                       </div>
 
@@ -1025,7 +1162,10 @@ export default function GrandMenageClient() {
                       </div>
 
                       <div className="form-section">
-                        <div className="form-title">✓ &nbsp; Votre demande, en détail</div>
+                        <div className="form-title inline-flex items-center gap-2">
+                          <Check size={16} strokeWidth={2} aria-hidden="true" className="text-[#007e6d] shrink-0" />
+                          <span>Votre demande, en détail</span>
+                        </div>
                         <div className="form-card-muted" style={{ lineHeight: 1.85 }}>
                           <div>
                             <strong>Zone :</strong> {city} — {quartierDisplay}
@@ -1261,7 +1401,9 @@ export default function GrandMenageClient() {
             </div>
           </div>
           <div className="conf-item">
-            <span className="conf-icon">✓</span>
+            <span className="conf-icon" aria-hidden="true">
+              <Check size={18} strokeWidth={2} />
+            </span>
             <div>
               <strong>Prestation encadrée</strong>
               <span>Les tâches et leurs limites sont expliquées avant votre demande.</span>
@@ -1290,41 +1432,58 @@ export default function GrandMenageClient() {
             <div className="two-grid">
               <div className="info-card included">
                 <h3>
-                  <span className="green">✓</span> Inclus dans le Grand Ménage
+                  <span className="green inline-flex items-center mr-1.5 align-[-2px]" aria-hidden="true">
+                    <Check size={18} strokeWidth={2} />
+                  </span>{" "}
+                  Inclus dans le Grand Ménage
                 </h3>
                 <ul className="bullet-list">
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>Nettoyage approfondi des sols, sanitaires, cuisine et surfaces accessibles.</span>
                   </li>
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>
                       Nettoyage sous les lits et petits meubles, lorsque les zones sont accessibles
                       sans manipulation dangereuse.
                     </span>
                   </li>
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>Nettoyage intérieur des placards de cuisine préalablement vidés.</span>
                   </li>
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>Nettoyage intérieur du réfrigérateur préalablement vidé.</span>
                   </li>
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>Vitres intérieures accessibles, miroirs, portes et surfaces vitrées accessibles.</span>
                   </li>
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>
                       Lessivage léger de murs compatibles, après vérification du revêtement et essai
                       sur une petite zone.
                     </span>
                   </li>
                   <li>
-                    <span className="tick">✓</span>
+                    <span className="tick" aria-hidden="true">
+                      <Check size={14} strokeWidth={2} />
+                    </span>
                     <span>
                       Vaisselle courante, poubelles, lits et changement des draps propres fournis,
                       dans le temps réservé.

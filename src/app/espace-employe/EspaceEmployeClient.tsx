@@ -737,7 +737,7 @@ export default function EspaceEmployeClient() {
             aria-controls="v5-mobile"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
           >
-            <Menu size={16} strokeWidth={2.2} aria-hidden="true" />
+            <Menu size={16} strokeWidth={2} aria-hidden="true" />
             <span>{txt("Menu", "القائمة")}</span>
           </button>
         </div>

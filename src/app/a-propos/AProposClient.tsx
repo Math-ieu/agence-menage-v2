@@ -35,12 +35,12 @@ const STATS = [
   },
   {
     value: "Nationale",
-    label: "Couverture RH, 360° et fin de chantier entreprises",
+    label: "Couverture Personnel dédié, Clé en main et fin de chantier entreprises",
     meta: "Sur étude du projet",
   },
   {
     value: "48 h",
-    label: "Remplacement Gestion RH",
+    label: "Remplacement Personnel de ménage dédié",
     meta: "Selon conditions contractuelles",
   },
 ];
@@ -369,11 +369,11 @@ export default function AProposClient() {
             <div className="about-national">
               <h3>Entreprises : projets nationaux sur étude</h3>
               <p>
-                Gestion RH, Gestion 360° et Fin de chantier entreprises, sur étude de votre projet.
+                Personnel de ménage dédié, Nettoyage clé en main et Fin de chantier entreprises, sur étude de votre projet.
                 Les autres services suivent leur couverture locale.
               </p>
-              <Link href="/services/entreprise/gestion-rh">Gestion RH →</Link> ·{" "}
-              <Link href="/services/entreprise/gestion-360">Gestion 360° →</Link> ·{" "}
+              <Link href="/services/entreprise/gestion-rh">Personnel de ménage dédié →</Link> ·{" "}
+              <Link href="/services/entreprise/gestion-360">Nettoyage clé en main →</Link> ·{" "}
               <Link href="/services/entreprise/menage-fin-chantier">
                 Fin de chantier entreprises
               </Link>
@@ -404,8 +404,8 @@ export default function AProposClient() {
                 <p>De l’entretien ponctuel à l’externalisation intégrale.</p>
                 <div className="about-links">
                   <Link href="/services/entreprise/menage-bureaux">Ménage de bureaux →</Link>
-                  <Link href="/services/entreprise/gestion-rh">Gestion RH →</Link>
-                  <Link href="/services/entreprise/gestion-360">Gestion intégrale 360° →</Link>
+                  <Link href="/services/entreprise/gestion-rh">Personnel de ménage dédié →</Link>
+                  <Link href="/services/entreprise/gestion-360">Nettoyage clé en main →</Link>
                   <Link href="/services/menage-airbnb">Conciergeries →</Link>
                   <Link href="/services/entreprise/menage-post-sinistre">
                     Post-sinistre entreprises →

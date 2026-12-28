@@ -3,9 +3,9 @@ import GestionRhClient from "./GestionRhClient";
 
 export const metadata: Metadata = {
   title:
-    "Gestion RH et mise à disposition de personnel de nettoyage au Maroc | Agence Ménage",
+    "Personnel de ménage dédié pour entreprises au Maroc | Agence Ménage",
   description:
-    "Externalisez le recrutement, la paie et la gestion RH de vos agents de nettoyage au Maroc. Personnel dédié dès un agent, remplacement sous 48 h selon contrat. Demandez une étude personnalisée.",
+    "Externalisez le recrutement, la paie et la gestion de votre personnel de ménage dédié au Maroc. Dès un agent, remplacement sous 48 h selon contrat. Demandez une étude personnalisée.",
   alternates: {
     canonical: "/services/entreprise/gestion-rh",
     languages: {
@@ -15,9 +15,9 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title:
-      "Gestion RH et mise à disposition de personnel de nettoyage au Maroc | Agence Ménage",
+      "Personnel de ménage dédié pour entreprises au Maroc | Agence Ménage",
     description:
-      "Externalisez le recrutement, la paie et la gestion RH de vos agents de nettoyage au Maroc. Personnel dédié dès un agent, remplacement sous 48 h selon contrat.",
+      "Externalisez le recrutement, la paie et la gestion de votre personnel de ménage dédié au Maroc. Dès un agent, remplacement sous 48 h selon contrat.",
     url: "https://www.agencemenage.ma/services/entreprise/gestion-rh",
     type: "website",
     images: [
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
         url: "/og-entreprise.png",
         width: 1200,
         height: 630,
-        alt: "Gestion RH du personnel de nettoyage — Agence Ménage",
+        alt: "Personnel de ménage dédié — Agence Ménage",
       },
     ],
   },
@@ -35,13 +35,13 @@ export default function GestionRhPage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Service",
-    serviceType: "Gestion RH et mise à disposition de personnel de nettoyage",
+    serviceType: "Personnel de ménage dédié pour entreprises",
     provider: {
       "@id": "https://www.agencemenage.ma/#organization",
     },
     areaServed: ["Casablanca", "Rabat", "Marrakech", "Maroc"],
     description:
-      "Externalisation du recrutement, de la paie, des déclarations sociales et des remplacements de votre personnel de nettoyage dédié au Maroc.",
+      "Mise à disposition de personnel de ménage dédié : recrutement, paie, déclarations sociales et remplacements au Maroc.",
   };
 
   return (
