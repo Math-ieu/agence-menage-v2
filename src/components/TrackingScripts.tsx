@@ -161,12 +161,22 @@ export default function TrackingScripts() {
       updateGoogleConsentMode(stored, { ignoreChannelLocks: Boolean(authPreview) });
     }
 
+    // En aperçu GTM authentifié (env_share ou Tag Assistant), connecter GTM immédiatement
+    // après Consent Default (4× denied) pour permettre la recette de tous les états de consentement
+    // (y compris refus initial, mesure seule, pub sans personnalisation et retrait).
+    if (prodHost && authPreview) {
+      applySelectiveVendorBrowserGuards(authPreview);
+      setLoadGtm(true);
+    }
+
     const handleConsentUpdated = (event: Event) => {
       const detail = (event as CustomEvent<ConsentPreferences>).detail;
       const next = detail || getConsentPreferences();
       const nextAllowed = Boolean(next && (next.analytics || next.advertising));
       setHasOptionalConsent(nextAllowed);
-      if (nextAllowed && canLoadGtm) {
+      if (authPreview && prodHost) {
+        setLoadGtm(true);
+      } else if (nextAllowed && canLoadGtm) {
         applySelectiveVendorBrowserGuards(authPreview);
         setLoadGtm(true);
       } else {
@@ -222,7 +232,7 @@ export default function TrackingScripts() {
   return (
     <>
       {/* Point d'entrée unique GTM-MCPC5PJJ (Consent Mode v2 default est déjà initialisé en synchrone dans <head> — GTM-01) */}
-      {gtmAllowed && hasOptionalConsent && loadGtm && (
+      {gtmAllowed && loadGtm && (Boolean(previewSession) || hasOptionalConsent) && (
         <Script
           id="gtm-script"
           strategy="afterInteractive"

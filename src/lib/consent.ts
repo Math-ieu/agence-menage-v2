@@ -56,6 +56,41 @@ export const CONSENT_MAX_AGE_MS = 180 * 24 * 60 * 60 * 1000;
 export const CONSENT_UPDATED_EVENT = "am:consent-updated";
 export const OPEN_COOKIE_SETTINGS_EVENT = "am:open-cookie-settings";
 
+const GTM_PREVIEW_AUTH_KEY = "am_gtm_preview_auth_v2";
+const VALID_GTM_AUTH_RE = /^[A-Za-z0-9_-]{8,128}$/;
+const VALID_GTM_PREVIEW_RE = /^env-\d{1,6}$/;
+
+/**
+ * Retourne true UNIQUEMENT lorsqu'une session d'aperçu GTM authentifiée
+ * (env_share avec gtm_auth+gtm_preview ou session Tag Assistant liée) est active dans l'onglet.
+ * Permet d'émettre les 4 signaux Consent Mode v2 effectifs pendant la recette Tag Assistant
+ * même lorsque le verrou public prod (NEXT_PUBLIC_GTM_ENABLED=false) reste fermé.
+ */
+export function isAuthenticatedGtmPreviewActive(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.sessionStorage.getItem(GTM_PREVIEW_AUTH_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as {
+      mode?: string;
+      gtmAuth?: string;
+      gtmPreview?: string;
+    };
+    if (
+      parsed?.mode === "env_share" &&
+      typeof parsed.gtmAuth === "string" &&
+      typeof parsed.gtmPreview === "string" &&
+      VALID_GTM_AUTH_RE.test(parsed.gtmAuth) &&
+      VALID_GTM_PREVIEW_RE.test(parsed.gtmPreview)
+    ) {
+      return true;
+    }
+    return parsed?.mode === "tag_assistant";
+  } catch {
+    return false;
+  }
+}
+
 declare global {
   interface Window {
     dataLayer?: unknown[];
@@ -363,7 +398,9 @@ export function setConsentPreferences(input: ConsentChoiceInput): ConsentPrefere
       // Ignore storage quota / private mode errors
     }
 
-    updateGoogleConsentMode(prefs);
+    updateGoogleConsentMode(prefs, {
+      ignoreChannelLocks: isAuthenticatedGtmPreviewActive(),
+    });
     purgeNonEssentialCookies(prefs);
 
     // C05 : si le consentement publicitaire est retiré, révoquer côté serveur les livraisons Outbox en attente
