@@ -139,7 +139,7 @@ export default function PromoCodeInput({
     urlCheckedRef.current = true;
 
     const params = new URLSearchParams(window.location.search);
-    const urlPromo = params.get("promo_code")?.trim();
+    const urlPromo = (params.get("promo") || params.get("promo_code") || "").trim();
     if (urlPromo) {
       const upper = urlPromo.toUpperCase();
       setHasPromo("yes");

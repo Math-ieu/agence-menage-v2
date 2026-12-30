@@ -264,29 +264,25 @@ export default function MenageFinChantierEntrepriseClient() {
               <div className="heroPhoto">
                 <picture>
                   <source
-                    media="(max-width: 770px)"
+                    media="(max-width: 1023px)"
                     srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                   />
                   <source
-                    type="image/avif"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                    sizes="(max-width: 760px) 100vw, 520px"
-                  />
-                  <source
                     type="image/webp"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
-                    sizes="(max-width: 760px) 100vw, 520px"
+                    srcSet="/assets/photos/photo-09b-fin-chantier-entreprises-640w.webp 640w, /assets/photos/photo-09b-fin-chantier-entreprises-1200w.webp 1200w"
+                    sizes="(max-width: 1023px) 1px, 520px"
                   />
                   <img
-                    alt="Intervenante Agence Ménage en tenue professionnelle"
-                    src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                    width={800}
-                    height={459}
+                    alt="Équipe Agence Ménage réalisant un nettoyage fin de chantier dans des locaux professionnels"
+                    src="/assets/photos/photo-09b-fin-chantier-entreprises.jpg"
+                    width={1200}
+                    height={675}
+                    style={{ objectPosition: "50% 42%" }}
                     loading="lazy"
                     decoding="async"
                   />
                 </picture>
-                <small>Équipe Agence Ménage • photo générale, pas une réalisation de chantier</small>
+                <small>Visuel illustratif — remise en état de locaux professionnels après travaux</small>
               </div>
             </div>
 

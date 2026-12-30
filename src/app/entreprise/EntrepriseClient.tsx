@@ -244,20 +244,16 @@ export default function EntrepriseClient() {
             <div className="entPhoto">
               <picture>
                 <source
-                  type="image/avif"
-                  srcSet="/assets/embedded/47003573bfa53fa5d416-480w.avif 480w, /assets/embedded/47003573bfa53fa5d416-800w.avif 800w"
-                  sizes="(max-width: 760px) 100vw, 480px"
-                />
-                <source
                   type="image/webp"
-                  srcSet="/assets/embedded/47003573bfa53fa5d416-480w.webp 480w, /assets/embedded/47003573bfa53fa5d416-800w.webp 800w"
-                  sizes="(max-width: 760px) 100vw, 480px"
+                  srcSet="/assets/photos/photo-13-entete-entreprises-480w.webp 480w, /assets/photos/photo-13-entete-entreprises-960w.webp 960w, /assets/photos/photo-13-entete-entreprises-1344w.webp 1344w"
+                  sizes="(max-width: 760px) 100vw, (max-width: 1024px) 620px, 521px"
                 />
                 <img
-                  alt="Équipe de nettoyage en tenue, illustration de notre activité professionnelle"
-                  src="/assets/embedded/47003573bfa53fa5d416-800w.webp"
-                  width={800}
-                  height={1120}
+                  alt="Équipe Agence Ménage en tenue assurant l'entretien de bureaux professionnels"
+                  src="/assets/photos/photo-13-entete-entreprises.jpg"
+                  width={960}
+                  height={540}
+                  style={{ objectPosition: "50% 34%" }}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"

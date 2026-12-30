@@ -306,21 +306,17 @@ export default function HomeClient() {
                       srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                     />
                     <source
-                      type="image/avif"
-                      srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                      sizes="(max-width: 768px) 92vw, 520px"
-                    />
-                    <source
                       type="image/webp"
-                      srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
-                      sizes="(max-width: 768px) 92vw, 520px"
+                      srcSet="/assets/photos/photo-01-accueil-particuliers-480w.webp 480w, /assets/photos/photo-01-accueil-particuliers-960w.webp 960w, /assets/photos/photo-01-accueil-particuliers-1344w.webp 1344w"
+                      sizes="(max-width: 768px) 92vw, 552px"
                     />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      alt="Intervenante Agence Ménage en tenue, en plein ménage dans un salon à Casablanca"
-                      src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                      width={800}
-                      height={459}
+                      alt="Intervenante Agence Ménage en tenue blanche marquée entretenant un salon lumineux"
+                      src="/assets/photos/photo-01-accueil-particuliers.jpg"
+                      width={960}
+                      height={540}
+                      style={{ objectPosition: "50% 34%" }}
                       loading="eager"
                       fetchPriority="high"
                       decoding="async"
@@ -372,21 +368,17 @@ export default function HomeClient() {
                       srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                     />
                     <source
-                      type="image/avif"
-                      srcSet="/assets/embedded/47003573bfa53fa5d416-480w.avif 480w, /assets/embedded/47003573bfa53fa5d416-800w.avif 800w"
-                      sizes="(max-width: 768px) 92vw, 520px"
-                    />
-                    <source
                       type="image/webp"
-                      srcSet="/assets/embedded/47003573bfa53fa5d416-480w.webp 480w, /assets/embedded/47003573bfa53fa5d416-800w.webp 800w"
-                      sizes="(max-width: 768px) 92vw, 520px"
+                      srcSet="/assets/photos/photo-02-accueil-entreprises-480w.webp 480w, /assets/photos/photo-02-accueil-entreprises-960w.webp 960w, /assets/photos/photo-02-accueil-entreprises-1344w.webp 1344w"
+                      sizes="(max-width: 768px) 92vw, 552px"
                     />
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      alt="Équipe de nettoyage en tenue, illustration issue de notre présentation professionnelle"
-                      src="/assets/embedded/47003573bfa53fa5d416-800w.webp"
-                      width={800}
-                      height={1121}
+                      alt="Intervenante Agence Ménage en tenue entretenant des bureaux professionnels"
+                      src="/assets/photos/photo-02-accueil-entreprises.jpg"
+                      width={960}
+                      height={540}
+                      style={{ objectPosition: "50% 42%" }}
                       loading="eager"
                       fetchPriority="high"
                       decoding="async"
@@ -1131,26 +1123,22 @@ export default function HomeClient() {
                     srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                   />
                   <source
-                    type="image/avif"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                    sizes="(max-width: 760px) 160px, 240px"
-                  />
-                  <source
                     type="image/webp"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                    srcSet="/assets/photos/photo-05-encadrement-350w.webp 350w, /assets/photos/photo-05-encadrement-700w.webp 700w"
                     sizes="(max-width: 760px) 160px, 240px"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    alt="Intervenante Agence Ménage en situation de travail"
-                    src="/assets/embedded/30c8d403a78447488dd6-480w.webp"
-                    width={480}
-                    height={276}
+                    alt="Illustration d'un briefing d'encadrement entre responsable et intervenantes Agence Ménage"
+                    src="/assets/photos/photo-05-encadrement.jpg"
+                    width={700}
+                    height={700}
+                    style={{ objectPosition: "50% 25%" }}
                     loading="lazy"
                     decoding="async"
                   />
                 </picture>
-                <span>Nos intervenantes sur le terrain</span>
+                <span>Encadrement et suivi opérationnel (visuel illustratif)</span>
               </div>
             </div>
 

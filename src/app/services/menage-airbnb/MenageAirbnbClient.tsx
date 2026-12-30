@@ -604,25 +604,21 @@ export default function MenageAirbnbClient() {
             <div className="hero-visual">
               <picture>
                 <source
-                  media="(max-width: 900px)"
+                  media="(max-width: 1023px)"
                   srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                 />
                 <source
-                  type="image/avif"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                  sizes="(max-width: 760px) 100vw, 540px"
-                />
-                <source
                   type="image/webp"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
-                  sizes="(max-width: 760px) 100vw, 540px"
+                  srcSet="/assets/photos/photo-08-airbnb-640w.webp 640w, /assets/photos/photo-08-airbnb-1200w.webp 1200w"
+                  sizes="(max-width: 1023px) 1px, 560px"
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  alt="Illustration du nettoyage professionnel"
-                  src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                  width={800}
-                  height={459}
+                  alt="Préparation soignée d'une chambre en location courte durée entre deux séjours — Agence Ménage"
+                  src="/assets/photos/photo-08-airbnb.jpg"
+                  width={1200}
+                  height={675}
+                  style={{ objectPosition: "50% 32%" }}
                   loading="lazy"
                   decoding="async"
                 />

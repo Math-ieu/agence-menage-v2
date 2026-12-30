@@ -632,6 +632,30 @@ export default function MenageBureauxClient() {
                   <span>Facturation professionnelle</span>
                 </span>
               </div>
+              <div className="heroPhoto" style={{ marginTop: 18 }}>
+                <picture>
+                  <source
+                    media="(max-width: 1023px)"
+                    srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet="/assets/photos/photo-10-menage-bureaux-640w.webp 640w, /assets/photos/photo-10-menage-bureaux-1200w.webp 1200w"
+                    sizes="(max-width: 1023px) 1px, 520px"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt="Intervenantes Agence Ménage entretenant des bureaux professionnels modernes"
+                    src="/assets/photos/photo-10-menage-bureaux.jpg"
+                    width={1200}
+                    height={675}
+                    style={{ objectPosition: "50% 35%" }}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </picture>
+                <small>Visuel illustratif — entretien de bureaux et locaux professionnels</small>
+              </div>
               <div className="keyfacts">
                 <div>
                   <b>4 h</b>

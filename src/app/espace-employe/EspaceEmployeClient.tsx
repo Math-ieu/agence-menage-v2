@@ -793,20 +793,16 @@ export default function EspaceEmployeClient() {
             <figure className="about-hero-photo">
               <picture>
                 <source
-                  type="image/avif"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                  sizes="(max-width: 760px) 100vw, 640px"
-                />
-                <source
                   type="image/webp"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                  srcSet="/assets/photos/photo-04-recrutement-480w.webp 480w, /assets/photos/photo-04-recrutement-960w.webp 960w, /assets/photos/photo-04-recrutement-1344w.webp 1344w"
                   sizes="(max-width: 760px) 100vw, 640px"
                 />
                 <img
-                  alt="Agence Ménage"
-                  src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                  width={640}
-                  height={350}
+                  alt="Entretien d'accueil et de recrutement chez Agence Ménage"
+                  src="/assets/photos/photo-04-recrutement.jpg"
+                  width={960}
+                  height={540}
+                  style={{ objectPosition: "50% 25%" }}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
@@ -814,8 +810,8 @@ export default function EspaceEmployeClient() {
               </picture>
               <figcaption>
                 {txt(
-                  "Une photographie authentique de notre activité.",
-                  "تصويرة حقيقية من الخدمة ديالنا."
+                  "Accueil, entretien et intégration des candidates (visuel illustratif).",
+                  "الاستقبال والمقابلة وإدماج المرشحات (صورة توضيحية)."
                 )}
               </figcaption>
             </figure>

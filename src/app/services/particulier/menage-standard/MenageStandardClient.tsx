@@ -8,7 +8,7 @@ import "@/styles/base.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FormPrivacyNotice from "@/components/FormPrivacyNotice";
-import PromoCodeInput, { type AppliedPromo } from "@/components/PromoCodeInput";
+import { type AppliedPromo } from "@/components/PromoCodeInput";
 import { PhonePrefixSelect, formatPhoneWithPrefix } from "@/components/PhonePrefixSelect";
 import { FieldErrorText } from "@/components/FieldErrorText";
 import {
@@ -41,7 +41,12 @@ import {
   useCasablancaClock,
   type SlotSuggestion,
 } from "@/lib/schedule-rules";
-import { createDemande } from "@/lib/api";
+import {
+  createDemande,
+  fetchPublicPricingQuote,
+  validatePromoCode,
+  type ServerPricingQuote,
+} from "@/lib/api";
 import { useSiteConfig } from "@/context/SiteConfigContext";
 import { createWhatsAppLink, DESTINATION_PHONE_NUMBER } from "@/lib/whatsapp";
 import { trackBookingStart, trackFormulaSelected, trackWhatsappClick } from "@/lib/analytics";
@@ -177,16 +182,25 @@ function newUuid(): string {
 
 function MenageStandardSearchParamsSync({
   onSubscriptionMode,
+  onUrlPromoCode,
 }: {
   onSubscriptionMode: () => void;
+  onUrlPromoCode: (code: string) => void;
 }) {
   const searchParams = useSearchParams();
+  const appliedPromoRef = useRef<string>("");
 
   useEffect(() => {
     if (searchParams.get("mode") === "abonnement") {
       onSubscriptionMode();
     }
-  }, [searchParams, onSubscriptionMode]);
+    const rawPromo = (searchParams.get("promo") || searchParams.get("promo_code") || "").trim();
+    if (rawPromo && appliedPromoRef.current !== rawPromo.toUpperCase()) {
+      const upper = rawPromo.toUpperCase();
+      appliedPromoRef.current = upper;
+      onUrlPromoCode(upper);
+    }
+  }, [searchParams, onSubscriptionMode, onUrlPromoCode]);
 
   return null;
 }
@@ -201,6 +215,29 @@ export default function MenageStandardClient() {
   const [step, setStep] = useState<1 | 2>(1);
   const [mode, setMode] = useState<"once" | "subscription">("once");
   const handleSubscriptionMode = React.useCallback(() => setMode("subscription"), []);
+
+  // Promo state partagé Étape 1 & Étape 2 (source unique serveur `/api/public/pricing/quote/` — AM02/AM04/AM05)
+  const [promoInput, setPromoInput] = useState<string>("");
+  const [activePromoCode, setActivePromoCode] = useState<string>("");
+  const [promoFromUrl, setPromoFromUrl] = useState<boolean>(false);
+  const [promoMeta, setPromoMeta] = useState<{
+    code: string;
+    name: string;
+    preserve_on_renewal?: boolean;
+    min_passages_per_month?: number | null;
+    pricing_rules?: Record<string, unknown>;
+  } | null>(null);
+  const [serverQuote, setServerQuote] = useState<ServerPricingQuote | null>(null);
+  const [promoLoading, setPromoLoading] = useState<boolean>(false);
+  const [promoError, setPromoError] = useState<string>("");
+  const [promoReasonCode, setPromoReasonCode] = useState<string>("");
+  const [promoSuggestedDate, setPromoSuggestedDate] = useState<string | null>(null);
+
+  const handleUrlPromoCode = React.useCallback((code: string) => {
+    setPromoFromUrl(true);
+    setPromoInput(code);
+    setActivePromoCode(code);
+  }, []);
 
   // Location (194 zones + search + "other")
   const [city, setCity] = useState<OperationalCity>("Casablanca");
@@ -253,6 +290,172 @@ export default function MenageStandardClient() {
   const [products, setProducts] = useState<boolean>(false);
   const [cloths, setCloths] = useState<boolean>(false);
   const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null);
+
+  // Vérification métadonnées promo dès saisie ou préapplication URL (pour afficher les forfaits éligibles)
+  useEffect(() => {
+    const code = activePromoCode.trim().toUpperCase();
+    if (!code) {
+      setPromoMeta(null);
+      setServerQuote(null);
+      setPromoError("");
+      setPromoReasonCode("");
+      setPromoSuggestedDate(null);
+      setAppliedPromo(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      const res = await validatePromoCode(code, "particulier", "Ménage Standard", "", {
+        city,
+        bookingMode: mode,
+      });
+      if (cancelled) return;
+      if (res?.valid) {
+        setPromoMeta({
+          code: res.code,
+          name: res.name,
+          preserve_on_renewal: Boolean(res.preserve_on_renewal),
+          min_passages_per_month: res.min_passages_per_month ?? null,
+          pricing_rules: (res.pricing_rules && typeof res.pricing_rules === "object") ? res.pricing_rules : {},
+        });
+        setAppliedPromo({
+          id: res.id,
+          code: res.code,
+          name: res.name,
+          reduction: res.reduction,
+          reduction_type: res.reduction_type,
+          promo_type: res.promo_type,
+        });
+      } else {
+        setPromoMeta(null);
+        setAppliedPromo(null);
+        setServerQuote(null);
+        setPromoError(res?.message || "Ce code promotionnel n'est pas applicable à cette configuration.");
+        setPromoReasonCode(res?.reason_code || "invalid");
+        setPromoSuggestedDate(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePromoCode, city, mode]);
+
+  // Recalcul serveur unique (AM02) dès qu'un code promo est actif et que la configuration change
+  useEffect(() => {
+    const code = activePromoCode.trim().toUpperCase();
+    if (!code || !promoMeta) {
+      return;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setPromoLoading(true);
+      const res = await fetchPublicPricingQuote(
+        {
+          service: mode === "subscription" ? "Ménage Standard — Abonnement" : "Ménage Standard",
+          segment: "particulier",
+          mode: mode === "subscription" ? "subscription" : "once",
+          city,
+          zone_id: zoneId || (city === "Marrakech" ? "Hivernage" : city === "Rabat" ? "Agdal" : "Maarif"),
+          property_type: house,
+          people,
+          hours,
+          date: date || todayISO,
+          scheduling_type: timeType === "fixed" ? "fixed" : "flexible",
+          scheduling_slot: timeType === "fixed" ? "fixed" : slot,
+          fixed_time: timeType === "fixed" ? fixedTime : "",
+          frequency_per_week: mode === "subscription" ? frequencyPerWeek : undefined,
+          weekdays: mode === "subscription" ? weekdays : undefined,
+          products,
+          cloths,
+          grand_enabled: mode === "subscription" ? grandEnabled : false,
+          grand_people: mode === "subscription" && grandEnabled ? grandPeople : undefined,
+          grand_hours: mode === "subscription" && grandEnabled ? grandHours : undefined,
+          grand_months: mode === "subscription" && grandEnabled ? grandMonths : undefined,
+          promo_code: code,
+          preview_pricing: true,
+        },
+        controller.signal
+      );
+      if (controller.signal.aborted || res.reason_code === "aborted") return;
+      setPromoLoading(false);
+      if (res.ok && res.quote) {
+        setServerQuote(res.quote);
+        setPromoError("");
+        setPromoReasonCode("");
+        setPromoSuggestedDate(null);
+      } else {
+        setServerQuote(null);
+        setPromoError(res.error || "Ce code promotionnel n'est pas applicable à cette configuration.");
+        setPromoReasonCode(res.reason_code || "quote_error");
+        setPromoSuggestedDate(res.suggested_start_date || null);
+      }
+    }, 180);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    activePromoCode,
+    promoMeta,
+    mode,
+    city,
+    zoneId,
+    house,
+    people,
+    hours,
+    date,
+    todayISO,
+    timeType,
+    slot,
+    fixedTime,
+    frequencyPerWeek,
+    weekdays,
+    products,
+    cloths,
+    grandEnabled,
+    grandPeople,
+    grandHours,
+    grandMonths,
+  ]);
+
+  const handleApplyManualPromo = () => {
+    const cleaned = promoInput.trim().toUpperCase();
+    if (!cleaned) {
+      setPromoError("Veuillez saisir un code promo.");
+      return;
+    }
+    setPromoError("");
+    setPromoReasonCode("");
+    setPromoSuggestedDate(null);
+    setActivePromoCode(cleaned);
+  };
+
+  const handleRemovePromo = () => {
+    setPromoInput("");
+    setActivePromoCode("");
+    setPromoFromUrl(false);
+    setPromoMeta(null);
+    setServerQuote(null);
+    setPromoError("");
+    setPromoReasonCode("");
+    setPromoSuggestedDate(null);
+    setAppliedPromo(null);
+  };
+
+  const applyFixedPackagePreset = (kind: "appartement" | "villa") => {
+    setMode("subscription");
+    setHouse(kind === "villa" ? "Villa" : "Appartement");
+    setPeople(kind === "villa" ? 2 : 1);
+    setHours(4);
+    setFrequencyPerWeek(1);
+    setWeekdays((prev) => (prev.length === 1 ? prev : [prev[0] ?? 3]));
+    setGrandEnabled(true);
+    setGrandMonths("recurring");
+    setGrandPeople(2);
+    setGrandHours(4);
+    setErrorStep1("");
+  };
 
   // Step 2 — Coordonnées
   const [landmark, setLandmark] = useState("");
@@ -358,16 +561,48 @@ export default function MenageStandardClient() {
     ]
   );
 
-  const rawPromoDiscount = appliedPromo
+  const effectivePromo = serverQuote?.promo || null;
+  const rawPromoDiscount = effectivePromo
+    ? Number(effectivePromo.discount_amount || 0)
+    : appliedPromo && !promoError
     ? appliedPromo.reduction_type === "pourcentage"
       ? Math.round((pricing.laborTotal * appliedPromo.reduction) / 100)
       : appliedPromo.reduction
     : 0;
-  const discountFromPromo = Math.min(rawPromoDiscount, pricing.laborTotal);
+  const discountFromPromo = effectivePromo
+    ? Math.max(0, rawPromoDiscount)
+    : Math.min(rawPromoDiscount, pricing.laborTotal);
+  const comparableStandardTotal =
+    effectivePromo && typeof effectivePromo.comparable_standard_total === "number"
+      ? effectivePromo.comparable_standard_total
+      : pricing.total;
   const displayedTotal =
-    pricing.total !== null
+    serverQuote && serverQuote.total !== null && serverQuote.total !== undefined && !promoError
+      ? serverQuote.total
+      : pricing.total !== null
       ? Math.max(0, Math.round((pricing.total - discountFromPromo) * 100) / 100)
       : null;
+  const transportIncludedInPackage = Number(
+    effectivePromo?.transport_included_in_package || serverQuote?.transport_included_in_package || 0
+  );
+  const effectiveTransportTotal =
+    serverQuote && !promoError && serverQuote.transport_total !== undefined
+      ? serverQuote.transport_total
+      : pricing.transportTotal;
+  const hasFixedPackages = Boolean(
+    promoMeta?.pricing_rules &&
+      Array.isArray((promoMeta.pricing_rules as { fixed_packages?: unknown[] }).fixed_packages) &&
+      ((promoMeta.pricing_rules as { fixed_packages?: unknown[] }).fixed_packages?.length || 0) > 0
+  );
+  const fixedPackagesForCity = useMemo(() => {
+    if (!hasFixedPackages || !promoMeta?.pricing_rules) return [];
+    const pkgs = ((promoMeta.pricing_rules as { fixed_packages?: Array<Record<string, unknown>> }).fixed_packages) || [];
+    const cityLow = city.toLowerCase();
+    return pkgs.filter((p) => {
+      const cities = Array.isArray(p.cities) ? p.cities : [];
+      return cities.some((c) => String(c || "").toLowerCase() === cityLow);
+    });
+  }, [hasFixedPackages, promoMeta, city]);
 
   const firstMonthHasOnlyOne =
     mode === "subscription" &&
@@ -386,14 +621,52 @@ export default function MenageStandardClient() {
       ? pricing.months[pricing.primaryMonthOffset ?? 0] ?? null
       : null;
 
-  const recurringSubMonth =
-    mode === "subscription" &&
-    pricing.months &&
-    (pricing.primaryMonthOffset ?? 0) === 0 &&
-    pricing.months[1]?.hasPassages &&
-    pricing.months[1]?.total !== null
-      ? pricing.months[1]
-      : null;
+  const recurringSubMonth = (() => {
+    if (mode !== "subscription") return null;
+    if (serverQuote && !promoError && Array.isArray(serverQuote.months)) {
+      const primaryOff = serverQuote.primary_month_offset ?? 0;
+      const m1 = serverQuote.months.find((m) => m.offset === 1);
+      if (primaryOff === 0 && m1 && m1.has_passages && m1.total !== null) {
+        return {
+          name: m1.name,
+          count: m1.count,
+          total: m1.total,
+          comparableTotal: m1.comparable_standard_total ?? null,
+        };
+      }
+      if (
+        primaryOff === 1 &&
+        serverQuote.recurring_monthly_total !== null &&
+        serverQuote.recurring_monthly_total !== undefined
+      ) {
+        const rawRecurringName =
+          serverQuote.recurring_month_name || serverQuote.primary_month_name || "Mois complet";
+        const isSameMonthLabel =
+          Boolean(serverQuote.primary_month_name) &&
+          rawRecurringName === serverQuote.primary_month_name;
+        return {
+          name: isSameMonthLabel ? "base mensuelle hors options" : rawRecurringName,
+          count: serverQuote.recurring_month_count || serverQuote.start_month_count || 4,
+          total: serverQuote.recurring_monthly_total,
+          comparableTotal: serverQuote.recurring_comparable_standard_total ?? null,
+        };
+      }
+    }
+    if (
+      pricing.months &&
+      (pricing.primaryMonthOffset ?? 0) === 0 &&
+      pricing.months[1]?.hasPassages &&
+      pricing.months[1]?.total !== null
+    ) {
+      return {
+        name: pricing.months[1].name,
+        count: pricing.months[1].count,
+        total: pricing.months[1].total,
+        comparableTotal: null,
+      };
+    }
+    return null;
+  })();
 
   const isStartMonthProrata = (() => {
     if (mode !== "subscription" || !primarySubMonth || !primarySubMonth.hasPassages) return false;
@@ -424,8 +697,10 @@ export default function MenageStandardClient() {
       ? "Frais de déplacement à déterminer selon votre quartier"
       : zoneRequiresReview
       ? "Frais de déplacement à confirmer hors total"
-      : pricing.transportTotal && pricing.transportTotal > 0
-      ? `Inclut ${formatMoney(pricing.transportTotal)} de déplacement`
+      : transportIncludedInPackage > 0
+      ? `Déplacement ${city} inclus dans le forfait (${formatMoney(transportIncludedInPackage)})`
+      : effectiveTransportTotal && effectiveTransportTotal > 0
+      ? `Inclut ${formatMoney(effectiveTransportTotal)} de déplacement`
       : "Déplacement inclus";
 
     if (mode === "subscription" && recurringSubMonth && recurringSubMonth.total !== null) {
@@ -507,6 +782,9 @@ export default function MenageStandardClient() {
         if (totalCount === 0) {
           errors.date = "Aucun passage ne correspond aux jours sélectionnés à partir de cette date.";
         }
+      }
+      if (activePromoCode && promoReasonCode === "min_passages_not_met" && promoError) {
+        errors.date = promoError;
       }
     }
     if (timeType === "fixed" && !fixedTime) {
@@ -625,6 +903,7 @@ export default function MenageStandardClient() {
             : "Intervention ponctuelle",
         prix: displayedTotal,
         is_devis: zoneRequiresReview && pricing.total === null,
+        promo_code: appliedPromo && !promoError ? appliedPromo.code : undefined,
         source: mode === "subscription" ? "Site Web V6 — Abonnement" : "Site Web V6 — Ménage Standard",
         idempotency_key: idempotencyKey,
         formulaire_data: {
@@ -649,7 +928,7 @@ export default function MenageStandardClient() {
           grand_people: mode === "subscription" && grandEnabled ? grandPeople : undefined,
           grand_hours: mode === "subscription" && grandEnabled ? grandHours : undefined,
           grand_months: mode === "subscription" && grandEnabled ? grandMonths : undefined,
-          promo_code: appliedPromo?.code || undefined,
+          promo_code: appliedPromo && !promoError ? appliedPromo.code : undefined,
           landmark: landmark.trim() || undefined,
           accepted_scope: accepted,
           cgv_version: "2026-12-rc4-particuliers",
@@ -776,15 +1055,21 @@ export default function MenageStandardClient() {
               <div className="rc3-heroPhoto">
                 <picture>
                   <source
-                    media="(max-width: 770px)"
+                    media="(max-width: 1023px)"
                     srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet="/assets/photos/photo-06-menage-standard-640w.webp 640w, /assets/photos/photo-06-menage-standard-1200w.webp 1200w"
+                    sizes="(max-width: 1023px) 1px, 560px"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    alt="Salon propre et lumineux — illustration du service Ménage Standard"
-                    src="/assets/embedded/dda150ca619d7319c5bf.jpg"
-                    width={349}
-                    height={215}
+                    alt="Intervenante Agence Ménage entretenant un salon moderne — Ménage Standard"
+                    src="/assets/photos/photo-06-menage-standard.jpg"
+                    width={1200}
+                    height={675}
+                    style={{ objectPosition: "50% 30%" }}
                     loading="lazy"
                     decoding="async"
                   />
@@ -878,6 +1163,189 @@ export default function MenageStandardClient() {
                 <>
                   {step === 1 ? (
                     <div className="rc3-bookBody">
+                      {/* Bloc Code Promotionnel visible dès l'étape 1 (AM04 / AM05 — préapplication URL ou saisie manuelle) */}
+                      <div
+                        className="rc3-fieldset"
+                        style={{
+                          background: effectivePromo && !promoError ? "#ecfdf5" : promoError ? "#fff1f2" : "#f8fafc",
+                          border: `1px solid ${effectivePromo && !promoError ? "#a7f3d0" : promoError ? "#fecdd3" : "#e2e8f0"}`,
+                          borderRadius: 12,
+                          padding: "12px 14px",
+                          marginBottom: 14,
+                        }}
+                      >
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
+                          <span className="inline-flex items-center gap-1.5" style={{ fontSize: 13, fontWeight: 700, color: "#0f3d36" }}>
+                            <Tag size={14} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
+                            <span>
+                              {effectivePromo && !promoError
+                                ? `Offre ${effectivePromo.code} activée`
+                                : "Code promotionnel"}
+                            </span>
+                          </span>
+                          {activePromoCode && (
+                            <button
+                              type="button"
+                              onClick={handleRemovePromo}
+                              style={{
+                                border: "none",
+                                background: "transparent",
+                                color: "#475569",
+                                fontSize: 12,
+                                fontWeight: 600,
+                                textDecoration: "underline",
+                                cursor: "pointer",
+                                padding: 0,
+                              }}
+                            >
+                              Retirer
+                            </button>
+                          )}
+                        </div>
+
+                        {!activePromoCode ? (
+                          <div style={{ display: "flex", gap: 8 }}>
+                            <input
+                              aria-label="Code promotionnel"
+                              className="rc3-field"
+                              value={promoInput}
+                              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleApplyManualPromo();
+                                }
+                              }}
+                              placeholder="Ex. AM2027"
+                              style={{ textTransform: "uppercase", fontFamily: "monospace", letterSpacing: "0.04em", flex: 1 }}
+                            />
+                            <button
+                              type="button"
+                              onClick={handleApplyManualPromo}
+                              disabled={promoLoading}
+                              className="rc3-btn secondary"
+                              style={{ padding: "0 14px", whiteSpace: "nowrap" }}
+                            >
+                              {promoLoading ? "Vérif…" : "Appliquer"}
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+                            {promoLoading && (
+                              <div style={{ color: "#0f766e", fontWeight: 600 }}>
+                                Calcul officiel du tarif en cours pour « {activePromoCode} »…
+                              </div>
+                            )}
+                            {!promoLoading && effectivePromo && !promoError && (
+                              <>
+                                <div style={{ color: "#065f46", fontWeight: 700 }}>
+                                  {effectivePromo.package_label
+                                    ? `${effectivePromo.package_label} — économie réelle de ${formatMoney(discountFromPromo)}`
+                                    : effectivePromo.applied_rule === "standard_subscription_more_favorable"
+                                    ? `Tarif abonnement habituel (−${Math.round(pricing.discountRate * 100)} %) conservé car plus avantageux (sans cumul)`
+                                    : discountFromPromo > 0
+                                    ? `Économie réelle appliquée : −${formatMoney(discountFromPromo)} par rapport au tarif habituel comparable`
+                                    : `Code ${effectivePromo.code} actif`}
+                                </div>
+                                {effectivePromo.preserve_on_renewal && (
+                                  <div style={{ color: "#047857", fontSize: 11.5, marginTop: 3 }}>
+                                    Avantage maintenu au renouvellement tant que l&apos;abonnement reste actif sans interruption.
+                                  </div>
+                                )}
+                              </>
+                            )}
+                            {!promoLoading && promoError && (
+                              <div role="alert" style={{ color: "#9f1239", fontWeight: 600 }}>
+                                <div>{promoError}</div>
+                                {promoReasonCode === "min_passages_not_met" && promoSuggestedDate && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDate(promoSuggestedDate);
+                                      setFieldErrors((p) => clearFieldErrorKey(p, "date"));
+                                      setErrorStep1("");
+                                    }}
+                                    style={{
+                                      marginTop: 7,
+                                      padding: "5px 10px",
+                                      borderRadius: 8,
+                                      border: "1px solid #006658",
+                                      background: "#ffffff",
+                                      color: "#006658",
+                                      fontWeight: 700,
+                                      fontSize: 12,
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    Choisir un démarrage admissible le {formatDateFr(promoSuggestedDate)}
+                                  </button>
+                                )}
+                                {promoReasonCode === "mode_ineligible" && mode === "once" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setMode("subscription");
+                                      setErrorStep1("");
+                                    }}
+                                    style={{
+                                      marginTop: 7,
+                                      padding: "5px 10px",
+                                      borderRadius: 8,
+                                      border: "1px solid #006658",
+                                      background: "#ffffff",
+                                      color: "#006658",
+                                      fontWeight: 700,
+                                      fontSize: 12,
+                                      cursor: "pointer",
+                                    }}
+                                  >
+                                    Passer en mode Abonnement
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            {fixedPackagesForCity.length > 0 && mode === "subscription" && (
+                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+                                {fixedPackagesForCity.map((pkg) => {
+                                  const isVilla = Number(pkg.people) === 2;
+                                  const isSelected =
+                                    frequencyPerWeek === 1 &&
+                                    people === Number(pkg.people) &&
+                                    hours === Number(pkg.hours) &&
+                                    grandEnabled &&
+                                    grandPeople === Number(pkg.grand_people) &&
+                                    grandHours === Number(pkg.grand_hours);
+                                  return (
+                                    <button
+                                      key={String(pkg.code)}
+                                      type="button"
+                                      onClick={() => applyFixedPackagePreset(isVilla ? "villa" : "appartement")}
+                                      style={{
+                                        fontSize: 11.5,
+                                        fontWeight: 700,
+                                        padding: "5px 10px",
+                                        borderRadius: 99,
+                                        border: `1px solid ${isSelected ? "#007e6d" : "#99d6c5"}`,
+                                        background: isSelected ? "#007e6d" : "#ffffff",
+                                        color: isSelected ? "#ffffff" : "#005a4d",
+                                        cursor: "pointer",
+                                      }}
+                                    >
+                                      {isVilla ? "Forfait Villa" : "Forfait Appartement"} (4 pass. · {formatMoney(Number(pkg.fixed_price_4))})
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                            {promoFromUrl && !promoError && (
+                              <div style={{ color: "#475569", fontSize: 11, marginTop: 4 }}>
+                                Code préappliqué depuis votre lien — vous pouvez modifier votre configuration librement.
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
                       {/* Ville & Quartier (194 zones + recherche + Autre) */}
                       <div className="rc3-fieldset">
                         <div className="rc3-row2">
@@ -1331,7 +1799,9 @@ export default function MenageStandardClient() {
                                 <Sparkles size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
                                 <span>Un Grand Ménage sur le dernier passage du mois</span>
                               </span>
-                              <span className="rc3-addonBadge">Option</span>
+                              <span className="rc3-addonBadge">
+                                {grandEnabled ? `Activé · ${grandPeople}×${grandHours} h` : "Option"}
+                              </span>
                             </summary>
                             <div className="rc3-inside">
                               <div className="rc3-addonToggle">
@@ -1579,6 +2049,29 @@ export default function MenageStandardClient() {
                           </span>
                           <div className="rc3-miniMonths">
                             {pricing.months.map((m) => {
+                              const srvM =
+                                serverQuote && !promoError && Array.isArray(serverQuote.months)
+                                  ? serverQuote.months.find((sm) => sm.offset === m.offset)
+                                  : null;
+                              const displayMonthTotal =
+                                srvM && srvM.total !== null && srvM.total !== undefined
+                                  ? srvM.total
+                                  : m.total;
+                              const compMonthTotal =
+                                srvM &&
+                                typeof srvM.comparable_standard_total === "number" &&
+                                (srvM.real_discount_amount || 0) > 0
+                                  ? srvM.comparable_standard_total
+                                  : null;
+                              const monthRealDiscount =
+                                srvM && typeof srvM.real_discount_amount === "number"
+                                  ? srvM.real_discount_amount
+                                  : 0;
+                              const monthTransportIncluded = Number(srvM?.transport_included_in_package || 0);
+                              const monthTransportDisplay =
+                                srvM && srvM.transport_total !== undefined
+                                  ? srvM.transport_total
+                                  : m.transportTotal;
                               const isPrimary = pricing.primaryMonthOffset === m.offset && m.hasPassages;
                               const showProrataTag = isPrimary && isStartMonthProrata;
                               const showRecurringTag = !isPrimary && m.offset === 1 && m.hasPassages && (pricing.primaryMonthOffset ?? 0) === 0;
@@ -1644,21 +2137,36 @@ export default function MenageStandardClient() {
                                           </>
                                         )}
                                       </small>
-                                      <strong>
-                                        {m.total !== null ? formatMoney(m.total) : "À confirmer"}
-                                      </strong>
+                                      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+                                        <strong>
+                                          {displayMonthTotal !== null ? formatMoney(displayMonthTotal) : "À confirmer"}
+                                        </strong>
+                                        {compMonthTotal !== null && (
+                                          <span style={{ fontSize: 12, color: "#64748b", textDecoration: "line-through" }}>
+                                            {formatMoney(compMonthTotal)}
+                                          </span>
+                                        )}
+                                      </div>
                                       <div className="rc3-rows">
-                                        <div>Main-d&apos;œuvre : {formatMoney(m.laborNet)}</div>
+                                        {monthRealDiscount > 0 && effectivePromo ? (
+                                          <div style={{ color: "#007e6d", fontWeight: 700 }}>
+                                            Économie réelle ({effectivePromo.code}) : −{formatMoney(monthRealDiscount)}
+                                          </div>
+                                        ) : (
+                                          <div>Main-d&apos;œuvre : {formatMoney(m.laborNet)}</div>
+                                        )}
                                         {m.optionsTotal > 0 && (
                                           <div>Options démarrage : +{formatMoney(m.optionsTotal)}</div>
                                         )}
                                         <div>
                                           Déplacement :{" "}
-                                          {m.transportTotal === null
+                                          {monthTransportIncluded > 0
+                                            ? `Inclus dans le forfait (${formatMoney(monthTransportIncluded)})`
+                                            : monthTransportDisplay === null
                                             ? "À confirmer hors total"
-                                            : m.transportTotal === 0
+                                            : monthTransportDisplay === 0
                                             ? "Inclus (0 DH)"
-                                            : formatMoney(m.transportTotal)}
+                                            : formatMoney(monthTransportDisplay)}
                                         </div>
                                         {m.grandDate && (
                                           <em>
@@ -1918,26 +2426,72 @@ export default function MenageStandardClient() {
                         </p>
                       </div>
 
-                      <details className="rc3-accordion">
+                      <details className="rc3-accordion" open={Boolean(activePromoCode || promoError)}>
                         <summary>
                           <span className="inline-flex items-center gap-1.5">
                             <Tag size={15} strokeWidth={2} className="text-[#007e6d] shrink-0" aria-hidden="true" />
-                            <span>J&apos;ai un code promotionnel</span>
+                            <span>
+                              {effectivePromo && !promoError
+                                ? `Code promotionnel appliqué : ${effectivePromo.code}`
+                                : "J'ai un code promotionnel"}
+                            </span>
                           </span>
                         </summary>
                         <div className="rc3-inside">
-                          <PromoCodeInput
-                            segment="particulier"
-                            service="Ménage Standard"
-                            city={city}
-                            bookingMode={mode}
-                            orderAmount={pricing.laborTotal}
-                            getPhoneNumber={() => formatPhoneWithPrefix(phonePrefix, phoneNumber)}
-                            onApplyPromo={setAppliedPromo}
-                          />
-                          <p className="rc3-micro" style={{ margin: "8px 0 0" }}>
-                            Une remise n&apos;est appliquée qu&apos;après validation réelle par le
-                            système. Elle porte sur les prestations éligibles, hors transport.
+                          <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+                            <input
+                              aria-label="Saisissez votre code promo"
+                              className="rc3-field"
+                              value={promoInput}
+                              onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleApplyManualPromo();
+                                }
+                              }}
+                              placeholder="Saisissez votre code promo (ex. AM2027)"
+                              style={{ textTransform: "uppercase", fontFamily: "monospace", letterSpacing: "0.04em", flex: 1 }}
+                            />
+                            <button
+                              type="button"
+                              onClick={handleApplyManualPromo}
+                              disabled={promoLoading}
+                              className="rc3-btn secondary"
+                              style={{ padding: "0 14px", whiteSpace: "nowrap" }}
+                            >
+                              {promoLoading ? "Vérif…" : "Vérifier"}
+                            </button>
+                            {activePromoCode && (
+                              <button
+                                type="button"
+                                onClick={handleRemovePromo}
+                                className="rc3-btn secondary"
+                                style={{ padding: "0 12px" }}
+                              >
+                                Retirer
+                              </button>
+                            )}
+                          </div>
+                          {effectivePromo && !promoError && (
+                            <div className="rc3-note" style={{ marginBottom: 6 }}>
+                              <strong>Code {effectivePromo.code} validé</strong>
+                              {effectivePromo.package_label ? ` — ${effectivePromo.package_label}` : ""}
+                              {discountFromPromo > 0
+                                ? ` : économie réelle de ${formatMoney(discountFromPromo)}.`
+                                : effectivePromo.applied_rule === "standard_subscription_more_favorable"
+                                ? " : votre tarif d'abonnement habituel reste déjà plus avantageux (aucun cumul)."
+                                : "."}
+                            </div>
+                          )}
+                          {promoError && (
+                            <p className="rc3-error" role="alert" style={{ margin: "4px 0 6px" }}>
+                              {promoError}
+                            </p>
+                          )}
+                          <p className="rc3-micro" style={{ margin: "4px 0 0" }}>
+                            Calcul officiel effectué par le serveur. Les options et suppléments de
+                            déplacement non inclus restent facturés sans remise.
                           </p>
                         </div>
                       </details>
@@ -2044,17 +2598,34 @@ export default function MenageStandardClient() {
                               <div className="rc3-sumRow">
                                 <span>Frais de déplacement (non remisés)</span>
                                 <b>
-                                  {pricing.transportTotal === null
+                                  {transportIncludedInPackage > 0
+                                    ? `Inclus dans le forfait (${formatMoney(transportIncludedInPackage)})`
+                                    : effectiveTransportTotal === null
                                     ? "À confirmer (hors total)"
-                                    : pricing.transportTotal === 0
+                                    : effectiveTransportTotal === 0
                                     ? "Inclus (0 DH)"
-                                    : formatMoney(pricing.transportTotal)}
+                                    : formatMoney(effectiveTransportTotal)}
                                 </b>
                               </div>
+                              {effectivePromo && !promoError && comparableStandardTotal !== null && (
+                                <div className="rc3-sumRow">
+                                  <span>Tarif habituel comparable (à périmètre égal)</span>
+                                  <b>{formatMoney(comparableStandardTotal)}</b>
+                                </div>
+                              )}
                               {discountFromPromo > 0 && (
                                 <div className="rc3-sumRow" style={{ color: "var(--green)" }}>
-                                  <span>Code {appliedPromo?.code}</span>
+                                  <span>
+                                    Économie réelle ({effectivePromo?.code || appliedPromo?.code}
+                                    {effectivePromo?.package_label ? ` · ${effectivePromo.package_label}` : ""})
+                                  </span>
                                   <b>−{formatMoney(discountFromPromo)}</b>
+                                </div>
+                              )}
+                              {effectivePromo && !promoError && discountFromPromo === 0 && effectivePromo.applied_rule === "standard_subscription_more_favorable" && (
+                                <div className="rc3-sumRow" style={{ color: "#475569" }}>
+                                  <span>Code {effectivePromo.code}</span>
+                                  <b>Tarif habituel (−{Math.round(pricing.discountRate * 100)} %) conservé</b>
                                 </div>
                               )}
                               <div className="rc3-sumRow total">
@@ -2075,6 +2646,9 @@ export default function MenageStandardClient() {
                                     </span>
                                     <b>
                                       {formatMoney(recurringSubMonth.total)}/mois
+                                      {recurringSubMonth.comparableTotal && recurringSubMonth.comparableTotal > recurringSubMonth.total
+                                        ? ` (au lieu de ${formatMoney(recurringSubMonth.comparableTotal)})`
+                                        : ""}
                                       {pricing.priceExcludesTravel ? " hors déplacement" : ""}
                                     </b>
                                   </div>
@@ -2194,8 +2768,10 @@ export default function MenageStandardClient() {
                                 ? "Frais de déplacement à déterminer selon votre quartier"
                                 : zoneRequiresReview
                                 ? "Frais de déplacement à confirmer hors total"
-                                : pricing.transportTotal && pricing.transportTotal > 0
-                                ? `Inclut ${formatMoney(pricing.transportTotal)} de déplacement`
+                                : transportIncludedInPackage > 0
+                                ? `Déplacement ${city} inclus (${formatMoney(transportIncludedInPackage)})`
+                                : effectiveTransportTotal && effectiveTransportTotal > 0
+                                ? `Inclut ${formatMoney(effectiveTransportTotal)} de déplacement`
                                 : "Déplacement inclus"}
                             </span>
                           </div>
@@ -2391,7 +2967,10 @@ export default function MenageStandardClient() {
       </main>
 
       <Suspense fallback={null}>
-        <MenageStandardSearchParamsSync onSubscriptionMode={handleSubscriptionMode} />
+        <MenageStandardSearchParamsSync
+          onSubscriptionMode={handleSubscriptionMode}
+          onUrlPromoCode={handleUrlPromoCode}
+        />
       </Suspense>
       <Footer />
     </div>

@@ -263,25 +263,25 @@ export default function GestionRhClient() {
               <div className="heroPhoto">
                 <picture>
                   <source
-                    media="(max-width: 770px)"
+                    media="(max-width: 1023px)"
                     srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                   />
                   <source
                     type="image/webp"
-                    srcSet="/assets/embedded/d326b5638e720ceb8b6a-480w.webp 480w, /assets/embedded/d326b5638e720ceb8b6a-800w.webp 800w"
-                    sizes="(max-width: 760px) 100vw, 520px"
+                    srcSet="/assets/photos/photo-11a-gestion-rh-640w.webp 640w, /assets/photos/photo-11a-gestion-rh-1200w.webp 1200w"
+                    sizes="(max-width: 1023px) 1px, 520px"
                   />
                   <img
-                    alt="Intervenante en tenue professionnelle, illustration de notre activité"
-                    src="/assets/embedded/d326b5638e720ceb8b6a-800w.webp"
-                    width={800}
-                    height={1250}
-                    loading="eager"
-                    fetchPriority="high"
+                    alt="Intervenantes Agence Ménage dédiées en tenue entretenant des bureaux professionnels"
+                    src="/assets/photos/photo-11a-gestion-rh.jpg"
+                    width={1200}
+                    height={675}
+                    style={{ objectPosition: "50% 34%" }}
+                    loading="lazy"
                     decoding="async"
                   />
                 </picture>
-                <small>Équipe Agence Ménage • illustration de notre activité</small>
+                <small>Visuel illustratif — personnel de ménage dédié en locaux professionnels</small>
               </div>
             </div>
 

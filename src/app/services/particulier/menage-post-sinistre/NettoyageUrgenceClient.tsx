@@ -350,26 +350,22 @@ export default function NettoyageUrgenceClient() {
                     srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                   />
                   <source
-                    type="image/avif"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                    sizes="(max-width: 760px) 100vw, 520px"
-                  />
-                  <source
                     type="image/webp"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                    srcSet="/assets/photos/photo-12a-post-sinistre-particuliers-480w.webp 480w, /assets/photos/photo-12a-post-sinistre-particuliers-960w.webp 960w, /assets/photos/photo-12a-post-sinistre-particuliers-1344w.webp 1344w"
                     sizes="(max-width: 760px) 100vw, 520px"
                   />
                   <img
-                    alt="Intervenante Agence Ménage en tenue professionnelle"
-                    src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                    width={800}
-                    height={459}
+                    alt="Spécialiste Agence Ménage équipé pour une remise en état post-sinistre dans un logement"
+                    src="/assets/photos/photo-12a-post-sinistre-particuliers.jpg"
+                    width={960}
+                    height={540}
+                    style={{ objectPosition: "50% 28%" }}
                     loading="lazy"
                     decoding="async"
                   />
                 </picture>
                 <small>
-                  Équipe Agence Ménage • illustration générale, pas une réalisation post-sinistre
+                  Visuel illustratif — remise en état résidentielle avec matériel adapté
                 </small>
               </div>
             </div>

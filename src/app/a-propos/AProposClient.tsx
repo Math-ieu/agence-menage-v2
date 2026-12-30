@@ -167,26 +167,22 @@ export default function AProposClient() {
             <figure className="about-hero-photo">
               <picture>
                 <source
-                  type="image/avif"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                  sizes="(max-width: 760px) 100vw, 640px"
-                />
-                <source
                   type="image/webp"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
+                  srcSet="/assets/photos/photo-03-a-propos-480w.webp 480w, /assets/photos/photo-03-a-propos-960w.webp 960w, /assets/photos/photo-03-a-propos-1344w.webp 1344w"
                   sizes="(max-width: 760px) 100vw, 640px"
                 />
                 <img
-                  src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                  alt="Intervenante Agence Ménage en situation de travail"
-                  width={640}
-                  height={350}
+                  src="/assets/photos/photo-03-a-propos.jpg"
+                  alt="Illustration collective d'intervenantes Agence Ménage préparant le matériel d'entretien"
+                  width={960}
+                  height={540}
+                  style={{ objectPosition: "50% 25%" }}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
                 />
               </picture>
-              <figcaption>Une photographie authentique de notre activité.</figcaption>
+              <figcaption>Visuel illustratif de nos équipes d&apos;intervention en tenue.</figcaption>
             </figure>
           </div>
         </section>

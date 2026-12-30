@@ -26,6 +26,7 @@ export interface DemandePayload {
   source?: string;
   is_devis?: boolean;
   prix?: string | number | null;
+  promo_code?: string | null;
   frequency?: 'oneshot' | 'abonnement';
   idempotency_key?: string;
   attachment_ids?: string[];
@@ -454,6 +455,136 @@ export interface ValidatePromoOptions {
   city?: string;
   bookingMode?: string;
   orderAmount?: number;
+}
+
+export interface ServerPricingMonth {
+  offset: 0 | 1;
+  name: string;
+  count: number;
+  has_passages: boolean;
+  standard_count?: number;
+  grand_count?: number;
+  grand_date?: string | null;
+  dates: string[];
+  labor_net: number;
+  labor_after_promo?: number;
+  options_total: number;
+  transport_total: number | null;
+  transport_included_in_package?: number;
+  transport_extra?: number | null;
+  comparable_standard_total?: number;
+  real_discount_amount?: number;
+  total_before_promo?: number;
+  total: number | null;
+  has_complete_price: boolean;
+  status_label?: string | null;
+  applied_rule?: string | null;
+  package_code?: string | null;
+  package_label?: string | null;
+  unit_standard_after_promo?: number | null;
+}
+
+export interface ServerPricingPromo {
+  code: string;
+  name?: string;
+  version?: number;
+  strategy?: string;
+  applied_rule?: string;
+  package_code?: string | null;
+  package_label?: string | null;
+  reduction_type: string;
+  reduction_value: number;
+  discount_amount: number;
+  effective_discount_percent?: number;
+  applied_on?: string;
+  comparable_standard_total?: number;
+  total_before_promo: number;
+  total_after_promo: number;
+  transport_included_in_package?: number;
+  unit_standard_after_promo?: number;
+  is_better_than_standard?: boolean;
+  preserve_on_renewal?: boolean;
+  recurring_monthly_total?: number | null;
+  recurring_comparable_standard_total?: number | null;
+}
+
+export interface ServerPricingQuote {
+  service_code: string;
+  mode: "once" | "subscription" | "quote";
+  currency: string;
+  tax_mode: string;
+  is_devis: boolean;
+  has_complete_price: boolean;
+  price_excludes_travel?: boolean;
+  total: number | null;
+  total_before_promo?: number | null;
+  comparable_standard_total?: number | null;
+  labor_eligible_for_promo?: number | null;
+  options_total?: number | null;
+  transport_total?: number | null;
+  transport_included_in_package?: number;
+  discount_rate?: number;
+  primary_month_offset?: 0 | 1;
+  primary_month_name?: string;
+  is_start_month_prorata?: boolean;
+  start_month_name?: string;
+  start_month_count?: number;
+  recurring_monthly_total?: number | null;
+  recurring_comparable_standard_total?: number | null;
+  recurring_month_name?: string | null;
+  recurring_month_count?: number | null;
+  months?: ServerPricingMonth[];
+  promo?: ServerPricingPromo | null;
+}
+
+export interface ServerPricingQuoteResponse {
+  ok: boolean;
+  status: number;
+  quote?: ServerPricingQuote;
+  error?: string;
+  reason_code?: string;
+  field?: string;
+  suggested_start_date?: string | null;
+  min_passages?: number;
+  actual_passages?: number;
+}
+
+export async function fetchPublicPricingQuote(
+  payload: Record<string, unknown>,
+  signal?: AbortSignal
+): Promise<ServerPricingQuoteResponse> {
+  try {
+    const response = await fetch(`${API_URL}/api/public/pricing/quote/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      return { ok: true, status: response.status, quote: data as ServerPricingQuote };
+    }
+    return {
+      ok: false,
+      status: response.status,
+      error: data?.detail || data?.promo_code || "Impossible de calculer le tarif avec ce code promotionnel.",
+      reason_code: data?.reason_code,
+      field: data?.field,
+      suggested_start_date: data?.suggested_start_date || null,
+      min_passages: data?.min_passages,
+      actual_passages: data?.actual_passages,
+    };
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return { ok: false, status: 0, reason_code: 'aborted' };
+    }
+    return {
+      ok: false,
+      status: 0,
+      error: "Erreur de connexion lors de la vérification du code promotionnel.",
+      reason_code: 'network_error',
+    };
+  }
 }
 
 export async function validatePromoCode(

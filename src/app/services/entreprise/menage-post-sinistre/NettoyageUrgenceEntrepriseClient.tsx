@@ -252,30 +252,26 @@ export default function NettoyageUrgenceEntrepriseClient() {
               <div className="heroPhoto">
                 <picture>
                   <source
-                    media="(max-width: 770px)"
+                    media="(max-width: 1023px)"
                     srcSet="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
                   />
                   <source
-                    type="image/avif"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                    sizes="(max-width: 760px) 100vw, 520px"
-                  />
-                  <source
                     type="image/webp"
-                    srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
-                    sizes="(max-width: 760px) 100vw, 520px"
+                    srcSet="/assets/photos/photo-12b-post-sinistre-entreprises-480w.webp 480w, /assets/photos/photo-12b-post-sinistre-entreprises-960w.webp 960w, /assets/photos/photo-12b-post-sinistre-entreprises-1344w.webp 1344w"
+                    sizes="(max-width: 1023px) 1px, 520px"
                   />
                   <img
-                    alt="Intervenante Agence Ménage en tenue professionnelle"
-                    src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                    width={800}
-                    height={459}
+                    alt="Spécialistes Agence Ménage équipés pour la remise en état post-sinistre de locaux professionnels"
+                    src="/assets/photos/photo-12b-post-sinistre-entreprises.jpg"
+                    width={960}
+                    height={540}
+                    style={{ objectPosition: "50% 34%" }}
                     loading="lazy"
                     decoding="async"
                   />
                 </picture>
                 <small>
-                  Équipe Agence Ménage • illustration générale, pas une réalisation post-sinistre
+                  Visuel illustratif — remise en état professionnelle avec matériel adapté
                 </small>
               </div>
             </div>

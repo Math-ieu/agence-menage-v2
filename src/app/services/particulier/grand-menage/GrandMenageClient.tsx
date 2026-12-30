@@ -1357,21 +1357,17 @@ export default function GrandMenageClient() {
             <div className="hero-visual">
               <picture>
                 <source
-                  type="image/avif"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.avif 480w, /assets/embedded/30c8d403a78447488dd6-800w.avif 800w"
-                  sizes="(max-width: 760px) 100vw, 540px"
-                />
-                <source
                   type="image/webp"
-                  srcSet="/assets/embedded/30c8d403a78447488dd6-480w.webp 480w, /assets/embedded/30c8d403a78447488dd6-800w.webp 800w"
-                  sizes="(max-width: 760px) 100vw, 540px"
+                  srcSet="/assets/photos/photo-07-grand-menage-640w.webp 640w, /assets/photos/photo-07-grand-menage-960w.webp 960w, /assets/photos/photo-07-grand-menage-1344w.webp 1344w"
+                  sizes="(max-width: 760px) 100vw, (max-width: 1024px) 700px, 560px"
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  alt="Intervenante Agence Ménage en situation de nettoyage dans un salon"
-                  src="/assets/embedded/30c8d403a78447488dd6-800w.webp"
-                  width={800}
-                  height={459}
+                  alt="Intervenante Agence Ménage réalisant un nettoyage approfondi de baies vitrées — Grand Ménage"
+                  src="/assets/photos/photo-07-grand-menage.jpg"
+                  width={960}
+                  height={540}
+                  style={{ objectPosition: "50% 38%" }}
                   loading="lazy"
                   decoding="async"
                 />
