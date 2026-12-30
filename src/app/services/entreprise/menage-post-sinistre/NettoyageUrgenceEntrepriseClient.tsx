@@ -257,12 +257,12 @@ export default function NettoyageUrgenceEntrepriseClient() {
                   />
                   <source
                     type="image/webp"
-                    srcSet="/assets/photos/photo-12b-post-sinistre-entreprises-480w.webp 480w, /assets/photos/photo-12b-post-sinistre-entreprises-960w.webp 960w, /assets/photos/photo-12b-post-sinistre-entreprises-1344w.webp 1344w"
+                    srcSet="/assets/photos/photo-12b-post-sinistre-entreprises-480w.webp?v=2 480w, /assets/photos/photo-12b-post-sinistre-entreprises-960w.webp?v=2 960w, /assets/photos/photo-12b-post-sinistre-entreprises-1344w.webp?v=2 1344w"
                     sizes="(max-width: 1023px) 1px, 520px"
                   />
                   <img
                     alt="Spécialistes Agence Ménage équipés pour la remise en état post-sinistre de locaux professionnels"
-                    src="/assets/photos/photo-12b-post-sinistre-entreprises.jpg"
+                    src="/assets/photos/photo-12b-post-sinistre-entreprises.jpg?v=2"
                     width={960}
                     height={540}
                     style={{ objectPosition: "50% 34%" }}

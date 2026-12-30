@@ -783,13 +783,13 @@ export default function MenageFinChantierClient() {
               <picture>
                 <source
                   type="image/webp"
-                  srcSet="/assets/photos/photo-09a-fin-chantier-particuliers-480w.webp 480w, /assets/photos/photo-09a-fin-chantier-particuliers-960w.webp 960w, /assets/photos/photo-09a-fin-chantier-particuliers-1344w.webp 1344w"
+                  srcSet="/assets/photos/photo-09a-fin-chantier-particuliers-480w.webp?v=2 480w, /assets/photos/photo-09a-fin-chantier-particuliers-960w.webp?v=2 960w, /assets/photos/photo-09a-fin-chantier-particuliers-1344w.webp?v=2 1344w"
                   sizes="(max-width: 760px) 100vw, (max-width: 1024px) 700px, 560px"
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   alt="Spécialiste Agence Ménage équipée réalisant un nettoyage après travaux dans un logement"
-                  src="/assets/photos/photo-09a-fin-chantier-particuliers.jpg"
+                  src="/assets/photos/photo-09a-fin-chantier-particuliers.jpg?v=2"
                   width={960}
                   height={540}
                   style={{ objectPosition: "50% 42%" }}

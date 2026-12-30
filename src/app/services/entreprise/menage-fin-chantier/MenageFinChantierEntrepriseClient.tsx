@@ -269,12 +269,12 @@ export default function MenageFinChantierEntrepriseClient() {
                   />
                   <source
                     type="image/webp"
-                    srcSet="/assets/photos/photo-09b-fin-chantier-entreprises-640w.webp 640w, /assets/photos/photo-09b-fin-chantier-entreprises-1200w.webp 1200w"
+                    srcSet="/assets/photos/photo-09b-fin-chantier-entreprises-640w.webp?v=2 640w, /assets/photos/photo-09b-fin-chantier-entreprises-1200w.webp?v=2 1200w"
                     sizes="(max-width: 1023px) 1px, 520px"
                   />
                   <img
                     alt="Équipe Agence Ménage réalisant un nettoyage fin de chantier dans des locaux professionnels"
-                    src="/assets/photos/photo-09b-fin-chantier-entreprises.jpg"
+                    src="/assets/photos/photo-09b-fin-chantier-entreprises.jpg?v=2"
                     width={1200}
                     height={675}
                     style={{ objectPosition: "50% 42%" }}

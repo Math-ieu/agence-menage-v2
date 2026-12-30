@@ -351,12 +351,12 @@ export default function NettoyageUrgenceClient() {
                   />
                   <source
                     type="image/webp"
-                    srcSet="/assets/photos/photo-12a-post-sinistre-particuliers-480w.webp 480w, /assets/photos/photo-12a-post-sinistre-particuliers-960w.webp 960w, /assets/photos/photo-12a-post-sinistre-particuliers-1344w.webp 1344w"
+                    srcSet="/assets/photos/photo-12a-post-sinistre-particuliers-480w.webp?v=2 480w, /assets/photos/photo-12a-post-sinistre-particuliers-960w.webp?v=2 960w, /assets/photos/photo-12a-post-sinistre-particuliers-1344w.webp?v=2 1344w"
                     sizes="(max-width: 760px) 100vw, 520px"
                   />
                   <img
                     alt="Spécialiste Agence Ménage équipé pour une remise en état post-sinistre dans un logement"
-                    src="/assets/photos/photo-12a-post-sinistre-particuliers.jpg"
+                    src="/assets/photos/photo-12a-post-sinistre-particuliers.jpg?v=2"
                     width={960}
                     height={540}
                     style={{ objectPosition: "50% 28%" }}
