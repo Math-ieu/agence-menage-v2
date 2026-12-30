@@ -879,6 +879,8 @@
 .rc3-b2b .seoCta .btn {
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.22);
+  margin-top: 0;
+  min-height: 50px;
 }
 
 .rc3-b2b .seoCta .btn:hover {

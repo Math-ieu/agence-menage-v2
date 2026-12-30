@@ -1548,6 +1548,11 @@
   margin-top: 20px;
 }
 
+.rc3-page .seoCta h2 + .btn,
+.rc3-page .rc3-seoCta h2 + .rc3-btn {
+  margin-top: 0;
+}
+
 .rc3-page .blogHero p + .blogBtn,
 .rc3-page .whyText p + .btn,
 .rc3-page p.hint + .btn,
