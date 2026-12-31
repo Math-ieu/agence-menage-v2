@@ -80,7 +80,7 @@ const FR_ARTICLES: CgvArticle[] = [
     id: "art-7",
     title: "7. Airbnb (usage non professionnel)",
     paragraphs: [
-      "À Marrakech, le transport est facturé 50 DH par intervenante et par rotation. Le chargé de compte confirme les prix, le périmètre, les options disponibles et les créneaux de rotation. Le paiement est organisé par passage ou à la semaine, sans engagement, selon l’accord conclu. Les photos de contrôle sont incluses selon l’offre. Le linge et le réassort sont proposés uniquement à Casablanca. La garantie corrective de 24 heures s’applique selon les conditions de l’offre convenue. Les conditions spécifiques de la rotation sont communiquées avant engagement. Les règles d’annulation des abonnements de ménage domestique ne sont pas automatiquement transposées à Airbnb.",
+      "À Marrakech, le transport est facturé 50 DH par intervenante et par rotation. Le chargé de compte confirme les prix, le périmètre, les options disponibles et les créneaux de rotation. Le paiement est organisé par passage ou mensuel (avec période probatoire à la quinzaine pour les conciergeries), sans engagement, selon l’accord conclu. Les photos de contrôle sont incluses selon l’offre. Le linge et le réassort sont proposés uniquement à Casablanca. La garantie corrective de 24 heures s’applique selon les conditions de l’offre convenue. Les conditions spécifiques de la rotation sont communiquées avant engagement. Les règles d’annulation des abonnements de ménage domestique ne sont pas automatiquement transposées à Airbnb.",
     ],
   },
   {

@@ -60,13 +60,13 @@ const CITY_INFO: Record<AirbnbCity, { banner: string; zoneNote: string }> = {
     banner:
       "Vous consultez les tarifs et services pour Casablanca — toutes les options (vidéo, matériel, linge et packs réassort) sont disponibles.",
     zoneNote:
-      "Zone éloignée : +50 DH (HT pour les professionnels / conciergeries) — Bouskoura, Dar Bouazza, Mansouria, Almaz, Sidi Rahal, Benslimane, Mohammédia, Ville Verte et zones assimilées.",
+      "Zone éloignée : +50 DH (HT pour les professionnels / conciergeries) — Bouskoura, Dar Bouazza, Mansouria, Almaz, Sidi Rahal, Benslimane, Mohammédia et Ville Verte.",
   },
   Rabat: {
     banner:
       "Vous consultez les tarifs et services pour Rabat — ménage, vidéo avant/après et produits/matériel disponibles. Linge et réassort non disponibles.",
     zoneNote:
-      "Zone éloignée : +50 DH (HT pour les professionnels / conciergeries) — Témara au-delà du centre, Harhoura, Skhirat, Tamesna, Bouknadel, Aïn Aouda, Sidi Yahya Zaër, Mers El Kheir et zones assimilées.",
+      "Zone éloignée : +50 DH (HT pour les professionnels / conciergeries) — Témara au-delà du centre, Harhoura, Skhirat, Tamesna, Bouknadel, Aïn Aouda, Sidi Yahya Zaër et Mers El Kheir.",
   },
   Marrakech: {
     banner:
@@ -665,7 +665,7 @@ export default function MenageAirbnbClient() {
             </span>
             <div>
               <strong>Paiement flexible</strong>
-              <span>Par passage ou à la semaine</span>
+              <span>Par passage ou mensuel (probatoire quinzaine)</span>
             </div>
           </div>
         </div>
@@ -837,7 +837,8 @@ export default function MenageAirbnbClient() {
                 </div>
                 <p className="hint">
                   Les produits de corps sont fournis sous forme de recharge dans les contenants
-                  existants. Plusieurs packs peuvent être prévus pour plus de deux voyageurs.
+                  existants. 1 pack Essentiel ou Confort par passage (ajustable sur demande via
+                  votre chargé de compte pour les grands logements).
                 </p>
               </div>
             ) : (
@@ -887,7 +888,7 @@ export default function MenageAirbnbClient() {
             <div className="grid-steps">
               <article className="step-info"><span className="num">1</span><h3>Présentez vos besoins</h3><p>Indiquez vos villes, le nombre de biens et vos coordonnées.</p></article>
               <article className="step-info"><span className="num">2</span><h3>Configurez chaque logement</h3><p>Votre chargé de compte convient avec vous des prestations et options par bien.</p></article>
-              <article className="step-info"><span className="num">3</span><h3>Programmez vos rotations</h3><p>Créneaux selon disponibilité, photos de contrôle et règlement par passage ou à la semaine.</p></article>
+              <article className="step-info"><span className="num">3</span><h3>Programmez vos rotations</h3><p>Créneaux selon disponibilité, photos de contrôle et règlement par passage ou mensuel (période probatoire à la quinzaine).</p></article>
             </div>
             <h3 className="pack-title">Créneaux d’intervention</h3>
             <div className="slots">
@@ -916,7 +917,7 @@ export default function MenageAirbnbClient() {
               <details><summary>Le linge et le réassort sont-ils disponibles à Rabat ou Marrakech ?</summary><p>Non. Ces deux services sont actuellement réservés à Casablanca. Le changement de linge propre déjà présent dans le logement reste inclus dans le ménage.</p></details>
               <details><summary>Quels sont les créneaux de ménage ?</summary><p>9h00, 11h00, 13h30 et 16h00, sous réserve de disponibilité. Les créneaux de 11h et 13h30 sont prioritaires pour les arrivées le jour même. Prévoir au moins quatre heures entre départ et arrivée.</p></details>
               <details><summary>Que se passe-t-il si le ménage est non conforme ?</summary><p>Contactez votre chargé de compte : une intervention corrective gratuite sous 24 h est prévue en cas de non-conformité de la prestation.</p></details>
-              <details><summary>Comment se déroule le règlement ?</summary><p>Après chaque passage ou à la semaine, sur relevé récapitulatif, selon les conditions définies avec votre chargé de compte.</p></details>
+              <details><summary>Comment se déroule le règlement ?</summary><p>Par passage ou mensuel (avec période probatoire à la quinzaine pour les conciergeries), sur relevé récapitulatif, selon les conditions définies avec votre chargé de compte.</p></details>
               <details><summary>Les produits sont-ils inclus ?</summary><p>Le matériel et les produits peuvent être mis à disposition pour 29 DH par intervention. À Marrakech, disponibilité à confirmer avant commande.</p></details>
               <details><summary>Est-ce un service de conciergerie intégrale ?</summary><p>Non. Nous assurons la propreté et la préparation du logement, pas les réservations, l’accueil physique des voyageurs ou la maintenance.</p></details>
             </div>
